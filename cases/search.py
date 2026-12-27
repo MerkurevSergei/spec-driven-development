@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import itertools
 from collections.abc import Iterator, Sequence
 from datetime import timedelta
@@ -182,7 +183,8 @@ class Search:
 
 
 def arguments_of(method: Method, parameters: Names) -> list[Any]:
-    return [parameters[parameter.name] for parameter in method.parameters]
+    """Copies: a run can change an object that it gets as a parameter."""
+    return [copy.deepcopy(parameters[parameter.name]) for parameter in method.parameters]
 
 
 def changed_by(one: Object, method: Method, seen: set[str] | None = None) -> set[str]:
