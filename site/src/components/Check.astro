@@ -14,7 +14,7 @@ const code = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 // both tables of a pair share column widths, so the eye finds the difference
 const all = [c.bad, c.good].flatMap((p: any) => p.head.length ? [p.head, ...p.rows] : []);
 const same = c.bad.head.length > 0 && c.bad.head.length === c.good.head.length;
-const size = same ? c.bad.head.map((_: any, i: number) => Math.min(46, Math.max(9, ...all.map((r: string[]) => r[i].length)))) : [];
+const size = same ? c.bad.head.map((_: any, i: number) => Math.min(46, Math.max(9, ...all.map((r: string[]) => (r[i] ?? "").length)))) : [];
 const sum = size.reduce((x: number, y: number) => x + y, 0);
 const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10) : undefined;
 ---

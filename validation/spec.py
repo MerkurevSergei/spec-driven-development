@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 
 class SpecError(Exception):
@@ -131,6 +132,28 @@ def names_in(node: Node | None) -> set[str]:
     return {part.name for part in walk(node) if isinstance(part, Name)}
 
 
+def compare(sign: str, left: Any, right: Any) -> bool:
+    if sign == "=":
+        return bool(left == right)
+    if sign == "≠":
+        return bool(left != right)
+    if sign == "∈":
+        return left in right
+    if sign == "∉":
+        return left not in right
+    if left is None or right is None:
+        return False
+    return bool({"<": left < right, ">": left > right, "≤": left <= right, "≥": left >= right}[sign])
+
+
+def calculate(sign: str, left: Any, right: Any) -> Any:
+    if sign == "+":
+        return left + (right if isinstance(right, list) or not isinstance(left, list) else [right])
+    if sign == "-":
+        return left - right
+    return left * right if sign == "*" else left / right
+
+
 # ---------------------------------------------------------------- objects
 
 
@@ -211,6 +234,7 @@ class Example:
 @dataclass
 class Method:
     name: str
+    title: str  # the header as written
     parameters: list[Parameter]
     answer: Type | None  # None: the method returns nothing
     kind: str = ""  # «решения», «шаги» or nothing for a method of an external object
@@ -226,6 +250,7 @@ class Object:
     fields: list[Field] = field(default_factory=list)
     invariants: list[Invariant] = field(default_factory=list)
     enumerations: dict[str, Enumeration] = field(default_factory=dict)
+    nested: dict[str, list[Field]] = field(default_factory=dict)  # nested types with their fields
     methods: dict[str, Method] = field(default_factory=dict)
 
     def field(self, name: str) -> Field | None:

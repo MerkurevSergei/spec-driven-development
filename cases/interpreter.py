@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from typing import Any
 
 from validation.spec import (
@@ -34,6 +37,8 @@ from validation.spec import (
     SpecError,
     Specification,
     Type,
+    calculate,
+    compare,
     walk,
 )
 
@@ -62,6 +67,34 @@ class StepFailed(Exception):
 
 class NeverEnds(SpecError):
     pass
+
+
+class WrongValue(SpecError):
+    """An operation does not fit its values. The row where it happened adds its name to the text."""
+
+
+@contextmanager
+def located(where: str) -> Iterator[None]:
+    try:
+        yield
+    except WrongValue as error:
+        raise SpecError(f"{where}: {error}") from None
+
+
+def _shown(value: Any) -> str:
+    if isinstance(value, Instance):
+        return value.object.name
+    if isinstance(value, bool):
+        return "Истина" if value else "Ложь"
+    return "null" if value is None else f"«{value}»" if isinstance(value, str) else str(value)
+
+
+def _apply(sign: str, operation: Callable[..., Any], *values: Any) -> Any:
+    try:
+        return operation(*values)
+    except (TypeError, ZeroDivisionError):
+        shown = " и ".join(map(_shown, values))
+        raise WrongValue(f"«{sign}» не применить к {shown}") from None
 
 
 @dataclass
@@ -200,9 +233,9 @@ class Interpreter:
         if isinstance(node, Or):
             return bool(value(node.left)) or bool(value(node.right))
         if isinstance(node, Compare):
-            return _compare(node.sign, value(node.left), value(node.right))
+            return _apply(node.sign, partial(compare, node.sign), value(node.left), value(node.right))
         if isinstance(node, Arithmetic):
-            return _arithmetic(node.sign, value(node.left), value(node.right))
+            return _apply(node.sign, partial(calculate, node.sign), value(node.left), value(node.right))
         if isinstance(node, ListOf):
             return [value(item) for item in node.items]
         if isinstance(node, Record):
@@ -247,7 +280,7 @@ class Interpreter:
             return [item for item in items if value(node.arguments[1], Э=item)]
         arguments = [value(argument) for argument in node.arguments]
         if node.method == "Длина":
-            return len(arguments[0])
+            return _apply("Длина", len, arguments[0])
         if node.method == "Первый":
             return arguments[0][0] if arguments[0] else None
         if node.method == "КромеПервого":
@@ -305,7 +338,9 @@ class Interpreter:
 
     def _decide(self, method: Method, instance: Instance, parameters: Names, where: str) -> Any:
         for row in method.rows:
-            if self.is_true(row.condition, instance, parameters):
+            with located(f"{where}: {row.rule}"):
+                if not self.is_true(row.condition, instance, parameters):
+                    continue
                 self.execute(row.actions, instance, parameters, {})
                 if isinstance(row.answer, Refusal):
                     raise MethodRefused(row.answer.text)
@@ -314,22 +349,22 @@ class Interpreter:
 
     def _run_steps(self, method: Method, instance: Instance, parameters: Names, where: str) -> None:
         done: list[tuple[Row, Names]] = []  # rows with the fields before them
+        called = self.depth == 1
         for row in method.rows:
-            called = self.depth == 1
             if called:
                 self.before_steps[row.step] = copy.deepcopy(instance.values)
-            if not self.is_true(
-                row.condition, instance, parameters
-            ):  # the condition is checked before its step
-                if called:
-                    self.skipped.append(row.step)
-                continue
-            if self.failing == (instance.object.name, method.name, row.step):
-                for past, before in reversed(done):
-                    self._undo(past.compensation, before, instance, parameters, f"{where}: {past.rule}")
-                raise StepFailed(f"{where}: шаг {row.step}")
-            done.append((row, copy.deepcopy(instance.values)))
-            self.execute(row.actions, instance, parameters, {})
+            with located(f"{where}: {row.rule}"):
+                # the condition is checked right before its step
+                if not self.is_true(row.condition, instance, parameters):
+                    if called:
+                        self.skipped.append(row.step)
+                    continue
+                if self.failing == (instance.object.name, method.name, row.step):
+                    for past, before in reversed(done):
+                        self._undo(past.compensation, before, instance, parameters, f"{where}: {past.rule}")
+                    raise StepFailed(f"{where}: шаг {row.step}")
+                done.append((row, copy.deepcopy(instance.values)))
+                self.execute(row.actions, instance, parameters, {})
 
     def _undo(
         self, actions: tuple[Node, ...], before: Names, instance: Instance, parameters: Names, where: str
@@ -379,25 +414,3 @@ def around(constants: Any) -> set[float]:
     """Every number with its neighbours: a mistake in a comparison shows next to the limit."""
     numbers = {c for c in constants if isinstance(c, (int, float)) and not isinstance(c, bool)}
     return {number + shift for number in numbers for shift in (-1, 0, 1)}
-
-
-def _compare(sign: str, left: Any, right: Any) -> bool:
-    if sign == "=":
-        return bool(left == right)
-    if sign == "≠":
-        return bool(left != right)
-    if sign == "∈":
-        return left in right
-    if sign == "∉":
-        return left not in right
-    if left is None or right is None:
-        return False
-    return bool({"<": left < right, ">": left > right, "≤": left <= right, "≥": left >= right}[sign])
-
-
-def _arithmetic(sign: str, left: Any, right: Any) -> Any:
-    if sign == "+":
-        return left + (right if isinstance(right, list) or not isinstance(left, list) else [right])
-    if sign == "-":
-        return left - right
-    return left * right if sign == "*" else left / right

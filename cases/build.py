@@ -5,7 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from cases import describe
-from cases.interpreter import Instance, Interpreter, MethodRefused, Names, StepFailed
+from cases.interpreter import (
+    Instance,
+    Interpreter,
+    MethodRefused,
+    Names,
+    StepFailed,
+    located,
+)
 from cases.model import (
     Answer,
     Case,
@@ -96,12 +103,13 @@ class _MethodCases:
         self.cases: list[Case] = []
 
     def group(self) -> Group:
-        if self.method.kind == "решения":
-            self._decisions()
-        else:
-            self._steps()
-        self._examples()
-        self._broken_rules()
+        with located(self.where):
+            if self.method.kind == "решения":
+                self._decisions()
+            else:
+                self._steps()
+            self._examples()
+            self._broken_rules()
         parameters = ", ".join(parameter.name for parameter in self.method.parameters)
         return Group(self.name, f"{self.where}({parameters})", self.cases)
 

@@ -1,0 +1,300 @@
+"""Names of a parsed specification: every name, type and method exists. Nothing is executed."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from validation.spec import (
+    Arithmetic,
+    Assign,
+    Attribute,
+    Call,
+    Compare,
+    Do,
+    Example,
+    Field,
+    ForEach,
+    ListOf,
+    Literal,
+    Method,
+    Name,
+    Node,
+    Object,
+    Record,
+    Refusal,
+    Row,
+    SpecError,
+    Specification,
+    Type,
+    calculate,
+    compare,
+    names_in,
+)
+
+FUNCTIONS = {"Длина": 1, "Первый": 1, "КромеПервого": 1, "Последние": 2, "Отбор": 2, "Прежнее": 1}
+
+Scope = dict[str, "Type | None"]  # name → its type; None: the type is not known without a run
+
+
+def check_names(objects: Specification, files: dict[str, str]) -> None:
+    """files: the name of an object → its file, for the messages."""
+    for one in objects.values():
+        _Document(one, objects, files[one.name]).check()
+
+
+class _Document:
+    def __init__(self, one: Object, objects: Specification, file: str):
+        self.object = one
+        self.objects = objects
+        self.file = file
+        self.values: Scope = {
+            value: Type("Ссылка", target=enumeration.name)
+            for other in objects.values()
+            for enumeration in other.enumerations.values()
+            for value in enumeration.values
+        }
+        self.nested = {name: fields for other in objects.values() for name, fields in other.nested.items()}
+        self.enumerations = {
+            name: one for other in objects.values() for name, one in other.enumerations.items()
+        }
+        self.types = {*objects, *self.nested, *self.enumerations}
+
+    def check(self) -> None:
+        for title, fields in [("Реквизиты", self.object.fields), *self.object.nested.items()]:
+            for field in fields:
+                where = f"{self.file}: {title}: {field.name}"
+                self._type(field.type, where)
+                for constraint in field.constraints:
+                    self._expression(constraint.condition, {field.name: field.type}, where)
+                _check_default(field, where)
+        for invariant in self.object.invariants:
+            self._expression(
+                invariant.condition, self._fields(), f"{self.file}: Инварианты: {invariant.rule}"
+            )
+        for method in self.object.methods.values():
+            self._method(method, f"{self.file}: {method.title}")
+
+    def _fields(self) -> Scope:
+        return {field.name: field.type for field in self.object.fields}
+
+    def _type(self, kind: Type | None, where: str) -> None:
+        if kind is None:
+            return
+        if kind.kind == "Ссылка" and kind.target not in self.types:
+            raise SpecError(f"{where}: ссылка на неизвестный тип «{kind.target}»")
+        self._type(kind.item, where)
+        self._expression(kind.default, {}, where)
+        chosen = self.enumerations.get(kind.target or "")
+        if chosen and isinstance(kind.default, Name) and kind.default.name not in chosen.values:
+            raise SpecError(f"{where}: значения «{kind.default.name}» нет в перечислении {chosen.name}")
+
+    # --- methods
+    def _method(self, method: Method, where: str) -> None:
+        for parameter in method.parameters:
+            self._type(parameter.type, where)
+            if self.object.field(parameter.name):
+                raise SpecError(f"{where}: имя параметра «{parameter.name}» уже есть у реквизита")
+        self._type(method.answer, where)
+        if self.object.external:
+            return
+        scope = self._fields() | {parameter.name: parameter.type for parameter in method.parameters}
+        for number, row in enumerate(method.rows, 1):
+            at_row = f"{where}: {row.rule}"
+            self._expression(row.condition, scope, at_row)
+            self._actions(row.actions, scope, at_row)
+            self._actions(row.compensation, scope, at_row)
+            self._expression(row.answer, scope, at_row)
+            if method.kind == "шаги" and row.step != number:
+                raise SpecError(f"{at_row}: номер шага {row.step}, а по порядку это шаг {number}")
+        _check_answers(method, where)
+        for parameter in method.parameters:
+            if not any(parameter.name in _names_of(row) for row in method.rows):
+                raise SpecError(f"{where}: параметр «{parameter.name}» не используется ни в одной строке")
+        for example in method.examples:
+            self._example(example, method, f"{where}: Примеры: {example.rule}")
+
+    def _example(self, example: Example, method: Method, where: str) -> None:
+        fields = self._record(example.fields, "Реквизиты", where)
+        parameters = self._record(example.parameters, "Параметры", where)
+        for name in fields:
+            if self.object.field(name) is None:
+                raise SpecError(f"{where}: реквизита «{name}» нет у объекта")
+        expected = [parameter.name for parameter in method.parameters]
+        if set(parameters) != set(expected):
+            raise SpecError(
+                f"{where}: в «Параметры» стоит {', '.join(parameters) or '—'}, "
+                f"а у метода {', '.join(expected) or 'параметров нет'}"
+            )
+
+    def _record(self, node: Node | None, column: str, where: str) -> list[str]:
+        if node is None:
+            return []
+        if not isinstance(node, Record):
+            raise SpecError(f"{where}: в «{column}» — {{Имя: значение}} или «—»")
+        self._expression(node, {}, where)
+        return list(node.fields)
+
+    # --- actions
+    def _actions(self, actions: tuple[Node, ...], scope: Scope, where: str) -> None:
+        for action in actions:
+            if isinstance(action, Assign):
+                self._expression(action.value, scope, where)
+                if isinstance(action.target, Attribute):
+                    self._expression(action.target, scope, where)
+                elif self.object.field(action.target.name) is None:
+                    raise SpecError(f"{where}: присваивание в неизвестный реквизит «{action.target.name}»")
+            elif isinstance(action, Do):
+                self._expression(action.call, scope, where)
+            elif isinstance(action, ForEach):
+                items = self._expression(action.items, scope, where)
+                self._actions(action.actions, scope | {action.name: items.item if items else None}, where)
+
+    # --- expressions
+    def _expression(self, node: Node | None, scope: Scope, where: str) -> Type | None:
+        """Check everything inside and give the type, if it is known without a run."""
+        if node is None or isinstance(node, (Literal, Refusal)):
+            return None
+        if isinstance(node, Name):
+            if node.name not in scope and node.name not in self.values:
+                raise SpecError(f"{where}: неизвестное имя «{node.name}»")
+            return scope[node.name] if node.name in scope else self.values[node.name]
+        if isinstance(node, Attribute):
+            return self._attribute(node, scope, where)
+        if isinstance(node, Call):
+            return self._call(node, scope, where)
+        parts = [self._expression(part, scope, where) for part in _parts(node)]
+        is_list = isinstance(node, Arithmetic) and parts[0] is not None and parts[0].kind == "Список"
+        return parts[0] if is_list else None
+
+    def _attribute(self, node: Attribute, scope: Scope, where: str) -> Type | None:
+        owner = self._expression(node.owner, scope, where)
+        if owner is None or owner.target in self.enumerations:
+            return None
+        fields = self._fields_of(owner)
+        if fields is None:
+            raise SpecError(f"{where}: «{node.name}» спрашивают у значения без реквизитов")
+        found = next((field for field in fields if field.name == node.name), None)
+        if found is None:
+            raise SpecError(f"{where}: у «{owner.target}» нет реквизита «{node.name}»")
+        return found.type
+
+    def _fields_of(self, kind: Type) -> list[Field] | None:
+        if kind.target in self.objects:
+            return self.objects[kind.target].fields
+        return self.nested.get(kind.target or "")
+
+    def _call(self, node: Call, scope: Scope, where: str) -> Type | None:
+        if node.owner is None and node.method in FUNCTIONS:
+            _check_count(node, FUNCTIONS[node.method], where)
+            return self._function(node, scope, where)
+        owner = self.object
+        if node.owner is not None:
+            kind = self._expression(node.owner, scope, where)
+            if kind is None:
+                for argument in node.arguments:
+                    self._expression(argument, scope, where)
+                return None
+            if kind.target not in self.objects:
+                raise SpecError(f"{where}: вызов «{node.method}» у значения, которое не объект")
+            owner = self.objects[kind.target]
+        for argument in node.arguments:
+            self._expression(argument, scope, where)
+        if node.method not in owner.methods:
+            raise SpecError(f"{where}: у объекта {owner.name} нет метода «{node.method}»")
+        method = owner.methods[node.method]
+        _check_count(node, len(method.parameters), where)
+        return method.answer
+
+    def _function(self, node: Call, scope: Scope, where: str) -> Type | None:
+        if node.method == "Прежнее":
+            name = node.arguments[0]
+            if not isinstance(name, Name) or self.object.field(name.name) is None:
+                raise SpecError(f"{where}: в «Прежнее(…)» — имя реквизита объекта")
+        items = self._expression(node.arguments[0], scope, where)
+        inside = {"Э": items.item if items else None} if node.method == "Отбор" else {}
+        for argument in node.arguments[1:]:
+            self._expression(argument, scope | inside, where)
+        if node.method == "Длина":
+            return Type("Число")
+        return items.item if items and node.method == "Первый" else items
+
+
+def _parts(node: Node) -> list[Node]:
+    """What stands right inside an expression."""
+    if isinstance(node, ListOf):
+        return list(node.items)
+    if isinstance(node, Record):
+        return list(node.fields.values())
+    return [part for part in vars(node).values() if isinstance(part, Node)]
+
+
+def _check_count(node: Call, expected: int, where: str) -> None:
+    if len(node.arguments) != expected:
+        raise SpecError(f"{where}: у «{node.method}» параметров {expected}, а в вызове {len(node.arguments)}")
+
+
+def _names_of(row: Row) -> set[str]:
+    nodes = (row.condition, *row.actions, *row.compensation, row.answer)
+    return set().union(*map(names_in, nodes))
+
+
+def _check_answers(method: Method, where: str) -> None:
+    """A method answers in every row or in none. A refusal is allowed everywhere."""
+    if method.kind == "шаги" and method.answer:
+        raise SpecError(f"{where}: в заголовке есть тип ответа, а у таблицы шагов нет колонки «Ответ»")
+    for row in method.rows:
+        if isinstance(row.answer, Refusal):
+            continue
+        if method.answer and row.answer is None:
+            raise SpecError(f"{where}: {row.rule}: в заголовке есть тип ответа, а в строке ответа нет")
+        if not method.answer and row.answer is not None:
+            raise SpecError(f"{where}: {row.rule}: в строке есть ответ, а в заголовке нет его типа")
+
+
+# ---------------------------------------------------------------- default values
+
+
+class _NotConstant(Exception):
+    pass
+
+
+def _check_default(field: Field, where: str) -> None:
+    """A default value that is written in the column «Тип» keeps the constraints of its row."""
+    if field.type.default is None:
+        return
+    try:
+        value = _constant(field.type.default, {})
+        broken = [c for c in field.constraints if not _constant(c.condition, {field.name: value})]
+    except _NotConstant:
+        return
+    except TypeError:
+        raise SpecError(
+            f"{where}: значение по умолчанию не сравнить с ограничением: у них разные типы"
+        ) from None
+    if value is not None and broken:
+        raise SpecError(
+            f"{where}: значение по умолчанию {value} нарушает ограничение «{broken[0].text}»; "
+            "задайте другое после «=»"
+        )
+
+
+def _constant(node: Node, known: dict[str, Any]) -> Any:
+    """The value of an expression without calls of methods and other fields."""
+    if isinstance(node, Literal):
+        return node.value
+    if isinstance(node, Name):
+        return known.get(node.name, node.name)  # a value of an enumeration is its name
+    if isinstance(node, ListOf):
+        return [_constant(item, known) for item in node.items]
+    if isinstance(node, Call) and node.method == "Длина":
+        return len(_constant(node.arguments[0], known))
+    if isinstance(node, (Compare, Arithmetic)):
+        left, right = _constant(node.left, known), _constant(node.right, known)
+        if known and left is None:
+            raise _NotConstant
+        return (
+            compare(node.sign, left, right)
+            if isinstance(node, Compare)
+            else calculate(node.sign, left, right)
+        )
+    raise _NotConstant

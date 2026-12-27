@@ -16,6 +16,7 @@ from validation.expressions import (
     parse_expression,
 )
 from validation.markdown import Section, Table, header, read_sections, without_links
+from validation.names import check_names
 from validation.spec import (
     Call,
     Constraint,
@@ -91,6 +92,7 @@ def read_folder(folder: Path) -> Specification:
         objects[found.name] = found
         files[found.name] = file
     _check_types_are_unique(objects)
+    check_names(objects, files)
     for one in objects.values():
         for method in one.methods.values():
             if not one.external and not method.kind:
@@ -101,7 +103,7 @@ def read_folder(folder: Path) -> Specification:
 def _check_types_are_unique(objects: Specification) -> None:
     defined: dict[str, str] = {}
     for one in objects.values():
-        for name in one.enumerations:
+        for name in (*one.enumerations, *one.nested):
             if name in defined or name in objects:
                 raise SpecError(f"{one.name}: тип «{name}» уже определён в {defined.get(name, name)}")
             defined[name] = one.name
@@ -153,7 +155,7 @@ def _read_object(found: Object, sections: list[Section], file: str) -> None:
             _check_purpose(section, where)
             _check_one_table(section, where)
             if section.items:
-                _check_nested_type(section, where)
+                found.nested[_name(section.title, where)] = _nested_type(section, where)
             else:
                 found.enumerations[section.title] = _enumeration(section, where)
         elif current == METHODS:
@@ -231,6 +233,13 @@ def _name(name: str, where: str) -> str:
     return name
 
 
+def _unique(names: list[str], what: str, where: str) -> set[str]:
+    for name in names:
+        if names.count(name) > 1:
+            raise SpecError(f"{where}: {what} «{name}» повторяется")
+    return set(names)
+
+
 def _properties(tables: list[Table], where: str) -> dict[str, str]:
     if not tables:
         raise SpecError(f"{where}: нет таблицы {' | '.join(PROPERTY_COLUMNS)}")
@@ -238,10 +247,6 @@ def _properties(tables: list[Table], where: str) -> dict[str, str]:
         raise SpecError(f"{where}: таблица с колонками {header(tables[0])} здесь не ожидается")
     properties: dict[str, str] = {}
     for row in tables[0][1:]:
-        if len(row) != len(PROPERTY_COLUMNS):
-            raise SpecError(
-                f"{where}: строка «{row[0]}»: колонок {len(row)}, а в шапке {len(PROPERTY_COLUMNS)}"
-            )
         name, value = row
         if name == "Внешний":
             raise SpecError(
@@ -290,7 +295,7 @@ def _fields(tables: list[Table], where: str) -> list[Field]:
     if columns != FIELD_COLUMNS:
         raise SpecError(f"{where}: нет таблицы {' | '.join(FIELD_COLUMNS)}")
     rows = tables[0][1:]
-    names = {row[0] for row in rows}
+    names = _unique([row[0] for row in rows], "реквизит", where)
     return [
         Field(
             _name(row[0], where),
@@ -348,7 +353,10 @@ def _invariants(tables: list[Table], where: str) -> list[Invariant]:
             f"{where}: в таблице инвариантов три колонки: {' | '.join(INVARIANT_COLUMNS)}; "
             "«—» в «Ошибка» — текст по умолчанию, имя правила"
         )
-    return [_invariant(row, where) for row in tables[0][1:]] if columns == INVARIANT_COLUMNS else []
+    if columns != INVARIANT_COLUMNS:
+        return []
+    _unique([row[0] for row in tables[0][1:]], "правило", where)
+    return [_invariant(row, where) for row in tables[0][1:]]
 
 
 def _invariant(row: list[str], where: str) -> Invariant:
@@ -408,16 +416,20 @@ def _enumeration(section: Section, where: str) -> Enumeration:
         raise SpecError(f"{where}: у вложенного типа реквизиты — в пункте «{FIELDS}»")
     if columns[:2] != FIELD_COLUMNS[:2]:
         raise SpecError(f"{where}: нет таблицы перечисления")
+    _unique([row[0] for row in section.tables[0][1:]], "значение", where)
     return Enumeration(_name(section.title, where), [_name(row[0], where) for row in section.tables[0][1:]])
 
 
-def _check_nested_type(section: Section, where: str) -> None:
+def _nested_type(section: Section, where: str) -> list[Field]:
     if [item.title for item in section.items] not in ([FIELDS], [FIELDS, INVARIANTS]):
         raise SpecError(
             f"{where}: пункты вложенного типа — «{FIELDS}», затем при необходимости «{INVARIANTS}»"
         )
     for item in section.items:
         _check_one_table(item, f"{where}: {item.title}")
+        if item.title == INVARIANTS:
+            _invariants(item.tables, f"{where}: {item.title}")
+    return _fields(section.items[0].tables, f"{where}: {FIELDS}")
 
 
 # ---------------------------------------------------------------- methods
@@ -445,9 +457,8 @@ def _method_header(title: str, where: str) -> Method:
     if after and not after.startswith(":"):
         raise SpecError(f"{where}: после скобок метода {name.group(1)} ожидается «: Тип»")
     answer = _type(after[1:], where) if after else None
-    for one in parameters:
-        _name(one.name, where)
-    return Method(_name(name.group(1), where), parameters, answer)
+    _unique([_name(one.name, where) for one in parameters], "параметр", where)
+    return Method(_name(name.group(1), where), title, parameters, answer)
 
 
 def _closing_bracket(text: str) -> int | None:
@@ -468,6 +479,8 @@ def _method(section: Section, where: str) -> Method:
     method = _method_header(section.title, where)
     for table in _method_tables(section, where):
         columns, rows = header(table), table[1:]
+        if columns != EXAMPLE_COLUMNS:
+            _unique([row[0] for row in rows], "правило", where)
         if columns == DECISION_COLUMNS:
             method.kind = "решения"
             method.rows = [_decision(row, where) for row in rows]
@@ -538,7 +551,20 @@ def _step(cells: list[str], where: str) -> Row:
     _check_no_previous([condition, *actions], where)
     check_simple(condition, where)
     compensation = parse_compensation(cells[4], where)
-    return Row(rule, condition, actions, _text(*cells[2:4]), step=int(cells[1]), compensation=compensation)
+    return Row(
+        rule,
+        condition,
+        actions,
+        _text(*cells[2:4]),
+        step=_step_number(cells[1], where),
+        compensation=compensation,
+    )
+
+
+def _step_number(cell: str, where: str) -> int:
+    if not cell.isdecimal():
+        raise SpecError(f"{where}: в колонке «Шаг» — номер, а не «{cell}»")
+    return int(cell)
 
 
 def _text(*cells: str) -> RowText:

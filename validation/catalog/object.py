@@ -150,6 +150,17 @@ GROUPS = [
                     ),
                 ),
             ),
+            Check(
+                "full-rows",
+                en=("A row has a cell for every column", "The description of “Closed” is missing."),
+                ru=("В строке есть клетка для каждой колонки", "У значения «Закрыта» пропало описание."),
+                example=change(
+                    good="| Закрыта | Сделана |",
+                    bad="| Закрыта |",
+                    script_says="а в шапке",
+                    underline="Закрыта",
+                ),
+            ),
         ],
     ),
     Group(
@@ -172,6 +183,17 @@ GROUPS = [
                     bad="| срочная | Срочную",
                     script_says="с заглавной буквы",
                     underline="срочная",
+                ),
+            ),
+            Check(
+                "no-repeated-names",
+                en=("A name is used once", "Two fields called “Title”: which one does the rule change?"),
+                ru=("Имя встречается один раз", "Два поля «Название»: какое из них меняет правило?"),
+                example=change(
+                    good="| Адрес | Куда",
+                    bad="| Название | Куда",
+                    script_says="повторяется",
+                    underline="Название",
                 ),
             ),
             Check(
@@ -312,6 +334,20 @@ GROUPS = [
                 ),
             ),
             Check(
+                "parameter-is-used",
+                en=("Every parameter is used", "No row reads “By”. The rule forgot it, or it is not needed."),
+                ru=(
+                    "Каждый параметр используется",
+                    "Ни одна строка не читает «На». Его забыли в правиле, или он лишний.",
+                ),
+                example=change(
+                    good="### ПовыситьПриоритет()",
+                    bad="### ПовыситьПриоритет(На: Число(1))",
+                    script_says="не используется",
+                    underline="На: Число(1)",
+                ),
+            ),
+            Check(
                 "unique-methods",
                 en=("A method is described once", "Two descriptions of “Close” give two different answers."),
                 ru=("Метод описан один раз", "Два описания метода «Закрыть» дают два разных ответа."),
@@ -337,6 +373,13 @@ GROUPS = [
                     ),
                 ),
             ),
+        ],
+    ),
+    Group(
+        "rows",
+        en=("Rows of a method", "Is every row complete?"),
+        ru=("Строки метода", "Полна ли каждая строка?"),
+        checks=[
             Check(
                 "last-row-open",
                 en=("The last row has no condition", "So the method always has an answer."),
@@ -346,6 +389,34 @@ GROUPS = [
                     bad="| Закрытие | Статус = Открыта |",
                     script_says="без условия",
                     underline="Статус = Открыта",
+                ),
+            ),
+            Check(
+                "answer-is-given",
+                en=(
+                    "A promised answer is given",
+                    "The header promises a number, and this row gives nothing.",
+                ),
+                ru=("Обещанный ответ есть в строке", "Заголовок обещает число, а строка не даёт ничего."),
+                example=change(
+                    good="| База | N = 0 | — | 1 |",
+                    bad="| База | N = 0 | — | — |",
+                    script_says="в строке ответа нет",
+                    underline="",
+                ),
+            ),
+            Check(
+                "steps-in-order",
+                en=(
+                    "Steps are numbered 1, 2, 3",
+                    "Step 2 is missing: was it deleted, or is the number wrong?",
+                ),
+                ru=("Шаги идут по номерам 1, 2, 3", "Шага 2 нет: его удалили или ошиблись номером?"),
+                example=change(
+                    good="| Уведомить | 2 |",
+                    bad="| Уведомить | 3 |",
+                    script_says="а по порядку это шаг",
+                    underline="3",
                 ),
             ),
             Check(
@@ -370,6 +441,17 @@ GROUPS = [
                     underline="Умножение",
                 ),
             ),
+            Check(
+                "example-input",
+                en=("An example gives every parameter", "The method has the parameter N, not M."),
+                ru=("Пример задаёт все параметры", "У метода параметр N, а не M."),
+                example=change(
+                    good="{N: 5}",
+                    bad="{M: 5}",
+                    script_says="а у метода N",
+                    underline="M",
+                ),
+            ),
         ],
     ),
     Group(
@@ -386,6 +468,42 @@ GROUPS = [
                     bad="| Закрытие | — | Состояние := Закрыта;",
                     script_says="неизвестный реквизит",
                     underline="Состояние",
+                ),
+            ),
+            Check(
+                "names-exist",
+                en=("Every name exists", "The method has the parameter N. Nobody knows what M is."),
+                ru=("Каждое имя существует", "У метода есть параметр N. Что такое M, никто не знает."),
+                example=change(
+                    good="| База | N = 0 |",
+                    bad="| База | M = 0 |",
+                    script_says="неизвестное имя",
+                    underline="M",
+                ),
+            ),
+            Check(
+                "known-methods",
+                en=("A called method exists", "The task has “Close”, not “Finish”."),
+                ru=("Вызванный метод существует", "У задачи есть «Закрыть», а не «Завершить»."),
+                example=change(
+                    good="| Закрыть() |",
+                    bad="| Завершить() |",
+                    script_says="нет метода",
+                    underline="Завершить",
+                ),
+            ),
+            Check(
+                "argument-count",
+                en=(
+                    "A call passes every parameter",
+                    "“Send” needs an address and a text. The text is missing.",
+                ),
+                ru=("Вызов передаёт все параметры", "Методу «Отправить» нужны адрес и текст. Текста нет."),
+                example=change(
+                    good="Почта.Отправить(Адрес, «Задача выполнена: » + Название)",
+                    bad="Почта.Отправить(Адрес)",
+                    script_says="а в вызове",
+                    underline="Почта.Отправить(Адрес)",
                 ),
             ),
             Check(

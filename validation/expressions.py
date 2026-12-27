@@ -225,7 +225,7 @@ class _Parser:
             return Now()
         if kind == "Дата":
             self.take()
-            return Literal(datetime.fromisoformat(self.take("text")[1:-1]))
+            return self.date(self.take("text")[1:-1])
         if self.at("("):
             self.take()
             node = self.expression()
@@ -241,6 +241,12 @@ class _Parser:
             self.take()
             return Call(None, value, self.arguments()) if self.at("(") else Name(value)
         raise SpecError(f"{self.where}: неожиданное «{value or 'конец'}» в «{self.text}»")
+
+    def date(self, text: str) -> Literal:
+        try:
+            return Literal(datetime.fromisoformat(text))
+        except ValueError:
+            raise SpecError(f"{self.where}: дата «{text}» не вида «2026-10-17 15:00»") from None
 
     def record(self) -> Record:
         fields = {}
