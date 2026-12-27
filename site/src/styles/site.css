@@ -24,7 +24,7 @@ figcaption { font-size: .8125rem; font-weight: 600; margin-bottom: .375rem; }
 .bad figcaption { color: var(--bad); } .good figcaption { color: var(--good); }
 .lines p { line-height: 1.6; color: var(--sl-color-white); overflow-wrap: anywhere; }
 .lines code, td code { font-family: var(--sl-font-mono); font-size: .875em; background: none; padding: 0; overflow-wrap: anywhere; }
-mark { background: none; color: inherit; text-decoration: underline wavy var(--bad); text-decoration-thickness: 1.5px; text-underline-offset: .28em; text-decoration-skip-ink: none; }
+.check mark, .home mark { background: none; color: inherit; text-decoration: underline wavy var(--bad); text-decoration-thickness: 1.5px; text-underline-offset: .28em; text-decoration-skip-ink: none; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; line-height: 1.5; }
 th, td { text-align: start; vertical-align: top; padding: .45rem .9rem .45rem 0; border-bottom: 1px solid var(--rule); color: var(--sl-color-white); min-width: 5rem; }
