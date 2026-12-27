@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from validation.spec import SpecError
+from validation.report import Place
 
 Table = list[list[str]]  # rows of cells, the first row is the header
 
@@ -17,35 +17,36 @@ class Section:
     tables: list[Table] = field(default_factory=list)
     items: list[Section] = field(default_factory=list)  # «####» inside «###»
     has_purpose: bool = False  # the first line after the title is a comment «\# …»
+    unread: bool = False  # a row of a table is not here: it has too few or too many cells
 
 
-def read_sections(text: str, file: str) -> tuple[str, list[Section]]:
+def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     """The title of the document and its sections in one list, items included."""
     title = None
-    has_purpose = False
+    has_purpose = said_purpose = False
     sections: list[Section] = []
     table: Table | None = None
     just_opened: Section | None = None  # no line after its title yet
     for number, line in enumerate(text.splitlines(), 1):
+        line_place = place.at(f"строка {number}")
         if just_opened is not None and line.strip():
             just_opened.has_purpose = line.startswith("\\#")
             just_opened = None
-        if title is not None and not sections and line.strip() and not has_purpose:
-            if not line.startswith("\\#"):
-                raise SpecError(
-                    f"{file}: после заголовка ожидается комментарий о назначении (строка «\\# …»)"
-                )
-            has_purpose = True
-            continue
+        if title is not None and line.strip() and not said_purpose:
+            said_purpose = True
+            has_purpose = line.startswith("\\#")
+            if has_purpose:
+                continue
         if line.startswith("|"):
             cells = _cells(line)
             if all(re.fullmatch(r":?-+:?", cell) for cell in cells if cell):
                 continue  # the line under the header
             if table is None:
                 table = []
-                if not sections:
-                    raise SpecError(f"{file}: таблица до первого раздела")
-                sections[-1].tables.append(table)
+                if sections:
+                    sections[-1].tables.append(table)
+                else:
+                    place.lost("one-table-per-part", "таблица до первого раздела")
             table.append(cells)
             continue
         table = None
@@ -53,11 +54,15 @@ def read_sections(text: str, file: str) -> tuple[str, list[Section]]:
         if heading:
             level, name = len(heading.group(1)), heading.group(2).strip()
             if level == 1:
+                if sections:
+                    line_place.error("heading-levels", f"заголовок документа «{name}» стоит в начале")
                 title = name
             elif level == 4:
                 parent = next((s for s in reversed(sections) if s.level < 4), None)
                 if parent is None or parent.level == 2:
-                    raise SpecError(f"{file}, строка {number}: пункт «{name}» бывает только в подразделе")
+                    line_place.lost("heading-levels", f"пункт «{name}» бывает только в подразделе")
+                    sections.append(Section(4, name))
+                    continue
                 item = Section(4, name)
                 parent.items.append(item)
                 sections.append(item)
@@ -65,29 +70,33 @@ def read_sections(text: str, file: str) -> tuple[str, list[Section]]:
                 just_opened = Section(level, name)
                 sections.append(just_opened)
         elif line.startswith("#####"):
-            raise SpecError(
-                f"{file}, строка {number}: заголовок «{line.strip()}» — "
-                "заголовки бывают только «#», «##», «###» и «####»"
+            line_place.error(
+                "heading-levels",
+                f"заголовок «{line.strip()}» — заголовки бывают только «#», «##», «###» и «####»",
             )
         elif line.strip() and not line.startswith("\\#"):
-            raise SpecError(
-                f"{file}, строка {number}: текст вне таблицы «{line.strip()}» — "
-                "правило пишется строкой таблицы, пояснение — комментарием «\\# …»"
+            line_place.error(
+                "text-in-tables",
+                f"текст вне таблицы «{line.strip()}» — "
+                "правило пишется строкой таблицы, пояснение — комментарием «\\# …»",
             )
     if title is None:
-        raise SpecError(f"{file}: нет заголовка документа")
-    if not has_purpose:
-        raise SpecError(f"{file}: нет комментария о назначении после заголовка")
+        place.lost("title-matches-file", "нет заголовка документа")
+    elif not has_purpose:
+        place.error("purpose-line", "после заголовка ожидается комментарий о назначении (строка «\\# …»)")
     for section in sections:
         for rows in section.tables:
-            _check_cells(rows, f"{file}: {section.title}")
+            section.unread |= _drop_wrong_rows(rows, place.at(section.title))
     return title, sections
 
 
-def _check_cells(table: Table, where: str) -> None:
-    for row in table[1:]:
-        if len(row) != len(table[0]):
-            raise SpecError(f"{where}: строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}")
+def _drop_wrong_rows(table: Table, where: Place) -> bool:
+    """A row with too few or too many cells: nobody knows which cell belongs to which column."""
+    wrong = [row for row in table[1:] if len(row) != len(table[0])]
+    for row in wrong:
+        where.lost("full-rows", f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}")
+        table.remove(row)
+    return bool(wrong)
 
 
 def header(table: Table) -> list[str]:

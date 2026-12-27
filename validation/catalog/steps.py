@@ -15,11 +15,11 @@ from generation.writer import write
 from validation import object
 from validation.__main__ import check as check_folder
 from validation.catalog.fixtures import SPECS
-from validation.document import read_folder
+from validation.document import accept, read_folder
 from validation.report import Note, Report
+from validation.settings import CASES, TESTS
 from validation.spec import SpecError
 
-CHECK, CASES, TESTS = STEPS = ("check", "cases", "tests")
 Others = tuple[tuple[str, str], ...]
 
 
@@ -42,7 +42,7 @@ def reached(text: str, file: str = "{title}.md", others: Others = ()) -> list[st
     passed: list[str] = []
     with specs_with(text, file, others) as folder:
         try:
-            cases = build(read_folder(folder))
+            cases = build(accept(*read_folder(folder), frozenset()))
         except SpecError:
             return passed
     passed.append(CASES)
@@ -53,16 +53,19 @@ def reached(text: str, file: str = "{title}.md", others: Others = ()) -> list[st
 def checking(text: str, file: str, others: Others) -> Report:
     """What the script "Object" says about the specification."""
     with specs_with(text, file, others) as folder:
-        return object.check(folder)
+        report = Report()
+        for of_document in object.check(folder).values():
+            report.add(of_document)
+        return report
 
 
 def picking(text: str, file: str = "{title}.md", others: Others = ()) -> Report:
     """What the second step says about the document."""
     with specs_with(text, file, others) as folder:
         try:
-            build(read_folder(folder))
+            build(accept(*read_folder(folder), frozenset()))
         except SpecError as error:
-            return Report(errors=[Note("", str(error))])
+            return Report(errors=[Note(error.id, str(error))])
     return Report()
 
 

@@ -56,7 +56,6 @@ def change(
     *,
     good: str,
     bad: str,
-    script_says: str = "",
     underline: str = "",
     shown: tuple[Part, Part] | None = None,
     base: str = TASK,
@@ -72,7 +71,6 @@ def change(
     return Example(
         good=base,
         bad=base.replace(good, bad, 1),
-        script_says=script_says,
         underline=underline,
         shown=shown,
         file=file,

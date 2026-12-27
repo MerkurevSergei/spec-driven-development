@@ -79,7 +79,6 @@ GROUPS = [
                 example=change(
                     good="# Задача\n",
                     bad="# Дело\n",
-                    script_says="не совпадает с именем файла",
                     underline="Дело",
                 ),
             ),
@@ -96,7 +95,6 @@ GROUPS = [
                 example=change(
                     good=PURPOSE + "\n\n",
                     bad="",
-                    script_says="комментар",
                     shown=(
                         Part(["# Задача", "## Реквизиты и инварианты"]),
                         Part(
@@ -116,7 +114,6 @@ GROUPS = [
                 example=change(
                     good="## Методы",
                     bad="## Поведение",
-                    script_says="неизвестный раздел",
                     underline="Поведение",
                 ),
             ),
@@ -130,7 +127,6 @@ GROUPS = [
                     bad=TASK.replace(TECHNICAL, "").replace(
                         "## Методы", TECHNICAL.rstrip() + "\n\n## Методы", 1
                     ),
-                    script_says="разделы идут в порядке",
                     underline="## Техническое соответствие",
                     shown=(
                         Part(["## Реквизиты и инварианты", "## Техническое соответствие", "## Методы"]),
@@ -155,7 +151,6 @@ GROUPS = [
                 example=change(
                     good=TECHNICAL,
                     bad="",
-                    script_says="нет раздела",
                     shown=(
                         Part(["## Методы", "## Типы и перечисления"]),
                         Part(["## Методы", "## Типы и перечисления", "## Техническое соответствие"]),
@@ -169,7 +164,6 @@ GROUPS = [
                 example=change(
                     good=MODULE + "\n",
                     bad="",
-                    script_says="нет свойства «Модуль»",
                     shown=(
                         Part(head=["Свойство", "Значение"], rows=[["Вид", "Объект"]]),
                         Part(
@@ -186,7 +180,6 @@ GROUPS = [
                 example=change(
                     good="| Закрыта | Сделана |",
                     bad="| Закрыта |",
-                    script_says="а в шапке",
                     underline="Закрыта",
                 ),
             ),
@@ -200,7 +193,6 @@ GROUPS = [
                 example=change(
                     good="# Дело\n",
                     bad="# Задача\n",
-                    script_says="описан дважды",
                     underline="Задача",
                     base=CASE,
                     file="Архив/{title}.md",
@@ -226,7 +218,6 @@ GROUPS = [
                 example=change(
                     good="### Закрыть()\n\n\\# Задачу закрывают один раз.\n",
                     bad="### Закрыть()\n\nЗадачу закрывают один раз.\n",
-                    script_says="текст вне таблицы",
                     underline="Задачу закрывают один раз.",
                     base=add("### Закрыть()\n", "\n\\# Задачу закрывают один раз.\n"),
                 ),
@@ -241,7 +232,6 @@ GROUPS = [
                 example=change(
                     good="#### Решения",
                     bad="##### Решения",
-                    script_says="заголовки бывают только",
                     underline="#####",
                 ),
             ),
@@ -252,7 +242,6 @@ GROUPS = [
                 example=change(
                     good="### Инварианты",
                     bad="### Правила",
-                    script_says="подразделы раздела",
                     underline="Правила",
                 ),
             ),
@@ -263,7 +252,6 @@ GROUPS = [
                 example=change(
                     good=IMPORTANCE,
                     bad=IMPORTANCE.replace("### Важность\n\n\\# Ступени важности.\n\n", ""),
-                    script_says="в элементе документа одна таблица",
                     underline="| Высокая | Сделать сегодня |",
                     base=TWO_LISTS,
                     shown=(
@@ -281,7 +269,6 @@ GROUPS = [
                 example=change(
                     good="#### Решения\n\n",
                     bad="",
-                    script_says="одна таблица или вложенные элементы",
                     underline="| Правило | Условие | Действия | Ответ |",
                     shown=(
                         lines(
@@ -448,7 +435,6 @@ GROUPS = [
                 example=change(
                     good="| Вид | Объект |",
                     bad="| Вид | Справочник |",
-                    script_says="неизвестен",
                     underline="Справочник",
                 ),
             ),
@@ -456,7 +442,7 @@ GROUPS = [
                 "known-properties",
                 en=("Only known properties", "Kind, module, storage."),
                 ru=("Свойства только известные", "Вид, модуль, хранение."),
-                example=change(good="| Модуль |", bad="| Файл |", script_says="неизвестно", underline="Файл"),
+                example=change(good="| Модуль |", bad="| Файл |", underline="Файл"),
             ),
             Check(
                 "module-exists",
@@ -485,7 +471,6 @@ GROUPS = [
                 example=change(
                     good="# Журнал\n",
                     bad="# Журнал\n",
-                    script_says="лежит в папке",
                     underline="Журнал.md",
                     base=MAIL,
                     file=OUTSIDE,
@@ -500,7 +485,6 @@ GROUPS = [
                 example=change(
                     good="### Записать(Текст: Строка(200))\n\n",
                     bad="",
-                    script_says="есть хотя бы один метод",
                     underline="## Методы",
                     base=MAIL,
                     file=OUTSIDE,
@@ -517,7 +501,6 @@ GROUPS = [
                 example=change(
                     good="### Записать(Текст: Строка(200))\n",
                     bad="### Записать(Текст: Строка(200))\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Запись | Текст ≠ null | — | — |\n",
-                    script_says="только заголовок",
                     underline="| Запись | Текст ≠ null | — | — |",
                     base=MAIL,
                     file=OUTSIDE,
@@ -534,7 +517,6 @@ GROUPS = [
                 example=change(
                     good="| Вид | Внешний объект |\n",
                     bad="| Вид | Внешний объект |\n| Хранение | таблица `журнал` |\n",
-                    script_says="у внешнего объекта свойства",
                     underline="Хранение",
                     base=MAIL,
                     file=OUTSIDE,

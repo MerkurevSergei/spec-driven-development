@@ -23,6 +23,8 @@ Keep algorithms and objects in separate folders: the generator accepts only obje
 Отправка.md: error: 2.2 Метка: местоимение «его»: назвать предмет: Сложить его с зоной. [no-pronouns]
 ```
 
-The name in brackets is the name of the check. Search for it: `wording.py` or `algorithm.py` has the rule, `catalog/` has the example. "Object" does not name its errors yet.
+The name in brackets is the name of the check. Search for it: `wording.py`, `algorithm.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py` and `names.py` has the rule, `catalog/` has the example.
+
+A project turns rules off in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/settings.md). `known_rules.ini` lists all the names. `python -m validation.catalog` writes it, do not edit it by hand.
 
 Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`: the tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
