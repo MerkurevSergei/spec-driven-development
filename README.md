@@ -9,11 +9,12 @@
 3. **Generate** the tests, one for every rule. The expected result is computed from the spec, so it can't be adjusted to fit the code.
 4. **Run CI.** Green means the spec and the code agree.
 
-The standard, its keywords and the validated text are in Russian. The [catalog of checks](https://merkurevsergei.github.io/spec-driven-development/) is in English and Russian, with a translation under every example.
+The keywords of the standard and the validated text are in Russian. The [site](https://merkurevsergei.github.io/spec-driven-development/) is in English and Russian, with a translation under every example.
 
 | What | Where |
 |---|---|
-| The standard (in Russian) | [стандарт/00-Обзор.md](стандарт/00-Обзор.md) |
+| The standard: how to write a specification | [Overview](https://merkurevsergei.github.io/spec-driven-development/overview/document/), its text is in [site/overview/en/](site/overview/en/document.md) |
+| The standard: all rules with examples | [Catalog](https://merkurevsergei.github.io/spec-driven-development/), its source is [validation/catalog/](validation/catalog/) |
 | Step 1. Check: is the spec written right | [validation/](validation/README.md): `python -m validation <specs folder>` |
 | Step 2. Cases: an input and an expected result for every rule | [cases/](cases/): `python -m cases <specs folder>` prints them |
 | Step 3. Tests: the cases as a Python file | [generation/](generation/): `python -m generation <specs folder> <test file>` |

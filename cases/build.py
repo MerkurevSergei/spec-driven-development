@@ -1,4 +1,4 @@
-"""All the cases of a specification: what each table of a document gives is in стандарт/05-Тесты-по-спецификации.md."""
+"""All the cases of a specification: what each table of a document gives is in site/overview/en/tests.md."""
 
 from __future__ import annotations
 

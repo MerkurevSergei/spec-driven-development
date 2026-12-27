@@ -1,6 +1,6 @@
 // Writes the pages of the site, in English and in Russian, from the catalog of checks.
 import fs from 'node:fs';
-import { checked, count, scripts, stepsOf } from './src/data/catalog.mjs';
+import { OVERVIEW, checked, count, overview, scripts, stepsOf } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 
 const docs = 'src/content/docs';
@@ -16,10 +16,18 @@ function page(path, front, components, body) {
 }
 
 fs.rmSync(docs, { recursive: true, force: true });
+const home = 'https://merkurevsergei.github.io/spec-driven-development/';
 for (const lang of ['en', 'ru']) {
   const t = T[lang], root = lang === 'ru' ? 'ru/' : '';
+  for (const name of OVERVIEW) {
+    const { title, lead, body } = overview(lang, name);
+    // in the repository a link leads to a file, on the site to a page
+    const links = body.replaceAll(home, '/spec-driven-development/').replace(/\]\((\w+)\.md/g, '](../$1/');
+    fs.mkdirSync(`${docs}/${root}overview`, { recursive: true });
+    fs.writeFileSync(`${docs}/${root}overview/${name}.md`, `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(lead)}\n---\n\n${links}`);
+  }
   page(`${root}index`, { title: t.title, description: t.description(total), tableOfContents: false }, ['Home'],
-    [t.lead(total, unchecked), t.russianOnly, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
+    [t.lead(total, unchecked), t.guide, t.russianOnly, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
   for (const [script, groups] of Object.entries(scripts)) {
     const all = count(script), errors = all.filter((c) => c.level === 'error').length, questions = all.filter((c) => c.level === 'question').length;
     const check = all.filter((c) => c.foundBy === 'check').length, cases = all.filter((c) => c.foundBy === 'cases').length, none = all.length - errors - questions;

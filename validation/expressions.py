@@ -80,7 +80,7 @@ def parse_compensation(text: str, where: str) -> tuple[Node, ...]:
 
 
 def check_simple(condition: Node | None, where: str) -> None:
-    """The rule ПростоеУсловие: a condition has no calls of methods, no Отбор and no Последние."""
+    """The rule no-calls-in-conditions: a condition has no calls of methods, no Отбор and no Последние."""
     for node in walk(condition):
         if isinstance(node, Call) and (node.owner is not None or node.method not in _SIMPLE_CALLS):
             raise SpecError(
