@@ -1,0 +1,35 @@
+---
+import { T } from '../data/words.mjs';
+const { total, errors, questions, lang = 'en' } = Astro.props;
+const t = (T as any)[lang];
+---
+<form class="filter not-content" role="search" aria-label={t.filter}>
+  <label><span class="sr-only">{t.find}</span><input type="search" placeholder={t.find} autocomplete="off" /></label>
+  <fieldset><legend class="sr-only">{t.level}</legend>
+    <label><input type="radio" name="level" value="" checked /><span>{t.fAll} {total}</span></label>
+    {errors > 0 && questions > 0 && <>
+      <label><input type="radio" name="level" value="error" /><span>{t.fErrors} {errors}</span></label>
+      <label><input type="radio" name="level" value="question" /><span>{t.fQuestions} {questions}</span></label></>}
+  </fieldset>
+  <output aria-live="polite" data-none={t.none} data-shown={t.shown}></output>
+</form>
+<script>
+  const form = document.querySelector<HTMLFormElement>('form.filter');
+  if (form) {
+    const root = form.closest('.sl-markdown-content')!;
+    const input = form.querySelector('input[type=search]') as HTMLInputElement, out = form.querySelector('output')!;
+    const rows = [...root.querySelectorAll<HTMLElement>('.groups li')], sections = [...root.querySelectorAll<HTMLElement>('.groups section')];
+    const run = () => {
+      const q = input.value.trim().toLowerCase(), level = (new FormData(form).get('level') as string) ?? '';
+      let n = 0;
+      for (const c of rows) {
+        const ok = (!q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q)) && (!level || c.dataset.level === level);
+        c.hidden = !ok; if (ok) n++;
+      }
+      for (const s of sections) s.hidden = !s.querySelector('li:not([hidden])');
+      out.textContent = n === 0 ? out.dataset.none! : q || level ? out.dataset.shown!.replace('#', String(n)) : '';
+    };
+    form.addEventListener('input', run);
+    form.addEventListener('submit', (e) => e.preventDefault());
+  }
+</script>

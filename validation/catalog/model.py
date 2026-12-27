@@ -1,0 +1,116 @@
+"""How the catalog is built: a check is a rule, a bad and a good example, and what the script must say."""
+
+from __future__ import annotations
+
+import difflib
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from validation.algorithm import Report, table
+
+Words = tuple[str, str]  # title and note of a check, title and question of a group
+Run = Callable[[str], Report]
+
+
+@dataclass(frozen=True)
+class Part:
+    """What a reader sees of an example: lines, then a piece of a table."""
+
+    text: list[str] = field(default_factory=list)
+    head: list[str] = field(default_factory=list)
+    rows: list[list[str]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Example:
+    run: Run
+    bad: str  # the whole document given to the script
+    good: str
+    says: str  # a part of the message that the bad document gives and the good one does not
+    mark: str = ""  # the fragment to underline
+    shown: tuple[Part, Part] | None = None  # bad and good; None: the lines that differ
+
+
+@dataclass(frozen=True)
+class Check:
+    id: str
+    en: Words
+    ru: Words
+    example: Example
+
+
+@dataclass(frozen=True)
+class Group:
+    """At most 8 checks: a longer list is hard to keep in mind."""
+
+    id: str
+    en: Words
+    ru: Words
+    checks: list[Check]
+
+
+class BadExample(Exception):
+    """An example does not show its rule."""
+
+
+def as_json(check: Check) -> dict[str, Any]:
+    """Run both examples and describe the check for the site."""
+    example = check.example
+    report, after = example.run(example.bad), example.run(example.good)
+    found = [m for m in (*report.errors, *report.questions) if example.says in m]
+    left = [m for m in (*after.errors, *after.questions) if example.says in m]
+    if not found or left:
+        raise BadExample(f"{check.id}: the bad example gives {report}, the good one gives {left}")
+    bad, good = example.shown or difference(example.bad, example.good)
+    if not any(example.mark in t for t in [*bad.text, *bad.head, *(c for row in bad.rows for c in row)]):
+        raise BadExample(f"{check.id}: «{example.mark}» is not in the shown part {bad}")
+    return {
+        "id": check.id,
+        "level": "error" if found[0] in report.errors else "question",
+        "en": {"title": check.en[0], "note": check.en[1]},
+        "ru": {"title": check.ru[0], "note": check.ru[1]},
+        "bad": vars(bad),
+        "good": vars(good),
+        "mark": example.mark,
+        "message": found[0],
+    }
+
+
+def difference(bad: str, good: str) -> tuple[Part, Part]:
+    """The lines that differ; a row of a table is shown with its header."""
+    a, b = bad.split("\n"), good.split("\n")
+    changes = [
+        o for o in difflib.SequenceMatcher(None, b, a, autojunk=False).get_opcodes() if o[0] != "equal"
+    ]
+    good_from, good_to, bad_from, bad_to = changes[0][1], changes[-1][2], changes[0][3], changes[-1][4]
+    # a row that continues the column above, or a row that only one side has, needs the row above
+    while good_from and _is_row(b[good_from - 1]) and not _is_line(b[good_from - 1]):
+        one_side = good_from == good_to or bad_from == bad_to
+        if not (one_side or b[good_from].startswith("|  |") or a[bad_from].startswith("|  |")):
+            break
+        good_from, bad_from = good_from - 1, bad_from - 1
+        if not b[good_from].startswith("|  |"):
+            break
+    return _part(a, bad_from, bad_to), _part(b, good_from, good_to)
+
+
+def _is_row(line: str) -> bool:
+    return line.startswith("|")
+
+
+def _is_line(line: str) -> bool:
+    return bool(re.fullmatch(r"[|\s:-]+", line))
+
+
+def _part(lines: list[str], start: int, end: int) -> Part:
+    if start < end and _is_row(lines[start]):
+        head = start
+        while head and _is_row(lines[head - 1]):
+            head -= 1
+        shown = [lines[head], lines[head + 1], *lines[max(start, head + 2) : end]]
+        rows = table("\n".join(line for line in shown if _is_row(line))) or []
+        bare = [[re.sub(r"^\*\*(.+)\*\*$", r"\1", cell) for cell in row] for row in rows]
+        return Part(head=bare[0], rows=bare[1:])
+    return Part(text=[line.replace("\\#", "#") for line in lines[start:end] if line.strip()])

@@ -1,31 +1,32 @@
 # Spec-Driven Development
 
-Стандарт простой человекочитаемой спецификации: владелец понимает её без кода, ИИ — однозначно, а тесты по ней порождает генератор, так что расхождение спецификации и кода ловит CI.
+[Русский](README.ru.md)
 
-| Что | Где |
+Write a specification that its owner can read without code and a machine can read without guessing.
+
+1. **Write** a document for each object: fields, enums, and methods as decision tables.
+2. **Validate** it. Vague words, open lists and missing cases are reported before anything is generated.
+3. **Generate** the tests, one for every rule. The expected result is computed from the spec, so it can't be adjusted to fit the code.
+4. **Run CI.** Green means the spec and the code agree.
+
+The standard, its keywords and the validated text are in Russian. The [catalog of checks](https://merkurevsergei.github.io/spec-driven-development/) is in English and Russian, with a translation under every example.
+
+| What | Where |
 |---|---|
-| Стандарт (правила) | [стандарт/00-Обзор.md](стандарт/00-Обзор.md) |
-| Генератор тестов | [генератор/](генератор/) — `python -m генератор <папка спецификаций> <файл тестов>` |
-| Живой пример: спецификация, код, тестовая обвязка, тесты | [пример/README.md](пример/README.md) |
-| Как подключить к проекту и CI | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
-| История версий | [CHANGELOG.md](CHANGELOG.md) |
-| Задачи и правила работы над репозиторием | [Issues](https://github.com/MerkurevSergei/spec-driven-development/issues), [AGENTS.md](AGENTS.md) |
+| The standard (in Russian) | [стандарт/00-Обзор.md](стандарт/00-Обзор.md) |
+| Validation scripts | [validation/](validation/README.md): `python -m validation <specs folder>` |
+| Test generator | [генератор/](генератор/): `python -m генератор <specs folder> <test file>` |
+| Working example: a spec, its code and the generated tests | [пример/](пример/README.md) |
+| How to add it to a project and to CI (in Russian) | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
+| Releases | [CHANGELOG.md](CHANGELOG.md) |
 
-## Как это работает
+## Try it
 
-1. Владелец вместе с ИИ пишет документ объекта: реквизиты, перечисления, методы таблицами решений и шагов.
-2. ИИ пишет код с теми же именами и один раз — тестовую обвязку: как создать объект и прочитать его.
-3. Генератор для каждой строки правила подбирает состояние, исполняет спецификацию и записывает тест. Ожидание берётся из спецификации, поэтому его нельзя подогнать под код.
-4. CI перегенерирует тесты при каждом прогоне: зелёный — спецификация и код совпадают.
+Python 3.10 or later.
 
-## Версии
-
-Версии — git-теги `vMAJOR.MINOR.PATCH`. Проект подключает стандарт на конкретном теге и обновляет его осознанно.
-
-| Часть версии | Когда растёт |
-|---|---|
-| MAJOR | Правило изменено так, что прежние спецификации перестают ему соответствовать |
-| MINOR | Новое правило или раздел, прежние спецификации остаются верными |
-| PATCH | Уточнение формулировок и примеров без изменения смысла |
-
-До 1.0.0 стандарт ещё складывается: смена MINOR может требовать правок спецификаций, это отмечается в CHANGELOG.
+```sh
+pip install -r validation/requirements.txt
+python -m validation пример/спеки
+python -m генератор пример/спеки пример/tests/test_по_спецификации.py
+cd пример && python -m unittest discover -s tests -t .
+```

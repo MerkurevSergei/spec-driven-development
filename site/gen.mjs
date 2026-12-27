@@ -1,0 +1,37 @@
+// Writes the pages of the site, in English and in Russian, from the catalog of checks.
+import fs from 'node:fs';
+import { count, scripts } from './src/data/catalog.mjs';
+import { T } from './src/data/words.mjs';
+
+const docs = 'src/content/docs';
+const total = Object.keys(scripts).flatMap(count).length;
+const escape = (s) => s.replace(/[<>{}]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '{': '&#123;', '}': '&#125;' })[c]);
+
+function page(path, front, components, body) {
+  const file = `${docs}/${path}.mdx`, up = '../'.repeat(path.split('/').length + 1);
+  fs.mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+  const header = Object.entries(front).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
+  const imports = components.map((name) => `import ${name} from '${up}components/${name}.astro';`).join('\n');
+  fs.writeFileSync(file, `---\n${header}\n---\n${imports}\n\n${body}\n`);
+}
+
+fs.rmSync(docs, { recursive: true, force: true });
+for (const lang of ['en', 'ru']) {
+  const t = T[lang], root = lang === 'ru' ? 'ru/' : '';
+  page(`${root}index`, { title: t.title, description: t.description(total), tableOfContents: false }, ['Home'],
+    [t.lead(total), t.russianOnly, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
+  for (const [script, groups] of Object.entries(scripts)) {
+    const all = count(script), errors = all.filter((c) => c.level === 'error').length;
+    page(`${root}${script}/index`, { title: t.names[script], description: t.intro[script], tableOfContents: false }, ['Groups', 'Filter'], [
+      `${t.intro[script]} ${t.count(all.length, groups.length)}`,
+      script === 'object' ? t.levelsObject : script === 'wording' ? `${t.levels} ${t.levelsWording}` : t.levels,
+      `<Filter total={${all.length}} errors={${errors}} questions={${all.length - errors}} lang="${lang}" />`,
+      `<Groups script="${script}" lang="${lang}" />`,
+    ].join('\n\n'));
+    for (const group of groups) {
+      const checks = group.checks.map((c) => `## ${escape(c[lang].title)}\n\n<Check script="${script}" id="${c.id}" lang="${lang}" />`);
+      page(`${root}${script}/${group.id}`, { title: group[lang].title, description: `${t.names[script]}: ${group[lang].ask}` }, ['Check'],
+        [group[lang].ask, ...checks].join('\n\n'));
+    }
+  }
+}

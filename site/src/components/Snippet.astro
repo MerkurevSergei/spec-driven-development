@@ -1,0 +1,24 @@
+---
+import { english } from '../data/catalog.mjs';
+interface Props { part: { text?: string[]; head?: string[]; rows?: string[][] }; mark?: string; widths?: number[]; lang?: string }
+const { part, mark, widths, lang } = Astro.props;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const rows = part.rows ?? [], head = part.head ?? [], text = part.text ?? [];
+// the marked fragment is underlined once: the whole cell if it matches, otherwise the first cell that holds it
+const cells = [...rows.flat(), ...head, ...text];
+const target = mark ? (cells.find((c) => c === mark) ?? cells.find((c) => c.includes(mark))) : undefined;
+const style = (s: string) => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+let done = false;
+const html = (s: string) => {
+  let out = esc(s);
+  if (!done && mark && s === target) { done = true; const m = esc(mark); const i = out.indexOf(m); out = out.slice(0, i) + `<mark>${m}</mark>` + out.slice(i + m.length); }
+  return style(out) + (lang === 'en' && (english as any)[s] ? `<span class="gloss" lang="en">${style(esc((english as any)[s]))}</span>` : '');
+};
+const body = rows.map((r) => r.map(html)), top = head.map(html), lines = text.map(html);
+---
+{lines.length > 0 && <div class="lines">{lines.map((l) => <p lang="ru" set:html={l} />)}</div>}
+{top.length > 0 && <div class="scroll" tabindex="0" role="group" aria-label="Example table"><table lang="ru">
+  {widths && <colgroup>{widths.map((w) => <col style={`width:${w}%`} />)}</colgroup>}
+  <thead><tr>{top.map((c) => <th set:html={c} />)}</tr></thead>
+  {body.length > 0 && <tbody>{body.map((r) => <tr>{r.map((c) => <td set:html={c} />)}</tr>)}</tbody>}
+</table></div>}

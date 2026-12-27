@@ -1,0 +1,28 @@
+---
+import { find } from '../data/catalog.mjs';
+import { T } from '../data/words.mjs';
+import Snippet from './Snippet.astro';
+const { script, id, lang = 'en' } = Astro.props;
+const t = (T as any)[lang];
+const c = find(script, id) as any;
+// the script repeats the text it complains about; the example already shows it
+const shown = [...(c.bad.text ?? []), ...(c.bad.rows ?? []).flat()].filter((t: string) => t.length > 8);
+let said = c.message.replace(/^\d+\.\d+ [^:]+: /, '');
+for (const t of shown) if (said.endsWith(': ' + t) || said.endsWith('? ' + t)) said = said.slice(0, -t.length - 1).replace(/:$/, '');
+const code = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+// both tables of a pair share column widths, so the eye finds the difference
+const all = [c.bad, c.good].flatMap((p: any) => p.head.length ? [p.head, ...p.rows] : []);
+const same = c.bad.head.length > 0 && c.bad.head.length === c.good.head.length;
+const size = same ? c.bad.head.map((_: any, i: number) => Math.min(46, Math.max(9, ...all.map((r: string[]) => r[i].length)))) : [];
+const sum = size.reduce((x: number, y: number) => x + y, 0);
+const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10) : undefined;
+---
+<div class="check not-content">
+  <p class="meta"><span class={`level ${c.level}`}>{t[c.level]}</span><code>{c.id}</code></p>
+  <p class="note" set:html={code(c[lang].note)} />
+  <div class="pair">
+    <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.bad}</figcaption><Snippet part={c.bad} mark={c.mark} lang={lang} widths={widths} />
+      <p class="said"><span>{t.output}</span> <span lang="ru" set:html={code(said)} /></p></figure>
+    <figure class="good"><figcaption><span aria-hidden="true">✓</span> {t.good}</figcaption><Snippet part={c.good} lang={lang} widths={widths} /></figure>
+  </div>
+</div>

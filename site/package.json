@@ -1,0 +1,17 @@
+{
+  "name": "spec-checks-site",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node gen.mjs && astro build",
+    "dev": "node gen.mjs && astro dev"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "@fontsource-variable/golos-text": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "astro": "^7.5.3",
+    "github-slugger": "^2.0.0",
+    "sharp": "^0.35.6"
+  }
+}
