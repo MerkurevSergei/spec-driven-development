@@ -7,6 +7,9 @@ from validation.catalog.model import Check, Group, Part
 from validation.catalog.object_example import (
     CASE,
     FIELDS,
+    PART,
+    TECHNICAL_HEAD,
+    WITH_PART,
     add,
     change,
     lines,
@@ -16,26 +19,6 @@ LINES = TASK.split("\n")
 INVARIANT = next(line for line in LINES if line.startswith("| ДатаТолькоУЗакрытой"))
 
 
-TECHNICAL_HEAD = "## Техническое соответствие"
-PART = """### Часть
-
-\\# Кусок задачи.
-
-#### Реквизиты
-
-| Имя | Описание | Тип | Ограничение |
-|---|---|---|---|
-| Готово | Сколько сделано | Число(3) | — |
-| Всего | Размер части | Число(3) | — |
-
-#### Инварианты
-
-| Правило | Условие | Ошибка |
-|---|---|---|
-| НеБольшеВсего | Готово ≤ Всего | — |
-
-"""
-WITH_PART = TASK.replace(TECHNICAL_HEAD, PART + TECHNICAL_HEAD)
 LETTER = """### СтатусПисьма
 
 \\# Стадии письма.
@@ -209,41 +192,6 @@ GROUPS = [
                 ),
             ),
             Check(
-                "one-type-one-heading",
-                en=(
-                    "A type is defined once in the document",
-                    "The second list silently replaces the first one.",
-                ),
-                ru=("Тип определён в документе один раз", "Второй список молча заменит первый."),
-                example=change(
-                    good="### СтатусПисьма",
-                    bad="### СтатусЗадачи",
-                    underline="СтатусЗадачи",
-                    base=WITH_LETTER,
-                    shown=(
-                        lines(
-                            "### СтатусЗадачи\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
-                        ),
-                        lines(
-                            "### СтатусПисьма\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
-                        ),
-                    ),
-                ),
-                checked=False,
-            ),
-            Check(
-                "list-property-type",
-                en=("A property of a list value fits its type", "The column promises a number."),
-                ru=("Свойство значения подходит под свой тип", "Колонка обещает число."),
-                example=change(
-                    good="| Закрыта | Сделана | 5 |",
-                    bad="| Закрыта | Сделана | много |",
-                    underline="много",
-                    base=STATUS_POINTS,
-                ),
-                checked=False,
-            ),
-            Check(
                 "nested-names-exist",
                 en=("Names inside a nested type exist", "The part has “Total”, not “Size”."),
                 ru=("Имена внутри вложенного типа существуют", "У части есть «Всего», а не «Размер»."),
@@ -302,6 +250,57 @@ GROUPS = [
                 ru=("Ответ того типа, который обещан", "Заголовок обещает число, а строка даёт текст."),
                 example=change(
                     good="| База | N = 0 | — | 1 |", bad="| База | N = 0 | — | «один» |", underline="«один»"
+                ),
+                checked=False,
+            ),
+        ],
+    ),
+    Group(
+        "value-lists",
+        en=("Lists of values", "Is every list of values clear?"),
+        ru=("Списки значений", "Понятен ли каждый список значений?"),
+        checks=[
+            Check(
+                "one-type-one-heading",
+                en=(
+                    "A type is defined once in the document",
+                    "The second list silently replaces the first one.",
+                ),
+                ru=("Тип определён в документе один раз", "Второй список молча заменит первый."),
+                example=change(
+                    good="### СтатусПисьма",
+                    bad="### СтатусЗадачи",
+                    underline="СтатусЗадачи",
+                    base=WITH_LETTER,
+                    shown=(
+                        lines(
+                            "### СтатусЗадачи\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
+                        ),
+                        lines(
+                            "### СтатусПисьма\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
+                        ),
+                    ),
+                ),
+                checked=False,
+            ),
+            Check(
+                "list-property-type",
+                en=("A property of a list value fits its type", "The column promises a number."),
+                ru=("Свойство значения подходит под свой тип", "Колонка обещает число."),
+                example=change(
+                    good="| Закрыта | Сделана | 5 |",
+                    bad="| Закрыта | Сделана | много |",
+                    underline="много",
+                    base=STATUS_POINTS,
+                ),
+                checked=False,
+            ),
+            Check(
+                "list-property-name",
+                en=("A property is not named Тип", "The word is taken: the table of fields has this column."),
+                ru=("Свойство не называется «Тип»", "Слово занято: такая колонка есть в таблице реквизитов."),
+                example=change(
+                    good="Баллы: Число(3)", bad="Тип: Число(3)", underline="Тип: Число(3)", base=STATUS_POINTS
                 ),
                 checked=False,
             ),

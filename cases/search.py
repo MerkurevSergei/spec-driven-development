@@ -48,7 +48,7 @@ class Search:
         """The conditions above the row are false and its own is true.
 
         An input after which every constraint and invariant holds is better: broken rules have their own cases.
-        Among such inputs the best one has more visible values (the rule ВидимыйВход)."""
+        Among such inputs the best one has more visible values (site/overview/en/tests.md)."""
         conditions = [row.condition for row in method.rows]
         best, best_score, spare = None, -1, None
         for found in self.inputs(one, method, conditions):

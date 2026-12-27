@@ -6,11 +6,11 @@
 
 | Что | Где |
 |---|---|
-| Стандарт (правила) | [стандарт/00-Обзор.md](стандарт/00-Обзор.md) |
+| Стандарт: как писать спецификацию | [«Обзор» на сайте](https://merkurevsergei.github.io/spec-driven-development/ru/overview/document/), его текст — в [site/overview/ru/](site/overview/ru/document.md) |
+| Стандарт: все правила с примерами | [Каталог на сайте](https://merkurevsergei.github.io/spec-driven-development/ru/), его источник — [validation/catalog/](validation/catalog/) |
 | Шаг 1. Проверка: верно ли записана спецификация | [validation/](validation/README.md) — `python -m validation <папка спецификаций>` |
 | Шаг 2. Случаи: вход и ожидаемый результат для каждого правила | [cases/](cases/) — `python -m cases <папка спецификаций>` печатает их |
 | Шаг 3. Тесты: случаи в виде файла Python | [generation/](generation/) — `python -m generation <папка спецификаций> <файл тестов>` |
-| Каталог проверок с примерами | [merkurevsergei.github.io/spec-driven-development](https://merkurevsergei.github.io/spec-driven-development/ru/) |
 | Живой пример: спецификация, код, тестовая обвязка, тесты | [пример/README.md](пример/README.md) |
 | Как подключить к проекту и CI | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
 | История версий | [CHANGELOG.md](CHANGELOG.md) |

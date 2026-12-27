@@ -3,7 +3,7 @@ const plural = (n, [one, few, many]) => { const a = n % 10, b = n % 100; return 
 const rulesRu = (n) => `${n} ${plural(n, ['правило', 'правила', 'правил'])}`, groupsRu = (n) => `${n} ${plural(n, ['группе', 'группах', 'группах'])}`;
 export const T = {
   en: {
-    names: { wording: 'Wording', algorithm: 'Algorithm', object: 'Object' }, all: 'All groups', overview: 'Overview',
+    names: { wording: 'Wording', algorithm: 'Algorithm', object: 'Object' }, all: 'All groups', overview: 'Overview', start: 'Start', guide: 'New here? Begin with [the document](overview/document/): its sections, tables and headings.',
     error: 'Error', question: 'Question', unchecked: 'No check yet', silent: 'No step finds this yet. For now a person checks it.', bad: 'Bad', good: 'Good', output: (step) => `Step “${step}” says`, breaks: (t) => `Breaks the rule “${t}”`,
     see: (n, g) => `See ${n} rules in ${g} groups`, count: (n, g, no) => `${n} rules in ${g} groups.${no ? ` ${no} of them have no check yet.` : ''}`,
     find: 'Find a rule', filter: 'Filter rules', level: 'Level', fAll: 'All', fErrors: 'Errors', fQuestions: 'Questions', fUnchecked: 'No check yet', none: 'No rules match. Try another word.', shown: '# shown',
@@ -18,7 +18,7 @@ export const T = {
     what: { wording: 'Reads the text of any document: sentences, terms, links. Finds words that two people understand differently.', algorithm: 'Reads an algorithm written as tables: input, steps, output. Finds missing cases and examples that contradict the rules.', object: 'Reads the document of an object: fields, methods, conditions. Finds what the test generator cannot run.' },
   },
   ru: {
-    names: { wording: 'Аналитика', algorithm: 'Алгоритм', object: 'Объект' }, all: 'Все группы', overview: 'Обзор',
+    names: { wording: 'Аналитика', algorithm: 'Алгоритм', object: 'Объект' }, all: 'Все группы', overview: 'Обзор', start: 'Начало', guide: 'Первый раз здесь? Начните с [документа](overview/document/): его разделы, таблицы и заголовки.',
     error: 'Ошибка', question: 'Вопрос', unchecked: 'Без проверки', silent: 'Этого пока не находит ни один шаг. Проверяет человек.', bad: 'Плохо', good: 'Хорошо', output: (step) => `Отвечает шаг «${step}»`, breaks: (t) => `Нарушено правило «${t}»`,
     see: (n, g) => `${rulesRu(n)} в ${groupsRu(g)}`, count: (n, g, no) => `Здесь ${rulesRu(n)} в ${groupsRu(g)}.${no ? ` Без проверки пока ${no}.` : ''}`,
     find: 'Найти правило', filter: 'Отбор правил', level: 'Вид', fAll: 'Все', fErrors: 'Ошибки', fQuestions: 'Вопросы', fUnchecked: 'Без проверки', none: 'Ничего не нашлось. Попробуйте другое слово.', shown: 'Найдено: #',

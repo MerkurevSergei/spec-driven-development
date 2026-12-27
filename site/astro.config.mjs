@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { scripts } from './src/data/catalog.mjs';
+import { OVERVIEW, overview, scripts } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 export default defineConfig({
   site: 'https://merkurevsergei.github.io', base: '/spec-driven-development',
@@ -18,7 +18,10 @@ export default defineConfig({
     tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
     pagination: true,
     sidebar: [
-      { label: T.en.overview, translations: { ru: T.ru.overview }, slug: 'index' },
+      { label: T.en.overview, translations: { ru: T.ru.overview }, items: [
+        { label: T.en.start, translations: { ru: T.ru.start }, slug: 'index' },
+        ...OVERVIEW.map((name) => ({ label: overview('en', name).title, translations: { ru: overview('ru', name).title }, slug: `overview/${name}` })),
+      ] },
       ...Object.entries(scripts).map(([s, list]) => ({ label: T.en.names[s], translations: { ru: T.ru.names[s] }, collapsed: true, items: [
         { label: T.en.all, translations: { ru: T.ru.all }, slug: s },
         ...list.map((g) => ({ label: g.en.title, translations: { ru: g.ru.title }, slug: `${s}/${g.id}`, badge: { text: String(g.checks.length), variant: 'default' } })),

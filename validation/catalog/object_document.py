@@ -6,6 +6,7 @@ from validation.catalog.fixtures import TASK
 from validation.catalog.model import Check, Example, Group, Part
 from validation.catalog.object_example import (
     CASE,
+    WITH_PART,
     add,
     change,
     lines,
@@ -45,6 +46,7 @@ CHANGE = """# Срок
 | Изменить | ЗакрытиеЗакрытой | Статус = Закрыта | — | Ошибка «Задачу закрыли раньше» |
 """
 PROPOSED = "предлагаемые-изменения/срок.md"
+CHANGE_ROW = CHANGE.split("\n")[-2] + "\n"
 
 IMPORTANCE = """
 ### Важность
@@ -369,6 +371,45 @@ GROUPS = [
                 checked=False,
             ),
             Check(
+                "linked-heading-is-unique",
+                en=(
+                    "A linked heading is used once",
+                    "Two headings are “Реквизиты”: of the task and of its part.",
+                ),
+                ru=(
+                    "Заголовок, на который ссылаются, один",
+                    "Заголовков «Реквизиты» два: у задачи и у её части.",
+                ),
+                example=change(
+                    good="Кусок задачи.",
+                    bad="Кусок задачи: [Реквизиты](#Реквизиты).",
+                    underline="(#Реквизиты)",
+                    base=WITH_PART,
+                    shown=(
+                        lines("### Часть\n# Кусок задачи: [Реквизиты](#Реквизиты)."),
+                        lines("### Часть\n# Кусок задачи."),
+                    ),
+                ),
+                checked=False,
+            ),
+            Check(
+                "no-html-anchors",
+                en=(
+                    "A link leads to a heading, not to an HTML anchor",
+                    "Editors such as Obsidian do not see HTML.",
+                ),
+                ru=(
+                    "Ссылка ведёт на заголовок, а не на якорь HTML",
+                    "Редакторы вроде Obsidian якорей HTML не видят.",
+                ),
+                example=change(
+                    good="\\# Стадии задачи.",
+                    bad="\\# Стадии задачи. <a id=статус></a>",
+                    underline="<a id=статус></a>",
+                ),
+                checked=False,
+            ),
+            Check(
                 "links-in-type-column",
                 en=("In a table of fields only the type has links", "A description is plain text."),
                 ru=("В таблице реквизитов ссылка только в типе", "Описание — обычный текст."),
@@ -591,6 +632,28 @@ GROUPS = [
                     good="Ошибка «Задачу закрыли раньше»",
                     bad="Ошибка «Задача уже закрыта»",
                     underline="Ошибка «Задача уже закрыта»",
+                    base=CHANGE,
+                    file=PROPOSED,
+                ),
+                checked=False,
+            ),
+            Check(
+                "empty-change-is-removed",
+                en=("An empty change is removed", "All its rows are in the document: the work is done."),
+                ru=("Пустое изменение удаляют", "Все строки уже в документе: работа закончена."),
+                example=change(
+                    good=CHANGE_ROW,
+                    bad="",
+                    underline="предлагаемые-изменения/срок.md",
+                    shown=(
+                        lines(
+                            "предлагаемые-изменения/срок.md\n## [Задача: Закрыть()](../Задача.md#Закрыть())"
+                        ),
+                        lines(
+                            "предлагаемые-изменения/срок.md\n## [Задача: Закрыть()](../Задача.md#Закрыть())\n"
+                            + CHANGE_ROW.strip()
+                        ),
+                    ),
                     base=CHANGE,
                     file=PROPOSED,
                 ),
