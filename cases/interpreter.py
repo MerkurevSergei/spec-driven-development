@@ -99,7 +99,9 @@ class Interpreter:
 
     # --- objects and default values
     def create(self, name: str, values: Names, depth: int = 0) -> Instance:
+        """The instance has its own copy of the values: a run can change a linked object."""
         one = self.objects[name]
+        values = copy.deepcopy(values)
         fields = {
             field.name: values[field.name]
             if field.name in values

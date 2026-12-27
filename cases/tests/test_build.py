@@ -3,7 +3,7 @@
 import unittest
 
 from cases.build import build
-from cases.model import Answer, FailedStep, MethodCase, Refused
+from cases.model import Answer, Created, FailedStep, MethodCase, Refused
 from validation.document import read_document
 from validation.spec import SpecError
 
@@ -35,11 +35,42 @@ DECISIONS = "| Правило | Условие | Действия | Ответ |
 STEPS = "| Правило | Шаг | Условие | Действия | Компенсация |\n|---|---|---|---|---|\n"
 
 
+STOCK = """# Склад
+
+\\# Хранит остаток товара.
+
+## Реквизиты и инварианты
+
+### Реквизиты
+
+| Имя | Описание | Тип | Ограничение |
+|---|---|---|---|
+| Остаток | Сколько лежит | Число(5) = 2 | — |
+
+## Методы
+
+### Списать()
+
+| Правило | Условие | Действия | Ответ |
+|---|---|---|---|
+| Пусто | Остаток < 1 | — | Ошибка «Товара нет» |
+| Списание | — | Остаток := Остаток - 1 | — |
+
+## Техническое соответствие
+
+| Свойство | Значение |
+|---|---|
+| Вид | Объект |
+| Модуль | `код/склад.py` |
+"""
+
+
 def cases_of(methods: str) -> dict[str, MethodCase]:
     account = read_document(DOCUMENT.format(methods=methods), "Счёт.md")
+    stock = read_document(STOCK, "Склад.md")
     return {
         case.name: case
-        for group in build({"Счёт": account})
+        for group in build({"Счёт": account, "Склад": stock})
         for case in group.cases
         if isinstance(case, MethodCase)
     }
@@ -71,6 +102,16 @@ class Build(unittest.TestCase):
         failed = cases["Счёт_Завершить_СбойНаШаге2"]
         self.assertEqual(failed.result, FailedStep(2))
         self.assertEqual(failed.after, failed.object.fields)
+
+    def test_every_trial_gets_its_own_linked_object(self) -> None:
+        """The search runs the method many times, and every run takes goods from the stock (#137)."""
+        rows = (
+            "| Списать | 1 | — | Откуда.Списать() | — |\n| Закрыть | 2 | Сумма ≥ 100 | Закрыт := Истина | — |"
+        )
+        cases = cases_of(f'### Отгрузить(Откуда: Ссылка."Склад")\n\n{STEPS}{rows}')
+        for name in ("Счёт_Отгрузить_ВсеШаги", "Счёт_Отгрузить_БезЗакрыть"):
+            with self.subTest(case=name):
+                self.assertEqual(cases[name].arguments, [Created("Склад", {"Остаток": 2})])
 
     def test_a_row_without_an_input_is_an_error(self) -> None:
         rows = "| Мало | Сумма < 5 | — | 1 |\n| Меньше | Сумма < 3 | — | 2 |\n| Много | — | — | 3 |"
