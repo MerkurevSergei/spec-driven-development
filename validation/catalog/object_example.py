@@ -1,0 +1,70 @@
+"""How an example of the document of an object is made: a correct document and one place that changes."""
+
+from __future__ import annotations
+
+from validation.catalog.fixtures import TASK
+from validation.catalog.model import Example, Part
+from validation.catalog.steps import Others
+
+FIELDS = "| Имя | Описание | Тип | Ограничение |"
+
+# a second object, for the examples about two documents
+CASE = """# Дело
+
+\\# Короткая запись о задаче.
+
+## Реквизиты и инварианты
+
+### Реквизиты
+
+| Имя | Описание | Тип | Ограничение |
+|---|---|---|---|
+| Текст | Что записано | Строка(100) | — |
+
+## Техническое соответствие
+
+| Свойство | Значение |
+|---|---|
+| Вид | Объект |
+| Модуль | `код/дело.py` |
+"""
+
+
+def change(
+    *,
+    good: str,
+    bad: str,
+    script_says: str = "",
+    underline: str = "",
+    shown: tuple[Part, Part] | None = None,
+    base: str = TASK,
+    file: str = "{title}.md",
+    bad_file: str = "",
+    others: Others = (),
+) -> Example:
+    """One place of the correct document changes from good to bad. The rest of the specification is the example."""
+    assert good in base, good
+    if base is TASK and file == "{title}.md":
+        file = "Задача.md"  # also when the title is what changes
+
+    return Example(
+        good=base,
+        bad=base.replace(good, bad, 1),
+        script_says=script_says,
+        underline=underline,
+        shown=shown,
+        file=file,
+        bad_file=bad_file,
+        others=others,
+    )
+
+
+def add(after: str, text: str, base: str = TASK) -> str:
+    """The correct document with one more place."""
+    assert after in base, after
+    return base.replace(after, after + text, 1)
+
+
+def lines(text: str) -> Part:
+    """An example that is not one table: its lines as they are."""
+    return Part(text=text.replace("\\#", "#").split("\n"))

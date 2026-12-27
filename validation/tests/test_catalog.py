@@ -2,12 +2,13 @@
 
 import ast
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 import validation
 from validation.catalog.__main__ import SCRIPTS, build
 from validation.catalog.fixtures import SHIPMENT, TASK
-from validation.catalog.model import as_json
+from validation.catalog.model import BadExample, as_json
 from validation.catalog.steps import CASES, TESTS, reached
 
 
@@ -41,6 +42,13 @@ class Catalog(unittest.TestCase):
         self.assertEqual(reached(TASK), [CASES, TESTS])
         self.assertEqual(reached(TASK.replace("| База | N = 0 |", "| База | N < -5 |")), [])  # no such input
         self.assertEqual(reached(SHIPMENT), [])  # steps in words: nobody can run them yet
+
+    def test_a_rule_that_is_checked_can_not_be_marked_as_unchecked(self) -> None:
+        checks = [check for group in SCRIPTS["object"] for check in group.checks]
+        with self.assertRaisesRegex(BadExample, "remove checked=False"):
+            as_json(replace(next(check for check in checks if check.checked), checked=False))
+        with self.assertRaisesRegex(BadExample, "the bad example gives"):
+            as_json(replace(next(check for check in checks if not check.checked), checked=True))
 
     def test_every_shown_line_is_translated(self) -> None:
         build()

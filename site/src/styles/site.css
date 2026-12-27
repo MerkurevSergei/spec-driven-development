@@ -15,7 +15,7 @@
 .check p, .home p { margin: 0; }
 .check .meta { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; font-size: .8125rem; }
 .check .meta code { color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); background: none; }
-.level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); }
+.level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); } .level.unchecked { color: var(--sl-color-gray-3); }
 .note { margin-top: .5rem !important; max-width: 65ch; }
 .pair { display: grid; gap: 1.25rem 2rem; margin-top: 1rem; }
 @media (min-width: 60rem) { .pair:not(:has(table)) { grid-template-columns: 1fr 1fr; } }
@@ -38,7 +38,7 @@ th:first-child, td:first-child { min-width: 2.5rem; }
 .filter { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: 1.75rem !important; }
 .filter > label { flex: 1 1 16rem; max-width: 24rem; margin: 0; }
 .filter input[type=search] { width: 100%; min-height: 2.75rem; padding: 0 .875rem; font: inherit; font-size: 1rem; color: var(--sl-color-white); background: transparent; border: 1px solid var(--sl-color-gray-4); border-radius: .5rem; }
-.filter fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: .25rem; }
+.filter fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
 .filter fieldset label { margin: 0; position: relative; }
 .filter fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 .filter fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: .5rem; font-size: .9375rem; color: var(--sl-color-gray-2); }
