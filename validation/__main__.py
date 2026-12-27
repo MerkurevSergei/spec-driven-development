@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from validation import algorithm, object, wording
-from validation.algorithm import Report
+from validation.report import Report
 
 PROPOSED = "предлагаемые-изменения"  # the generator skips this folder too
 ALGORITHM = re.compile(r"^\*\*Вход:\*\*$", re.MULTILINE)
@@ -41,7 +41,8 @@ def check(folder: Path) -> dict[str, Report]:
         if path in algorithms:
             callable_ = {names[p]: texts[p] for p in algorithms if p != path}
             logic = algorithm.check(names[path], text, callable_, fields)
-            report = Report(logic.errors + report.errors, logic.questions + report.questions)
+            logic.add(report)
+            report = logic
         reports[path] = report
     if objects:
         reports["."] = object.check(folder)

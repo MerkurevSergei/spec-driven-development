@@ -13,25 +13,33 @@ run_action = partial(wording.check, "Отправка", True, rest=OTHERS)
 run_term = partial(wording.check, "Возврат", False, rest=OTHERS)
 
 
-def act(bad: str, good: str, says: str, mark: str) -> Example:
+def act(*, good: str, bad: str, underline: str = "") -> Example:
     """The place that changes is the last action of the algorithm."""
-    shown = Part([bad]), Part([good])
-    return Example(run_action, SHIPMENT.replace(SUM, bad), SHIPMENT.replace(SUM, good), says, mark, shown)
+    return _in_shipment(SUM, good, bad, underline)
 
 
-def about(bad: str, good: str, says: str, mark: str) -> Example:
+def about(*, good: str, bad: str, underline: str = "") -> Example:
     """The place that changes is the description of the input."""
-    first = SHIPMENT.replace(ABOUT, bad)
-    return Example(run_action, first, SHIPMENT.replace(ABOUT, good), says, mark, (Part([bad]), Part([good])))
+    return _in_shipment(ABOUT, good, bad, underline)
 
 
-def term(bad: str, good: str, says: str, mark: str) -> Example:
+def _in_shipment(place: str, good: str, bad: str, underline: str) -> Example:
+    return Example(
+        run=run_action,
+        good=SHIPMENT.replace(place, good),
+        bad=SHIPMENT.replace(place, bad),
+        underline=underline,
+        shown=(Part([bad]), Part([good])),
+    )
+
+
+def term(*, good: str, bad: str, underline: str = "") -> Example:
     """A whole document that defines a term."""
     shown = (
         Part([line for line in bad.split("\n") if line]),
         Part([line for line in good.split("\n") if line]),
     )
-    return Example(run_term, bad, good, says, mark, shown)
+    return Example(run=run_term, good=good, bad=bad, underline=underline, shown=shown)
 
 
 GROUPS = [
@@ -51,7 +59,9 @@ GROUPS = [
                     "Второе предложение прячет второе действие. В конце ячейки стоит точка.",
                 ),
                 example=act(
-                    "Найти адрес заказа. Проверить.", "Найти адрес заказа.", "одно предложение", "Проверить."
+                    good="Найти адрес заказа.",
+                    bad="Найти адрес заказа. Проверить.",
+                    underline="Проверить.",
                 ),
             ),
             Check(
@@ -64,17 +74,20 @@ GROUPS = [
                     "В строке одно действие",
                     "Два глагола — это две строки: у каждого результата своё место.",
                 ),
-                example=act("Найти адрес и записать зону.", "Найти адрес.", "одно действие", "и записать"),
+                example=act(
+                    good="Найти адрес.",
+                    bad="Найти адрес и записать зону.",
+                    underline="и записать",
+                ),
             ),
             Check(
                 "one-condition-per-row",
                 en=("One row holds one condition", "“Otherwise” is a second case. It goes to its own row."),
                 ru=("В строке одно условие", "«Иначе» — это второй случай, ему нужна своя строка."),
                 example=act(
-                    "Если заказ срочный, записать курьера, иначе записать почту.",
-                    "Если заказ срочный, записать курьера.",
-                    "одно условие",
-                    ", иначе",
+                    good="Если заказ срочный, записать курьера.",
+                    bad="Если заказ срочный, записать курьера, иначе записать почту.",
+                    underline=", иначе",
                 ),
             ),
             Check(
@@ -82,28 +95,35 @@ GROUPS = [
                 en=("No “and” or “or” inside a condition", "It can be read in two ways. Split it into rows."),
                 ru=("В условии нет «и» и «или»", "Такое условие читается двояко. Разбейте его на строки."),
                 example=act(
-                    "Если адрес есть и зона есть, сложить адрес и зону.",
-                    "Если адрес есть, сложить адрес и зону.",
-                    "читаются двояко",
-                    "есть и зона",
+                    good="Если адрес есть, сложить адрес и зону.",
+                    bad="Если адрес есть и зона есть, сложить адрес и зону.",
+                    underline="есть и зона",
                 ),
             ),
             Check(
                 "length-limit",
-                en=("An action has at most 110 characters", "A long action usually contains two."),
-                ru=("В действии не больше 110 знаков", "В длинном действии обычно спрятано два."),
+                en=(
+                    "An action has at most 110 characters",
+                    "A long action usually contains two. Any other sentence has at most 200.",
+                ),
+                ru=(
+                    "В действии не больше 110 знаков",
+                    "В длинном действии обычно спрятано два. В любом другом предложении — до 200.",
+                ),
                 example=act(
-                    "Сложить адрес, зону и службу в том порядке, в котором каждая колонка стоит в таблице результата первого и второго шага.",
-                    "Сложить адрес, зону и службу.",
-                    "короче",
-                    "",
+                    good="Сложить адрес, зону и службу.",
+                    bad="Сложить адрес, зону и службу в том порядке, в котором каждая колонка стоит в таблице результата первого и второго шага.",
                 ),
             ),
             Check(
                 "no-parentheses",
                 en=("No parentheses or slashes", "Is the word in parentheses optional, or is it a synonym?"),
                 ru=("Нет скобок и косой черты", "Слово в скобках можно пропустить или это синоним?"),
-                example=act("Сложить адрес (зону).", "Сложить адрес и зону.", "скобки", "(зону)"),
+                example=act(
+                    good="Сложить адрес и зону.",
+                    bad="Сложить адрес (зону).",
+                    underline="(зону)",
+                ),
             ),
         ],
     ),
@@ -120,10 +140,9 @@ GROUPS = [
                     "Читатель сначала узнаёт, когда действовать, а потом — что делать.",
                 ),
                 example=act(
-                    "Записать курьера, если заказ срочный.",
-                    "Если заказ срочный, записать курьера.",
-                    "стоит оно в начале",
-                    "если заказ срочный",
+                    good="Если заказ срочный, записать курьера.",
+                    bad="Записать курьера, если заказ срочный.",
+                    underline="если заказ срочный",
                 ),
             ),
             Check(
@@ -131,7 +150,9 @@ GROUPS = [
                 en=("An action starts with a verb", "Without a verb it is not clear what to do."),
                 ru=("Действие начинается с глагола", "Без глагола непонятно, что сделать."),
                 example=act(
-                    "Адрес вместе с зоной.", "Сложить адрес и зону.", "неопределённой форме", "Адрес вместе"
+                    good="Сложить адрес и зону.",
+                    bad="Адрес вместе с зоной.",
+                    underline="Адрес вместе",
                 ),
             ),
             Check(
@@ -139,7 +160,9 @@ GROUPS = [
                 en=("No “we” and no “you”", "A rule does not depend on who follows it."),
                 ru=("Без «мы» и «вы»", "Правило не зависит от того, кто его выполняет."),
                 example=about(
-                    "Заказ, который мы берём из корзины", "Заказ, взятый из корзины", "безличная", "мы берём"
+                    good="Заказ, взятый из корзины",
+                    bad="Заказ, который мы берём из корзины",
+                    underline="мы берём",
                 ),
             ),
             Check(
@@ -147,10 +170,9 @@ GROUPS = [
                 en=("Say what to do, not what to avoid", "A ban does not tell which value to write."),
                 ru=("Сказано, что делать, а не чего избегать", "Запрет не говорит, какое значение записать."),
                 example=act(
-                    "Если адреса нет, не записывать зону.",
-                    "Если адреса нет, записать «нет».",
-                    "чего не делать",
-                    "не записывать",
+                    good="Если адреса нет, записать «нет».",
+                    bad="Если адреса нет, не записывать зону.",
+                    underline="не записывать",
                 ),
             ),
             Check(
@@ -158,10 +180,9 @@ GROUPS = [
                 en=("No double negation", "Two negatives are read as a riddle."),
                 ru=("Нет двойного отрицания", "Два «не» подряд приходится разгадывать."),
                 example=about(
-                    "Заказ, который не может не подойти",
-                    "Заказ, который подходит",
-                    "двойное отрицание",
-                    "не может не",
+                    good="Заказ, который подходит",
+                    bad="Заказ, который не может не подойти",
+                    underline="не может не",
                 ),
             ),
             Check(
@@ -169,10 +190,9 @@ GROUPS = [
                 en=("No reasons inside an action", "The reason belongs to the text around the table."),
                 ru=("В действии нет причин", "Причине место в тексте рядом с таблицей."),
                 example=act(
-                    "Сложить адрес и зону, чтобы получить метку.",
-                    "Сложить адрес и зону.",
-                    "цель, причина",
-                    "чтобы получить метку",
+                    good="Сложить адрес и зону.",
+                    bad="Сложить адрес и зону, чтобы получить метку.",
+                    underline="чтобы получить метку",
                 ),
             ),
             Check(
@@ -180,10 +200,9 @@ GROUPS = [
                 en=("Rows set the order", "“First” repeats what the table already shows."),
                 ru=("Порядок задают строки", "«Сначала» повторяет то, что уже видно по таблице."),
                 example=act(
-                    "Сначала сложить адрес и зону.",
-                    "Сложить адрес и зону.",
-                    "порядок задают строки",
-                    "Сначала",
+                    good="Сложить адрес и зону.",
+                    bad="Сначала сложить адрес и зону.",
+                    underline="Сначала",
                 ),
             ),
         ],
@@ -203,13 +222,21 @@ GROUPS = [
                     "Пишите «каждый» и называйте предмет",
                     "«Все» не говорит, брать предметы по одному или вместе.",
                 ),
-                example=act("Сложить все цены.", "Сложить каждую цену.", "вместо «все»", "все"),
+                example=act(
+                    good="Сложить каждую цену.",
+                    bad="Сложить все цены.",
+                    underline="все",
+                ),
             ),
             Check(
                 "name-after-each",
                 en=("Name the thing after “each”", "Each what?"),
                 ru=("После «каждый» назван предмет", "Каждый — кто или что?"),
-                example=act("Записать каждый.", "Записать каждый адрес.", "после «каждый»", "каждый"),
+                example=act(
+                    good="Записать каждый адрес.",
+                    bad="Записать каждый.",
+                    underline="каждый",
+                ),
             ),
             Check(
                 "no-pronouns",
@@ -221,17 +248,20 @@ GROUPS = [
                     "Название вместо местоимения",
                     "В строке выше может быть два предмета, и «его» подойдёт к обоим.",
                 ),
-                example=act("Сложить его с зоной.", "Сложить адрес с зоной.", "местоимение", "его"),
+                example=act(
+                    good="Сложить адрес с зоной.",
+                    bad="Сложить его с зоной.",
+                    underline="его",
+                ),
             ),
             Check(
                 "exact-reference",
                 en=("Say exactly which one", "“The other” products: other than which?"),
                 ru=("Сказано, какой именно", "Остальные товары — это какие?"),
                 example=act(
-                    "Записать цену остальных товаров.",
-                    "Записать цену каждого товара.",
-                    "какой именно",
-                    "остальных",
+                    good="Записать цену каждого товара.",
+                    bad="Записать цену остальных товаров.",
+                    underline="остальных",
                 ),
             ),
         ],
@@ -245,17 +275,20 @@ GROUPS = [
                 "no-open-choice",
                 en=("No choice without a rule", "“Or” leaves the decision to the reader."),
                 ru=("Нет выбора без правила", "«Или» оставляет решение читателю."),
-                example=act("Записать курьера или почту.", "Записать курьера.", "по какому правилу", "или"),
+                example=act(
+                    good="Записать курьера.",
+                    bad="Записать курьера или почту.",
+                    underline="или",
+                ),
             ),
             Check(
                 "no-escape-clauses",
                 en=("No escape clauses", "“If necessary” hides a condition. State it."),
                 ru=("Нет оговорок", "За «при необходимости» прячется условие. Назовите его."),
                 example=act(
-                    "Сложить адрес и при необходимости зону.",
-                    "Если зона есть, сложить адрес и зону.",
-                    "оговорка",
-                    "при необходимости",
+                    good="Если зона есть, сложить адрес и зону.",
+                    bad="Сложить адрес и при необходимости зону.",
+                    underline="при необходимости",
                 ),
             ),
             Check(
@@ -263,10 +296,9 @@ GROUPS = [
                 en=("A list is complete", "“Etc.” leaves the rest of the list to the reader."),
                 ru=("Список закончен", "«И т. п.» оставляет конец списка читателю."),
                 example=act(
-                    "Сложить адрес, зону и т. п.",
-                    "Сложить адрес, зону и службу.",
-                    "открытый список",
-                    "и т. п.",
+                    good="Сложить адрес, зону и службу.",
+                    bad="Сложить адрес, зону и т. п.",
+                    underline="и т. п.",
                 ),
             ),
             Check(
@@ -274,7 +306,22 @@ GROUPS = [
                 en=("No words that cannot be checked", "“Suitable” is an opinion, not a test."),
                 ru=("Нет слов, которые нельзя проверить", "«Подходящий» — это мнение, а не проверка."),
                 example=act(
-                    "Выбрать подходящую службу.", "Выбрать службу по зоне.", "неточное", "подходящую"
+                    good="Выбрать службу по зоне.",
+                    bad="Выбрать подходящую службу.",
+                    underline="подходящую",
+                ),
+            ),
+            Check(
+                "no-absolutes",
+                en=(
+                    "No “always” and no “never”",
+                    "The word promises every case, and nobody has listed them.",
+                ),
+                ru=("Без «всегда» и «никогда»", "Слово обещает каждый случай, но никто их не перечислил."),
+                example=about(
+                    good="Заказ, который привозит курьер",
+                    bad="Заказ, который всегда привозит курьер",
+                    underline="всегда",
                 ),
             ),
             Check(
@@ -282,20 +329,30 @@ GROUPS = [
                 en=("The amount is exact", "“Several” is two for one reader and five for another."),
                 ru=("Количество точное", "«Несколько» для одного читателя два, для другого пять."),
                 example=act(
-                    "Записать несколько адресов.", "Записать два адреса.", "сколько именно", "несколько"
+                    good="Записать два адреса.",
+                    bad="Записать несколько адресов.",
+                    underline="несколько",
                 ),
             ),
             Check(
                 "result-verb",
                 en=("The verb gives a result", "After “check” nothing is written down."),
                 ru=("Глагол даёт результат", "После «проверить» записывать нечего."),
-                example=act("Проверить адрес заказа.", "Найти адрес заказа.", "какой результат", "Проверить"),
+                example=act(
+                    good="Найти адрес заказа.",
+                    bad="Проверить адрес заказа.",
+                    underline="Проверить",
+                ),
             ),
             Check(
                 "full-comparison",
                 en=("A comparison has two sides", "Cheaper than what?"),
                 ru=("У сравнения две стороны", "Дешевле чего?"),
-                example=act("Выбрать службу дешевле.", "Выбрать службу дешевле почты.", "чем что", "дешевле"),
+                example=act(
+                    good="Выбрать службу дешевле почты.",
+                    bad="Выбрать службу дешевле.",
+                    underline="дешевле",
+                ),
             ),
         ],
     ),
@@ -309,10 +366,20 @@ GROUPS = [
                 en=("A quoted name exists", "The name in quotes must be defined in one of the documents."),
                 ru=("Название в кавычках существует", "Оно должно быть определено в одном из документов."),
                 example=act(
-                    "Найти зону по «Словарю улиц».",
-                    "Найти зону по «Тарифам доставки».",
-                    "нет в документах",
-                    "«Словарю улиц»",
+                    good="Найти зону по «Тарифам доставки».",
+                    bad="Найти зону по «Словарю улиц».",
+                    underline="«Словарю улиц»",
+                ),
+            ),
+            Check(
+                "definition-first",
+                en=(
+                    "The first sentence defines the term",
+                    "The name of the document, a dash, and what it is.",
+                ),
+                ru=("Первое предложение определяет термин", "Название документа, тире и что это такое."),
+                example=term(
+                    good="**Возврат** — заказ, который вернул покупатель.", bad="Покупатель вернул заказ."
                 ),
             ),
             Check(
@@ -320,10 +387,22 @@ GROUPS = [
                 en=("A term is defined once", "Two definitions drift apart after the first edit."),
                 ru=("Термин определён один раз", "После первой же правки два определения разойдутся."),
                 example=term(
-                    "**Возврат** — ряд.\n\n- **Тарифы доставки** — цены.",
-                    "**Возврат** — ряд цен из «Тарифов доставки».",
-                    "определено и в",
-                    "**Тарифы доставки**",
+                    good="**Возврат** — ряд цен из «Тарифов доставки».",
+                    bad="**Возврат** — ряд.\n\n- **Тарифы доставки** — цены.",
+                    underline="**Тарифы доставки**",
+                ),
+            ),
+            Check(
+                "term-is-used",
+                en=("A defined term is used", "A definition that no document needs can be removed."),
+                ru=(
+                    "Определённый термин используется",
+                    "Определение, которое не нужно ни одному документу, можно убрать.",
+                ),
+                example=term(
+                    good="**Возврат** — заказ, который едет на склад.\n\n- **Склад** — здание с товарами.",
+                    bad="**Возврат** — заказ, который вернул покупатель.\n\n- **Склад** — здание с товарами.",
+                    underline="**Склад**",
                 ),
             ),
             Check(
@@ -331,10 +410,9 @@ GROUPS = [
                 en=("A definition says what it is", "“Not an order” fits everything else in the world."),
                 ru=("Определение говорит, что это", "«Не заказ» подходит ко всему остальному на свете."),
                 example=term(
-                    "**Возврат** — не заказ.",
-                    "**Возврат** — заказ, который вернул покупатель.",
-                    "а не чем это не является",
-                    "не заказ",
+                    good="**Возврат** — заказ, который вернул покупатель.",
+                    bad="**Возврат** — не заказ.",
+                    underline="не заказ",
                 ),
             ),
         ],
@@ -348,26 +426,52 @@ GROUPS = [
                 "no-stubs",
                 en=("No placeholders", "An unfinished rule must not reach the reader."),
                 ru=("Нет заглушек", "Недописанное правило не должно попасть к читателю."),
-                example=about("Покупка (уточнить)", "Покупка: товар и адрес", "заглушка", "(уточнить)"),
+                example=about(
+                    good="Покупка: товар и адрес",
+                    bad="Покупка (уточнить)",
+                    underline="(уточнить)",
+                ),
             ),
             Check(
                 "paired-marks",
                 en=(
                     "Brackets and quotes are paired",
-                    "Also: no double spaces and no Latin letters inside Russian words.",
+                    "Without the second bracket it is not clear where the remark ends.",
                 ),
                 ru=(
                     "Скобки и кавычки парные",
-                    "Ещё скрипт ищет двойные пробелы и латинские буквы внутри русских слов.",
+                    "Без второй скобки непонятно, где кончается пояснение.",
                 ),
-                example=about("Покупка (товар и адрес", "Покупка (товар и адрес)", "незакрытые", "(товар"),
+                example=about(
+                    good="Покупка (товар и адрес)",
+                    bad="Покупка (товар и адрес",
+                    underline="(товар",
+                ),
+            ),
+            Check(
+                "typing-slips",
+                en=(
+                    "No typing slips",
+                    "No space after a full stop, two spaces, straight quotes, a Latin letter inside a Russian word.",
+                ),
+                ru=(
+                    "Нет описок",
+                    "Нет пробела после точки, два пробела подряд, прямые кавычки, латинская буква в русском слове.",
+                ),
+                example=about(
+                    good="Покупка: товар и адрес. Оплата отдельно",
+                    bad="Покупка: товар и адрес.Оплата отдельно",
+                    underline="адрес.Оплата",
+                ),
             ),
             Check(
                 "no-history",
                 en=("No decision history", "The document says what is true now. Git keeps the history."),
                 ru=("Нет истории решений", "Документ говорит, как сейчас. История хранится в git."),
                 example=about(
-                    "Покупка, решено 19.12.2026", "Покупка: товар и адрес", "дата или история", "19.12.2026"
+                    good="Покупка: товар и адрес",
+                    bad="Покупка, решено 19.12.2026",
+                    underline="19.12.2026",
                 ),
             ),
             Check(
@@ -375,10 +479,8 @@ GROUPS = [
                 en=("No repeated sentences", "The same rule in two places will be fixed in one of them."),
                 ru=("Нет повторов предложений", "Одно правило в двух местах поправят только в одном."),
                 example=term(
-                    "**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата. Каждый возврат относится к одному заказу и хранит причину возврата.",
-                    "**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата.",
-                    "повтор",
-                    "",
+                    good="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата.",
+                    bad="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата. Каждый возврат относится к одному заказу и хранит причину возврата.",
                 ),
             ),
             Check(
@@ -392,11 +494,10 @@ GROUPS = [
                     "Один пример на два действия значит, что одно из них не показано.",
                 ),
                 example=Example(
-                    run_action,
-                    SHIPMENT.replace("| Тверская, 5 — центр |", "| чайник в 10:00 — срочная |"),
-                    SHIPMENT,
-                    "один пример",
-                    "чайник в 10:00 — срочная",
+                    run=run_action,
+                    good=SHIPMENT,
+                    bad=SHIPMENT.replace("| Тверская, 5 — центр |", "| чайник в 10:00 — срочная |"),
+                    underline="чайник в 10:00 — срочная",
                 ),
             ),
             Check(
@@ -407,7 +508,9 @@ GROUPS = [
                 ),
                 ru=("Нет опечаток", "Слова нет ни в словаре, ни в других документах."),
                 example=term(
-                    "**Возврат** — ряд закказов.", "**Возврат** — ряд заказов.", "опечатка", "закказов"
+                    good="**Возврат** — ряд заказов.",
+                    bad="**Возврат** — ряд закказов.",
+                    underline="закказов",
                 ),
             ),
         ],

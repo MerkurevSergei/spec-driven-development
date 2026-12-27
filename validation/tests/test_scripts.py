@@ -8,8 +8,9 @@ from pathlib import Path
 
 from validation import algorithm, wording
 from validation.__main__ import main
-from validation.algorithm import Report, parse
+from validation.algorithm import parse
 from validation.catalog.fixtures import DAY, GUIDES, OTHERWISE, PRODUCT, SERVICE, SHIPMENT, SPECS, STOCK, SUM
+from validation.report import Note, Report
 
 OTHERS = wording.Documents(texts={"Справочники": GUIDES})
 DOCUMENTS = {"Отправка": SHIPMENT, "Выбор службы": SERVICE, "День доставки": DAY}
@@ -20,8 +21,8 @@ def shipment(text: str) -> Report:
 
 
 class Algorithm(unittest.TestCase):
-    def says(self, part: str, notes: list[str]) -> None:
-        self.assertTrue(any(part in note for note in notes), f"«{part}» is not in {notes}")
+    def says(self, part: str, notes: list[Note]) -> None:
+        self.assertTrue(any(part in note.text for note in notes), f"«{part}» is not in {notes}")
 
     def test_correct_documents_pass(self) -> None:
         for name, text in DOCUMENTS.items():
@@ -103,7 +104,7 @@ class Algorithm(unittest.TestCase):
         ):
             report = shipment(SHIPMENT.replace(SUM, action))
             for expected, notes in ((error, report.errors), (question, report.questions)):
-                about = [note for note in notes if "«Товар»" in note]
+                about = [note.text for note in notes if "«Товар»" in note.text]
                 with self.subTest(action=action):
                     self.assertEqual([expected in note for note in about], [True] if expected else [])
 
@@ -119,7 +120,7 @@ class Wording(unittest.TestCase):
         ):
             with self.subTest(action=action):
                 errors = wording.check("Отправка", True, SHIPMENT.replace(SUM, action), OTHERS).errors
-                self.assertTrue(any(error in e for e in errors), errors)
+                self.assertTrue(any(error in e.text for e in errors), errors)
                 self.assertEqual(
                     wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors, []
                 )
@@ -135,7 +136,7 @@ class Wording(unittest.TestCase):
         ):
             with self.subTest(question=question):
                 questions = wording.check("Возврат", False, text, OTHERS).questions
-                self.assertTrue(any(question in q for q in questions), questions)
+                self.assertTrue(any(question in q.text for q in questions), questions)
 
 
 class CommandLine(unittest.TestCase):
@@ -151,7 +152,8 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.run_on(files), (0, "4 documents: 0 errors, 0 questions\n"))
         code, out = self.run_on({**files, "Отправка.md": SHIPMENT.replace(OTHERWISE, "Записать «нет».")})
         self.assertEqual(code, 1)
-        self.assertIn("Отправка.md: error: 1.1 Срочность: действие без «Если»", out)
+        self.assertIn("Отправка.md: error: 1.1 Срочность: действие без «Если» заменит", out)
+        self.assertIn("[one-default-action]\n", out)
 
     def test_folder_of_objects(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
