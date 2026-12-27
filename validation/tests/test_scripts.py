@@ -1,0 +1,167 @@
+"""The scripts: correct documents get no remarks, and cases that the catalog does not show."""
+
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+from validation import algorithm, wording
+from validation.__main__ import main
+from validation.algorithm import Report, parse
+from validation.catalog.fixtures import DAY, GUIDES, OTHERWISE, PRODUCT, SERVICE, SHIPMENT, SPECS, STOCK, SUM
+
+OTHERS = wording.Documents(texts={"Справочники": GUIDES})
+DOCUMENTS = {"Отправка": SHIPMENT, "Выбор службы": SERVICE, "День доставки": DAY}
+
+
+def shipment(text: str) -> Report:
+    return algorithm.check("Отправка", text, {"Выбор службы": SERVICE}, algorithm.objects([PRODUCT]))
+
+
+class Algorithm(unittest.TestCase):
+    def says(self, part: str, notes: list[str]) -> None:
+        self.assertTrue(any(part in note for note in notes), f"«{part}» is not in {notes}")
+
+    def test_correct_documents_pass(self) -> None:
+        for name, text in DOCUMENTS.items():
+            others = {n: t for n, t in DOCUMENTS.items() if n != name}
+            with self.subTest(document=name):
+                self.assertEqual(algorithm.check(name, text, others), Report())
+                self.assertEqual(wording.check(name, True, text, OTHERS), Report())
+        self.assertEqual(shipment(STOCK), Report())
+
+    def test_errors(self) -> None:
+        for old, new, error in (
+            ("- **Район** — часть", "Район — часть", "лишний текст"),
+            ("| Метка | Как", "| Метка | Имя |\n| Метка | Как", "«Метка» стоит дважды"),
+            (f"{SUM} | «Срочная, центр, курьер»", f"{SUM} | ", "нет примера"),
+            ("| 1 | Срочная | `центр` | `курьер`", "| 1 | Срочная |  | `курьер`", "строка 1: пустая клетка"),
+            ("| № | Заказ | **Срочность**", "| № | Тон | **Срочность**", "нет колонки «Заказ»"),
+            ("| `курьер` | Срочная, центр, курьер |", "| `курьер` | нет |", "а такого значения не бывает"),
+        ):
+            with self.subTest(error=error):
+                self.assertIn(old, SHIPMENT)
+                self.says(error, shipment(SHIPMENT.replace(old, new)).errors)
+
+    def test_rows_and_values(self) -> None:
+        for old, new, error in (
+            ("`лампа` | `на складе`", "`лампа` | `под заказ`", "по условиям `на складе`"),
+            ("| `под заказ` | нет |", "| `скоро` | нет |", "которого нет в действиях"),
+            ("Если наличие — `под заказ`, завершить", "Если наличие — `скоро`, завершить", "значения нет"),
+            ("| 1.2 | Чайник и лампа", "| 1.2 | Лампа", "в «Заказ» раньше стояло"),
+            ("| 1.2 |", "| 1.3 |", "строки — 1, 2, 3 по запускам"),
+            ("строки 1.1 и 1.2", "строки 1.1–1.3", "нет строки 1.3"),
+        ):
+            with self.subTest(error=error):
+                self.assertIn(old, STOCK)
+                self.says(error, shipment(STOCK.replace(old, new)).errors)
+
+    def test_condition_needs_a_source(self) -> None:
+        text = SHIPMENT.replace("Если заказ оформлен до полудня", "Если погода ясная")
+        self.says("откуда известно условие", shipment(text).questions)
+
+    def test_unused_column_may_drop_out_of_the_result(self) -> None:
+        step = "\n**Шаг 3. Итог**\n\n| Заполняется | Действие | Пример |\n| --- | --- | --- |\n"
+        step += "| Итог | Повторить метку. | Срочная |\n\n**Результат:**\n\n| № | Метка | Итог |\n"
+        step += "| --- | --- | --- |\n| 1 | Срочная, центр, курьер | Срочная, центр, курьер |\n"
+        self.assertEqual(shipment(SHIPMENT + step).errors, [])
+
+    def test_call_follows_required(self) -> None:
+        """A call passes the required parameters and does not pass what the condition rules out."""
+        calls = ("заказ, срочность", "срочность, заказ", "заказ", "срочность")
+        for first, second, accepted in (
+            ("да", "да", ["заказ, срочность"]),
+            ("да", "нет", ["заказ, срочность", "заказ"]),
+            ("да", "да, если едет курьер", ["заказ, срочность", "заказ"]),
+            ("да, если нет срочности", "да, если нет заказа", ["заказ", "срочность"]),
+            ("да", "да, если есть заказ", ["заказ, срочность"]),
+        ):
+            text = SERVICE.replace("адрес | да |", f"адрес | {first} |")
+            called = parse(text.replace("завтра | да |", f"завтра | {second} |"))
+            with self.subTest(first=first, second=second):
+                self.assertEqual([c for c in calls if called.accepts(c.split(", "))], accepted)
+
+    def test_edit_that_breaks_callers(self) -> None:
+        before, callers = ("Выбор службы", SERVICE), {"Отправка": SHIPMENT}
+        renamed = SERVICE.replace("| Срочность | Когда", "| Срок | Когда")
+        for after in (("Выбор службы", renamed), ("Другой выбор", SERVICE), None):
+            with self.subTest(after=after and after[0]):
+                self.assertEqual(len(algorithm.broken_calls(before, after, callers)), 1)
+        self.assertEqual(algorithm.broken_calls(before, before, callers), [])
+        # the call was wrong before the edit too
+        self.assertEqual(algorithm.broken_calls(("Выбор службы", renamed), None, callers), [])
+
+    def test_fields_of_an_object(self) -> None:
+        self.assertEqual(algorithm.objects([PRODUCT, SHIPMENT]), {"Товар": ["Цена", "Скидка", "Вес"]})
+        for action, error, question in (
+            ("Записать цену товара.", "", ""),
+            ("Если у товара есть вес, записать вес товара.", "", ""),
+            ("Записать цену каждого товара.", "", ""),
+            ("Если у товара нет скидки и бренда, записать заказ.", "нет поля «бренда»", ""),
+            ("Если у товара нет скидки, записать цену товара.", "", "выбор между полями"),
+        ):
+            report = shipment(SHIPMENT.replace(SUM, action))
+            for expected, notes in ((error, report.errors), (question, report.questions)):
+                about = [note for note in notes if "«Товар»" in note]
+                with self.subTest(action=action):
+                    self.assertEqual([expected in note for note in about], [True] if expected else [])
+
+
+class Wording(unittest.TestCase):
+    def test_violation_is_an_error_only_in_an_algorithm(self) -> None:
+        for action, error in (
+            ("Сложить адрес и записать зону.", "одно действие"),
+            ("Сложить адрес этого.", "«этого» — назвать предмет"),
+            ("Если адреса нет, а если есть, сложить адрес.", "в строке одно условие"),
+            ("При наличии адреса сложить адрес.", "условие начинается с «Если»"),
+            ("Если адреса нет, нужно записать зону.", "неопределённой форме"),
+        ):
+            with self.subTest(action=action):
+                errors = wording.check("Отправка", True, SHIPMENT.replace(SUM, action), OTHERS).errors
+                self.assertTrue(any(error in e for e in errors), errors)
+                self.assertEqual(
+                    wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors, []
+                )
+
+    def test_questions_about_a_definition(self) -> None:
+        for text, question in (
+            ("**Группа** — ряд заказов.", "первая фраза"),
+            (f"**Возврат** — ряд {'заказов ' * 30}.", "знаков при пределе 200"),
+            ("**Возврат** — ряд из нескольких заказов.", "сколько именно"),
+            ("**Возврат** — ряд зaказов.", "латинская буква"),
+            ("**Возврат** — ряд. TODO", "заглушка"),
+            ("**Возврат** — ряд.\n\n- **Склад** — часть города.", "«Склад» нигде не используется"),
+        ):
+            with self.subTest(question=question):
+                questions = wording.check("Возврат", False, text, OTHERS).questions
+                self.assertTrue(any(question in q for q in questions), questions)
+
+
+class CommandLine(unittest.TestCase):
+    def run_on(self, files: dict[str, str]) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+            for path, text in files.items():
+                Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
+                Path(folder, path).write_text(text, encoding="utf-8")
+            return main([folder]), out.getvalue()
+
+    def test_folder_of_algorithms(self) -> None:
+        files = {f"{name}.md": text for name, text in {**DOCUMENTS, "Справочники": GUIDES}.items()}
+        self.assertEqual(self.run_on(files), (0, "4 documents: 0 errors, 0 questions\n"))
+        code, out = self.run_on({**files, "Отправка.md": SHIPMENT.replace(OTHERWISE, "Записать «нет».")})
+        self.assertEqual(code, 1)
+        self.assertIn("Отправка.md: error: 1.1 Срочность: действие без «Если»", out)
+
+    def test_folder_of_objects(self) -> None:
+        files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
+        self.assertEqual(self.run_on(files)[0], 0)
+        task = files["Задача.md"].replace("Служба отправки писем", "Служба отправки писем (уточнить)")
+        code, out = self.run_on({**files, "Задача.md": task.replace("Булево = Ложь", "Логическое = Ложь")})
+        self.assertEqual(code, 1)
+        self.assertIn("Задача.md: question: заглушка: Служба отправки писем", out)
+        self.assertIn(".: error: Задача.md", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
