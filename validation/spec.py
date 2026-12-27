@@ -1,0 +1,235 @@
+"""A parsed specification: what the check gives to the picking of cases. Plain data, no Markdown."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import datetime
+
+
+class SpecError(Exception):
+    """The specification is written wrong. The text says where and what."""
+
+
+# ---------------------------------------------------------------- expressions
+
+
+@dataclass(frozen=True)
+class Node:
+    """A part of an expression or an action."""
+
+
+@dataclass(frozen=True)
+class Literal(Node):
+    value: int | float | str | bool | datetime | None
+
+
+@dataclass(frozen=True)
+class Now(Node):
+    """`Сейчас`."""
+
+
+@dataclass(frozen=True)
+class Name(Node):
+    """A field, a parameter, a value of an enumeration or the name from `Для каждого`."""
+
+    name: str
+
+
+@dataclass(frozen=True)
+class Attribute(Node):
+    owner: Node
+    name: str
+
+
+@dataclass(frozen=True)
+class Not(Node):
+    value: Node
+
+
+@dataclass(frozen=True)
+class And(Node):
+    left: Node
+    right: Node
+
+
+@dataclass(frozen=True)
+class Or(Node):
+    left: Node
+    right: Node
+
+
+@dataclass(frozen=True)
+class Compare(Node):
+    sign: str  # = ≠ < > ≤ ≥ ∈ ∉
+    left: Node
+    right: Node
+
+
+@dataclass(frozen=True)
+class Arithmetic(Node):
+    sign: str  # + - * /
+    left: Node
+    right: Node
+
+
+@dataclass(frozen=True)
+class ListOf(Node):
+    items: tuple[Node, ...]
+
+
+@dataclass(frozen=True)
+class Record(Node):
+    fields: dict[str, Node]
+
+
+@dataclass(frozen=True)
+class Call(Node):
+    owner: Node | None  # None: a method of the object itself or a function of the language
+    method: str
+    arguments: tuple[Node, ...]
+
+
+@dataclass(frozen=True)
+class Assign(Node):
+    target: Name | Attribute
+    value: Node
+
+
+@dataclass(frozen=True)
+class Do(Node):
+    call: Call
+
+
+@dataclass(frozen=True)
+class ForEach(Node):
+    name: str
+    items: Node
+    actions: tuple[Node, ...]
+
+
+@dataclass(frozen=True)
+class Refusal(Node):
+    """The answer `Ошибка «текст»`."""
+
+    text: str
+
+
+def walk(node: Node | None) -> Iterator[Node]:
+    """The node and everything inside it, from left to right."""
+    if node is None:
+        return
+    yield node
+    for value in vars(node).values():
+        inside = value.values() if isinstance(value, dict) else value if isinstance(value, tuple) else [value]
+        for part in inside:
+            if isinstance(part, Node):
+                yield from walk(part)
+
+
+def names_in(node: Node | None) -> set[str]:
+    return {part.name for part in walk(node) if isinstance(part, Name)}
+
+
+# ---------------------------------------------------------------- objects
+
+
+@dataclass(frozen=True)
+class Type:
+    kind: str  # Строка, Число, Булево, Дата, Ссылка, Список
+    target: str | None = None  # Ссылка: the name of an object or an enumeration
+    item: Type | None = None  # Список: the type of an item
+    optional: bool = False
+    default: Node | None = None  # the expression after "="
+
+
+@dataclass(frozen=True, eq=False)
+class Constraint:
+    """A condition on one field from the column «Ограничение»."""
+
+    text: str  # with the name of the field: «Возраст ≥ 18»
+    condition: Node
+    error: str  # its own text or «Возраст: ≥ 18»
+
+
+@dataclass(frozen=True, eq=False)
+class Invariant:
+    rule: str
+    text: str  # the condition as written
+    condition: Node | None
+    error: str
+
+
+@dataclass(frozen=True)
+class Field:
+    name: str
+    type: Type
+    constraints: list[Constraint] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Enumeration:
+    name: str
+    values: list[str]
+
+
+@dataclass(frozen=True)
+class Parameter:
+    name: str
+    type: Type
+
+
+@dataclass(frozen=True)
+class RowText:
+    """Cells as written: people see them in the descriptions of the cases. An empty cell is an empty string."""
+
+    condition: str = ""
+    actions: str = ""
+    answer: str = ""
+
+
+@dataclass(frozen=True)
+class Row:
+    """A row of a decision table or of a table of steps."""
+
+    rule: str
+    condition: Node | None
+    actions: tuple[Node, ...]
+    text: RowText
+    answer: Node | None = None  # decision table; None: no answer
+    step: int = 0  # table of steps
+    compensation: tuple[Node, ...] = ()  # table of steps
+
+
+@dataclass(frozen=True)
+class Example:
+    rule: str
+    fields: Node | None
+    parameters: Node | None
+
+
+@dataclass
+class Method:
+    name: str
+    parameters: list[Parameter]
+    answer: Type | None  # None: the method returns nothing
+    kind: str = ""  # «решения», «шаги» or nothing for a method of an external object
+    rows: list[Row] = field(default_factory=list)
+    examples: list[Example] = field(default_factory=list)
+
+
+@dataclass
+class Object:
+    name: str
+    external: bool = False
+    module: str = ""
+    fields: list[Field] = field(default_factory=list)
+    invariants: list[Invariant] = field(default_factory=list)
+    enumerations: dict[str, Enumeration] = field(default_factory=dict)
+    methods: dict[str, Method] = field(default_factory=dict)
+
+    def field(self, name: str) -> Field | None:
+        return next((f for f in self.fields if f.name == name), None)
+
+
+Specification = dict[str, Object]  # by the name of the object

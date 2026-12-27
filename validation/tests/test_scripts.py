@@ -9,7 +9,17 @@ from pathlib import Path
 from validation import algorithm, wording
 from validation.__main__ import main
 from validation.algorithm import parse
-from validation.catalog.fixtures import DAY, GUIDES, OTHERWISE, PRODUCT, SERVICE, SHIPMENT, SPECS, STOCK, SUM
+from validation.catalog.fixtures import (
+    DAY,
+    GUIDES,
+    OTHERWISE,
+    PRODUCT,
+    SERVICE,
+    SHIPMENT,
+    SPECS,
+    STOCK,
+    SUM,
+)
 from validation.report import Note, Report
 
 OTHERS = wording.Documents(texts={"Справочники": GUIDES})

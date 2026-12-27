@@ -7,13 +7,16 @@
 | Что | Где |
 |---|---|
 | Стандарт (правила) | [стандарт/00-Обзор.md](стандарт/00-Обзор.md) |
-| Скрипты проверки текста до генерации: аналитика, алгоритм, объект | [validation/](validation/README.md) — `python -m validation <папка спецификаций>` |
+| Шаг 1. Проверка: верно ли записана спецификация | [validation/](validation/README.md) — `python -m validation <папка спецификаций>` |
+| Шаг 2. Случаи: вход и ожидаемый результат для каждого правила | [cases/](cases/) — `python -m cases <папка спецификаций>` печатает их |
+| Шаг 3. Тесты: случаи в виде файла Python | [generation/](generation/) — `python -m generation <папка спецификаций> <файл тестов>` |
 | Каталог проверок с примерами | [merkurevsergei.github.io/spec-driven-development](https://merkurevsergei.github.io/spec-driven-development/ru/) |
-| Генератор тестов | [генератор/](генератор/) — `python -m генератор <папка спецификаций> <файл тестов>` |
 | Живой пример: спецификация, код, тестовая обвязка, тесты | [пример/README.md](пример/README.md) |
 | Как подключить к проекту и CI | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
 | История версий | [CHANGELOG.md](CHANGELOG.md) |
 | Задачи и правила работы над репозиторием | [Issues](https://github.com/MerkurevSergei/spec-driven-development/issues), [AGENTS.md](AGENTS.md) |
+
+Каждый шаг читает только результат прошлого. `python -m generation` выполняет все три.
 
 ## Как это работает
 
