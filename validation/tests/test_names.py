@@ -55,7 +55,7 @@ def read(title: str, rows: str, head: str = DECISIONS) -> Specification:
 
 
 def accepted(text: str) -> Specification:
-    return accept(*read_texts({"Заказ.md": text}), frozenset())
+    return accept(read_texts({"Заказ.md": text}), {"Заказ.md": frozenset()})
 
 
 class Names(unittest.TestCase):

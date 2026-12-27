@@ -6,8 +6,9 @@ A part that can not be read is left out, and the reading goes on: the author see
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
@@ -21,7 +22,7 @@ from validation.expressions import (
     parse_expression,
 )
 from validation.markdown import Section, Table, header, read_sections, without_links
-from validation.names import check_names
+from validation.names import check_names, linked
 from validation.report import Place, Report, Unread
 from validation.spec import (
     UNKNOWN,
@@ -77,17 +78,15 @@ _COMPARISONS = ("=", "≠", "<", ">", "≤", "≥", "∈", "∉")
 # ---------------------------------------------------------------- the folder
 
 
-def read_folder(folder: Path) -> tuple[Specification, dict[str, Report]]:
-    texts = {
-        path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
-        for path in sorted(folder.rglob("*.md"))
-        if PROPOSED not in path.relative_to(folder).parts[:-1]
-    }
-    return read(texts)
+@dataclass(frozen=True)
+class Parsed:
+    objects: Specification
+    files: dict[str, str]  # name of an object → its document
+    reports: dict[str, Report]  # document → what is wrong in it
 
 
-def read(texts: dict[str, str]) -> tuple[Specification, dict[str, Report]]:
-    """texts: path of a document in the folder of the specification → its text. The reports have the same paths."""
+def read(texts: dict[str, str]) -> Parsed:
+    """texts: path of a document in the folder of the specification → its text."""
     objects: Specification = {}
     files: dict[str, str] = {}
     places = {file: Place(Report()) for file in texts}
@@ -102,21 +101,33 @@ def read(texts: dict[str, str]) -> tuple[Specification, dict[str, Report]]:
     by_name = {name: places[file] for name, file in files.items()}
     _check_types_are_unique(objects, by_name)
     check_names(objects, by_name)
-    return objects, {file: place.report for file, place in places.items()}
+    return Parsed(objects, files, {file: place.report for file, place in places.items()})
 
 
-def accept(objects: Specification, reports: dict[str, Report], off: frozenset[str]) -> Specification:
-    """The specification for the next steps, or an error with every remark that stops them. off: ids of rules."""
+def accept(parsed: Parsed, silent: Mapping[str, frozenset[str]]) -> Specification:
+    """The specification for the next steps, or an error with every remark that stops them.
+
+    silent: documents of the step → rules that say nothing. A document that they use stops the step only when it
+    can not be read, the rest of the folder does not matter.
+    """
+    used = {
+        parsed.files[name]
+        for one, file in parsed.files.items()
+        if file in silent
+        for name in linked(parsed.objects[one], parsed.objects)
+    }
     stops = []
-    for file, report in reports.items():
+    for file, report in parsed.reports.items():
         for note in report.errors:
-            if note.id not in off:
+            if file in silent and note.id not in silent[file]:
                 stops.append(f"{file}: {note}")
-            elif note.lost:
+            elif note.lost and file in silent:
                 stops.append(f"{file}: {note} (правило выключено, но без этого места дальше не пойти)")
+            elif note.lost and file in used:
+                stops.append(f"{file}: {note} (на этот документ ссылаются, без этого места дальше не пойти)")
     if stops:
         raise SpecError("\n".join(stops))
-    return objects
+    return parsed.objects
 
 
 def _check_folder(found: Object, file: str, place: Place) -> None:
@@ -141,6 +152,9 @@ def _check_types_are_unique(objects: Specification, places: dict[str, Place]) ->
             if name in defined or name in objects:
                 text = f"тип «{name}» уже определён в {defined.get(name, name)}"
                 places[one.name].lost("one-type-one-document", text)
+                one.enumerations.pop(name, None)  # everybody uses the first one
+                one.nested.pop(name, None)
+                one.unread = True
             defined.setdefault(name, one.name)
 
 

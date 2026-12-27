@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from cases import describe
@@ -41,17 +42,29 @@ from validation.spec import (
 )
 
 
-def build(objects: Specification, silent: frozenset[str] = frozenset()) -> list[Group]:
-    """silent: names of the rules that must not stop this step."""
+def build(objects: Specification, silent: Mapping[str, frozenset[str]] | None = None) -> list[Group]:
+    """silent: objects that need cases → names of the rules that must not stop this step. None: all, no names."""
+    if silent is None:
+        silent = dict.fromkeys(objects, frozenset())
     groups = []
     for one in objects.values():
-        if not one.external:
-            if "defaults-keep-invariants" not in silent:
-                _check_defaults(one, objects)
-            groups.append(_data(one, objects))
-            groups += [_MethodCases(one, m, objects, silent).group() for m in one.methods.values()]
+        if one.name in silent and not one.external:
+            off = silent[one.name]
+            try:
+                groups += _groups(one, objects, off)
+            except SpecError as error:
+                name = f" [{error.id}]" if error.id else ""
+                why = " (правило выключено, но без этого места дальше не пойти)" if error.id in off else ""
+                raise SpecError(f"{error}{name}{why}", error.id) from None
     _check_names_are_unique(groups)
     return [group for group in groups if group.cases]
+
+
+def _groups(one: Object, objects: Specification, silent: frozenset[str]) -> list[Group]:
+    if "defaults-keep-invariants" not in silent:
+        _check_defaults(one, objects)
+    methods = one.methods.values()
+    return [_data(one, objects), *(_MethodCases(one, m, objects, silent).group() for m in methods)]
 
 
 def _check_defaults(one: Object, objects: Specification) -> None:

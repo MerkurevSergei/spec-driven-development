@@ -1,4 +1,4 @@
-"""python -m cases <specs folder>: print the cases that the tests will check."""
+"""python -m cases <folder or documents>: print the cases that the tests will check."""
 
 from __future__ import annotations
 
@@ -7,26 +7,23 @@ from pathlib import Path
 
 from cases.build import build
 from cases.model import Group
-from validation.document import accept, read_folder
-from validation.settings import CASES, FILE, TITLES, Settings, SettingsError, read_settings
+from validation.document import accept, read
+from validation.documents import Documents, open_documents
+from validation.settings import CASES, FILE, TITLES, SettingsError
 from validation.spec import SpecError
 
 
-def cases_of(folder: Path, step: str, settings: Settings) -> list[Group]:
-    """Cases of the specification, for this step or for the next one."""
-    silent = settings.silent(step)
-    objects = accept(*read_folder(folder), silent)
-    try:
-        return build(objects, silent)
-    except SpecError as error:
-        name = f" [{error.id}]" if error.id else ""
-        off = " (правило выключено, но без этого места дальше не пойти)" if error.id in silent else ""
-        raise SpecError(f"{error}{name}{off}", error.id) from None
+def cases_of(documents: Documents, step: str) -> list[Group]:
+    """Cases of the documents that this step or the next one works with."""
+    silent = documents.at(step)
+    parsed = read(documents.as_objects(step))
+    objects = accept(parsed, silent)
+    return build(objects, {one: silent[file] for one, file in parsed.files.items() if file in silent})
 
 
-def is_off(settings: Settings, step: str) -> bool:
-    """Say that the project has not reached the step yet: its command can stand in CI from the first day."""
-    if settings.runs(step):
+def is_off(documents: Documents, step: str) -> bool:
+    """Say that no document has reached the step yet: its command can stand in CI from the first day."""
+    if documents.at(step) or not documents.chosen:
         return False
     print(f"Этап «{TITLES[step]}» выключен в {FILE}")
     return True
@@ -38,15 +35,14 @@ def explain(error: SpecError | SettingsError) -> None:
 
 
 def main(arguments: list[str]) -> int:
-    if len(arguments) != 1 or not Path(arguments[0]).is_dir():
-        print("usage: python -m cases <specs folder>", file=sys.stderr)
+    if not arguments:
+        print("usage: python -m cases <folder or documents>", file=sys.stderr)
         return 2
-    folder = Path(arguments[0])
     try:
-        settings = read_settings(folder)
-        if is_off(settings, CASES):
+        documents = open_documents([Path(argument) for argument in arguments])
+        if is_off(documents, CASES):
             return 0
-        groups = cases_of(folder, CASES, settings)
+        groups = cases_of(documents, CASES)
     except (SpecError, SettingsError) as error:
         explain(error)
         return 1
