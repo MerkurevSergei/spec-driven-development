@@ -78,7 +78,16 @@ def read_sections(text: str, file: str) -> tuple[str, list[Section]]:
         raise SpecError(f"{file}: нет заголовка документа")
     if not has_purpose:
         raise SpecError(f"{file}: нет комментария о назначении после заголовка")
+    for section in sections:
+        for rows in section.tables:
+            _check_cells(rows, f"{file}: {section.title}")
     return title, sections
+
+
+def _check_cells(table: Table, where: str) -> None:
+    for row in table[1:]:
+        if len(row) != len(table[0]):
+            raise SpecError(f"{where}: строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}")
 
 
 def header(table: Table) -> list[str]:
