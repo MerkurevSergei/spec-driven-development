@@ -12,13 +12,13 @@ let done = false;
 const html = (s: string) => {
   let out = esc(s);
   if (!done && mark && s === target) { done = true; const m = esc(mark); const i = out.indexOf(m); out = out.slice(0, i) + `<mark>${m}</mark>` + out.slice(i + m.length); }
-  return style(out) + (lang === 'en' && (english as any)[s] ? `<span class="gloss" lang="en">${style(esc((english as any)[s]))}</span>` : '');
+  return style(out) + (lang === 'en' && (english as any)[s] ? ` <span class="gloss" lang="en">${style(esc((english as any)[s]))}</span>` : '');
 };
 const body = rows.map((r) => r.map(html)), top = head.map(html), lines = text.map(html);
 ---
 {lines.length > 0 && <div class="lines">{lines.map((l) => <p lang="ru" set:html={l} />)}</div>}
 {top.length > 0 && <div class="scroll" tabindex="0" role="group" aria-label="Example table"><table lang="ru">
   {widths && <colgroup>{widths.map((w) => <col style={`width:${w}%`} />)}</colgroup>}
-  <thead><tr>{top.map((c) => <th set:html={c} />)}</tr></thead>
-  {body.length > 0 && <tbody>{body.map((r) => <tr>{r.map((c) => <td set:html={c} />)}</tr>)}</tbody>}
+  <thead><tr>{top.map((c) => <th set:html={c + ' '} />)}</tr></thead>
+  {body.length > 0 && <tbody>{body.map((r) => <tr>{r.map((c) => <td set:html={c + ' '} />)}</tr>)}</tbody>}
 </table></div>}
