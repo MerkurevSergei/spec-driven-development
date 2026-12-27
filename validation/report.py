@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import NoReturn
 
 
 @dataclass(frozen=True)
@@ -12,6 +13,7 @@ class Note:
 
     id: str
     text: str
+    lost: bool = False  # a part of the document is not read: the next steps can not go on without it
 
     def __str__(self) -> str:
         return f"{self.text} [{self.id}]" if self.id else self.text
@@ -33,9 +35,44 @@ class Report:
         self.errors += _around(other.errors, before, after)
         self.questions += _around(other.questions, before, after)
 
+    def without(self, silent: frozenset[str]) -> Report:
+        """The report when these rules are off."""
+        return Report(*([n for n in notes if n.id not in silent] for notes in (self.errors, self.questions)))
+
     def as_questions(self) -> Report:
         return Report(questions=self.errors + self.questions)
 
 
 def _around(notes: Iterable[Note], before: str, after: str) -> list[Note]:
-    return [Note(note.id, f"{before}{note.text}{after}") for note in notes]
+    return [Note(note.id, f"{before}{note.text}{after}", note.lost) for note in notes]
+
+
+class Unread(Exception):
+    """A part of a document can not be read. The report has the remark already, the reading goes on after the part."""
+
+
+@dataclass(frozen=True)
+class Place:
+    """Where in a document: every message starts with it."""
+
+    report: Report
+    text: str = ""
+
+    def at(self, inside: str) -> Place:
+        return Place(self.report, f"{self.text}: {inside}" if self.text else inside)
+
+    def error(self, id: str, text: str) -> None:
+        """A rule is broken, but the document is read in full. When the rule is off, the tests can be written."""
+        self._add(Note(id, self.at(text).text))
+
+    def lost(self, id: str, text: str) -> None:
+        """A rule is broken and something is not read: the tests can not be written even when the rule is off."""
+        self._add(Note(id, self.at(text).text, lost=True))
+
+    def stop(self, id: str, text: str) -> NoReturn:
+        self.lost(id, text)
+        raise Unread
+
+    def _add(self, note: Note) -> None:
+        if note not in self.report.errors:  # one wrong name can stand in a row twice
+            self.report.errors.append(note)

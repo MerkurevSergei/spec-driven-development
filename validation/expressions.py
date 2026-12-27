@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from validation.report import Place
 from validation.spec import (
     And,
     Arithmetic,
@@ -23,7 +24,6 @@ from validation.spec import (
     Or,
     Record,
     Refusal,
-    SpecError,
     walk,
 )
 
@@ -46,23 +46,24 @@ def is_empty(cell: str) -> bool:
     return cell.strip() in ("—", "-", "")
 
 
-def parse_condition(text: str, where: str) -> Node | None:
+def parse_condition(text: str, where: Place) -> Node | None:
     """None: there is no condition (—)."""
     return None if is_empty(text) else parse_expression(text, where)
 
 
-def parse_expression(text: str, where: str) -> Node:
+def parse_expression(text: str, where: Place, rest: str = "known-notation") -> Node:
+    """rest: the rule that is broken when something is left after the expression."""
     parser = _Parser(text, where)
     node = parser.expression()
-    parser.end()
+    parser.end(rest)
     return node
 
 
-def parse_actions(text: str, where: str) -> tuple[Node, ...]:
+def parse_actions(text: str, where: Place) -> tuple[Node, ...]:
     return () if is_empty(text) else _Parser(text, where).actions()
 
 
-def parse_answer(text: str, where: str) -> Node | None:
+def parse_answer(text: str, where: Place) -> Node | None:
     """None: the method returns nothing."""
     if is_empty(text):
         return None
@@ -70,30 +71,32 @@ def parse_answer(text: str, where: str) -> Node | None:
     return Refusal(refusal.group(1)) if refusal else parse_expression(text.strip(), where)
 
 
-def parse_compensation(text: str, where: str) -> tuple[Node, ...]:
+def parse_compensation(text: str, where: Place) -> tuple[Node, ...]:
     """Actions that undo the step. Nothing: there is nothing to undo."""
     if re.match(r"\s*Откат\s*(;|$)", text):
-        raise SpecError(
-            f"{where}: «Откат» убран — перечислите реквизиты, например «Статус := Прежнее(Статус)»"
+        where.stop(
+            "action-does-something",
+            "«Откат» убран — перечислите реквизиты, например «Статус := Прежнее(Статус)»",
         )
     return parse_actions(text, where)
 
 
-def check_simple(condition: Node | None, where: str) -> None:
+def check_simple(condition: Node | None, where: Place) -> None:
     """The rule no-calls-in-conditions: a condition has no calls of methods, no Отбор and no Последние."""
     for node in walk(condition):
         if isinstance(node, Call) and (node.owner is not None or node.method not in _SIMPLE_CALLS):
-            raise SpecError(
-                f"{where}: в условии вызов «{node.method}»; вызовы допустимы только в действиях и ответах"
+            where.error(
+                "no-calls-in-conditions",
+                f"в условии вызов «{node.method}»; вызовы допустимы только в действиях и ответах",
             )
 
 
-def _tokens(text: str, where: str) -> list[tuple[str, str]]:
+def _tokens(text: str, where: Place) -> list[tuple[str, str]]:
     tokens, position = [], 0
     while position < len(text):
         match = _TOKEN.match(text, position)
         if not match:
-            raise SpecError(f"{where}: непонятный символ «{text[position]}» в «{text}»")
+            where.stop("known-notation", f"непонятный символ «{text[position]}» в «{text}»")
         position = match.end()
         kind = str(match.lastgroup)
         value = match.group()
@@ -104,7 +107,7 @@ def _tokens(text: str, where: str) -> list[tuple[str, str]]:
 
 
 class _Parser:
-    def __init__(self, text: str, where: str):
+    def __init__(self, text: str, where: Place):
         self.text = text
         self.where = where
         self.tokens = _tokens(text, where)
@@ -122,16 +125,17 @@ class _Parser:
     def take(self, *kinds: str) -> str:
         if kinds and not self.at(*kinds):
             expected = " или ".join(_KINDS.get(kind, kind) for kind in kinds)
-            raise SpecError(
-                f"{self.where}: ожидалось {expected}, а в «{self.text}» стоит «{self.current[1] or 'конец'}»"
+            self.where.stop(
+                "known-notation",
+                f"ожидалось {expected}, а в «{self.text}» стоит «{self.current[1] or 'конец'}»",
             )
         value = self.current[1]
         self.position += 1
         return value
 
-    def end(self) -> None:
+    def end(self, rest: str) -> None:
         if not self.at("end"):
-            raise SpecError(f"{self.where}: лишнее «{self.current[1]}» в «{self.text}»")
+            self.where.stop(rest, f"лишнее «{self.current[1]}» в «{self.text}»")
 
     # --- expressions, from the weakest sign to the strongest
     def expression(self) -> Node:
@@ -156,9 +160,9 @@ class _Parser:
         in_brackets = self.at("(")
         node = self.negation()
         if isinstance(node, Compare) and not in_brackets:
-            raise SpecError(
-                f"{self.where}: «не» перед сравнением в «{self.text}» — напишите «≠» или «∉», "
-                "например «Статус ≠ Закрыта»"
+            self.where.error(
+                "no-not-before-comparison",
+                f"«не» перед сравнением в «{self.text}» — напишите «≠» или «∉», например «Статус ≠ Закрыта»",
             )
         return Not(node)
 
@@ -240,13 +244,13 @@ class _Parser:
         if kind == "name":
             self.take()
             return Call(None, value, self.arguments()) if self.at("(") else Name(value)
-        raise SpecError(f"{self.where}: неожиданное «{value or 'конец'}» в «{self.text}»")
+        self.where.stop("known-notation", f"неожиданное «{value or 'конец'}» в «{self.text}»")
 
     def date(self, text: str) -> Literal:
         try:
             return Literal(datetime.fromisoformat(text))
         except ValueError:
-            raise SpecError(f"{self.where}: дата «{text}» не вида «2026-10-17 15:00»") from None
+            self.where.stop("date-format", f"дата «{text}» не вида «2026-10-17 15:00»")
 
     def record(self) -> Record:
         fields = {}
@@ -281,8 +285,10 @@ class _Parser:
         if self.at(":="):
             self.take()
             if not isinstance(target, (Name, Attribute)):
-                raise SpecError(f"{self.where}: слева от := должен быть реквизит, а не «{self.text}»")
+                self.where.stop(
+                    "action-does-something", f"слева от := должен быть реквизит, а не «{self.text}»"
+                )
             return Assign(target, self.expression())
         if not isinstance(target, Call):
-            raise SpecError(f"{self.where}: действие «{self.text}» — не присваивание и не вызов")
+            self.where.stop("action-does-something", f"действие «{self.text}» — не присваивание и не вызов")
         return Do(target)

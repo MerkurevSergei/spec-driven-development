@@ -3,8 +3,8 @@
 import unittest
 
 from cases.build import build
-from validation.document import read_document
-from validation.names import check_names
+from validation.document import accept
+from validation.document import read as read_texts
 from validation.spec import SpecError, Specification
 
 DOCUMENT = """# Заказ
@@ -51,9 +51,11 @@ STEPS = "| Правило | Шаг | Условие | Действия | Ком�
 
 def read(title: str, rows: str, head: str = DECISIONS) -> Specification:
     text = DOCUMENT.format(title=title, table=head + rows)
-    order = read_document(text, "Заказ.md")
-    check_names({"Заказ": order}, {"Заказ": "Заказ.md"})
-    return {"Заказ": order}
+    return accepted(text)
+
+
+def accepted(text: str) -> Specification:
+    return accept(*read_texts({"Заказ.md": text}), frozenset())
 
 
 class Names(unittest.TestCase):
@@ -111,15 +113,13 @@ class Names(unittest.TestCase):
         other = "### Оплата\n\n\\# Стадии оплаты.\n\n| Имя | Описание |\n|---|---|\n| Возвращена | Деньги ушли |\n\n"
         text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
         text = text.replace("= Новый |", "= Возвращена |").replace("## Техническое", other + "## Техническое")
-        order = read_document(text, "Заказ.md")
         with self.assertRaisesRegex(SpecError, "«Возвращена» нет в перечислении СтатусЗаказа"):
-            check_names({"Заказ": order}, {"Заказ": "Заказ.md"})
+            accepted(text)
 
     def with_type(self, kind: str) -> None:
         """Read a document whose field «Сумма» has this type and this constraint."""
         text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
-        order = read_document(text.replace("Число(5) | ≥ 0 «Сумма меньше нуля»", kind), "Заказ.md")
-        check_names({"Заказ": order}, {"Заказ": "Заказ.md"})
+        accepted(text.replace("Число(5) | ≥ 0 «Сумма меньше нуля»", kind))
 
     def test_empty_default_has_nothing_to_check(self) -> None:
         self.with_type("Строка(100)? = null | Длина ≥ 1")
@@ -131,9 +131,8 @@ class Names(unittest.TestCase):
 
     def test_default_breaks_a_constraint(self) -> None:
         text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
-        order = read_document(text.replace("Число(5) |", "Число(5) = -1 |"), "Заказ.md")
         with self.assertRaisesRegex(SpecError, "значение по умолчанию -1 нарушает ограничение"):
-            check_names({"Заказ": order}, {"Заказ": "Заказ.md"})
+            accepted(text.replace("Число(5) |", "Число(5) = -1 |"))
 
 
 class Calculation(unittest.TestCase):

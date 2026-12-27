@@ -172,7 +172,9 @@ class CommandLine(unittest.TestCase):
         code, out = self.run_on({**files, "Задача.md": task.replace("Булево = Ложь", "Логическое = Ложь")})
         self.assertEqual(code, 1)
         self.assertIn("Задача.md: question: заглушка: Служба отправки писем", out)
-        self.assertIn(".: error: Задача.md", out)
+        self.assertIn(
+            "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n", out
+        )
 
 
 if __name__ == "__main__":

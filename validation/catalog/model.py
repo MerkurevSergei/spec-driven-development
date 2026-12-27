@@ -10,8 +10,6 @@ from typing import Any
 
 from validation.algorithm import table
 from validation.catalog.steps import (
-    CASES,
-    CHECK,
     Others,
     checking,
     everything,
@@ -19,6 +17,7 @@ from validation.catalog.steps import (
     reached,
 )
 from validation.report import Note, Report
+from validation.settings import CASES, CHECK
 
 Words = tuple[str, str]  # title and note of a check, title and question of a group
 Run = Callable[[str], Report]
@@ -40,7 +39,6 @@ class Example:
     good: str  # the whole document given to the script
     bad: str
     run: Run | None = None  # the script; None: "Object", it reads a folder
-    script_says: str = ""  # a part of the message, for the generator: its remarks have no names yet
     underline: str = ""
     shown: tuple[Part, Part] | None = None  # bad and good; None: the lines that differ
     file: str = "{title}.md"  # path of the document in the specification
@@ -77,11 +75,8 @@ def as_json(check: Check) -> dict[str, Any]:
     if not check.checked:
         return _unchecked(check)
 
-    def is_about(note: Note) -> bool:
-        return example.script_says in note.text if example.script_says else note.id == check.id
-
     def about(report: Report) -> list[Note]:
-        return [*filter(is_about, report.errors), *filter(is_about, report.questions)]
+        return [note for note in (*report.errors, *report.questions) if note.id == check.id]
 
     bad_file, others = example.bad_file or example.file, example.others
     found_by, report, after = CHECK, _report(example, bad=True), _report(example, bad=False)

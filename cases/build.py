@@ -41,13 +41,15 @@ from validation.spec import (
 )
 
 
-def build(objects: Specification) -> list[Group]:
+def build(objects: Specification, silent: frozenset[str] = frozenset()) -> list[Group]:
+    """silent: names of the rules that must not stop this step."""
     groups = []
     for one in objects.values():
         if not one.external:
-            _check_defaults(one, objects)
+            if "defaults-keep-invariants" not in silent:
+                _check_defaults(one, objects)
             groups.append(_data(one, objects))
-            groups += [_MethodCases(one, method, objects).group() for method in one.methods.values()]
+            groups += [_MethodCases(one, m, objects, silent).group() for m in one.methods.values()]
     _check_names_are_unique(groups)
     return [group for group in groups if group.cases]
 
@@ -58,7 +60,8 @@ def _check_defaults(one: Object, objects: Specification) -> None:
     if isinstance(rule, Invariant):
         raise SpecError(
             f"{one.name}: значения по умолчанию нарушают инвариант «{rule.rule}»; "
-            "задайте их после «=» в колонке Тип"
+            "задайте их после «=» в колонке Тип",
+            "defaults-keep-invariants",
         )
 
 
@@ -83,8 +86,9 @@ def _data(one: Object, objects: Specification) -> Group:
         cases.append(
             EnumerationCase(f"{one.name}_{enumeration.name}", [about], enumeration.name, enumeration.values)
         )
-    about = f"Класс {one.name} есть в модуле {one.module}"
-    cases.append(ClassCase(f"{one.name}_Реализация", [about], one.name, one.module))
+    if one.module:
+        about = f"Класс {one.name} есть в модуле {one.module}"
+        cases.append(ClassCase(f"{one.name}_Реализация", [about], one.name, one.module))
     return Group(one.name, f"{one.name}: реквизиты, перечисления и реализация", cases)
 
 
@@ -92,7 +96,8 @@ def _data(one: Object, objects: Specification) -> Group:
 
 
 class _MethodCases:
-    def __init__(self, one: Object, method: Method, objects: Specification):
+    def __init__(self, one: Object, method: Method, objects: Specification, silent: frozenset[str]):
+        self.silent = silent
         self.object = one
         self.method = method
         self.objects = objects
@@ -113,8 +118,11 @@ class _MethodCases:
         parameters = ", ".join(parameter.name for parameter in self.method.parameters)
         return Group(self.name, f"{self.where}({parameters})", self.cases)
 
-    def _has_example(self, rule: str) -> bool:
-        return any(example.rule == rule for example in self.method.examples)
+    def _not_reached(self, rule: str, text: str) -> None:
+        """No input gives this row. An example can show the row instead, or the rule is off and it has no case."""
+        shown = any(example.rule == rule for example in self.method.examples)
+        if not shown and "reachable-row" not in self.silent:
+            raise SpecError(f"{self.where}: {text}", "reachable-row")
 
     def _decisions(self) -> None:
         for index, row in enumerate(self.method.rows):
@@ -122,16 +130,16 @@ class _MethodCases:
             if found:
                 when = f"если {row.text.condition}" if row.condition else "иначе" if index else "всегда"
                 self._add(row.rule, f"{row.rule}: {when} → {describe.outcome(row)}", found)
-            elif not self._has_example(row.rule):
-                raise SpecError(
-                    f"{self.where}: для строки «{row.rule}» не подобрать состояние; добавьте таблицу Примеры"
-                )
+            else:
+                text = f"для строки «{row.rule}» не подобрать состояние; добавьте таблицу Примеры"
+                self._not_reached(row.rule, text)
 
     def _steps(self) -> None:
         rows = self.method.rows
         everything = self.search.for_steps(self.object, self.method)
         if everything is None:
-            raise SpecError(f"{self.where}: не подобрать состояние, где все шаги выполняются")
+            text = "не подобрать состояние, где все шаги выполняются"
+            raise SpecError(f"{self.where}: {text}", "reachable-row")
         order = ", ".join(f"{row.step} {row.rule}" for row in rows)
         self._add("ВсеШаги", f"Все шаги по порядку: {order}", everything)
         for index, row in enumerate(rows):
@@ -141,10 +149,11 @@ class _MethodCases:
                 if found:
                     about = f"Шаг {step} пропускается: условие «{row.text.condition}» ложно перед шагом"
                     self._add(f"Без{row.rule}", about, found)
-                elif not self._has_example(row.rule):
-                    raise SpecError(
-                        f"{self.where}: шаг {step}: не подобрать вход, где условие «{row.text.condition}» "
-                        "перед шагом ложно; уберите условие или добавьте таблицу Примеры"
+                else:
+                    self._not_reached(
+                        row.rule,
+                        f"шаг {step}: не подобрать вход, где условие «{row.text.condition}» "
+                        "перед шагом ложно; уберите условие или добавьте таблицу Примеры",
                     )
             undone = ", ".join(f"{r.step} {r.rule}" for r in reversed(rows[:index]) if r.compensation)
             if undone:
@@ -163,7 +172,8 @@ class _MethodCases:
             if broken is not None:
                 raise SpecError(
                     f"{self.where}: Примеры: пример {number} к правилу «{example.rule}» "
-                    f"нарушает {describe.rule(broken)}"
+                    f"нарушает {describe.rule(broken)}",
+                    "example-keeps-limits",
                 )
             row = next(row for row in self.method.rows if row.rule == example.rule)
             about = f"Пример {number} к правилу {example.rule} → {describe.outcome(row)}"

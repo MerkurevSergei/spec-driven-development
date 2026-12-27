@@ -9,7 +9,7 @@ export const STEPS = ['check', 'cases', 'tests'];
 export const checked = (script) => count(script).filter((c) => c.level !== 'unchecked');
 export const stepsOf = (script) => STEPS.filter((step) => checked(script).every((c) => c.steps.includes(step)));
 // what a script can not check: pages in overview/<language>/, readable in the repository too
-export const OVERVIEW = ['document', 'types', 'methods', 'execution', 'tests', 'project'];
+export const OVERVIEW = ['document', 'types', 'methods', 'execution', 'tests', 'settings', 'project'];
 export const overview = (lang, name) => {
   const [title, lead, ...body] = fs.readFileSync(new URL(`../../overview/${lang}/${name}.md`, import.meta.url), 'utf8').split('\n\n');
   return { title: title.replace(/^# /, ''), lead, body: [lead, ...body].join('\n\n') };

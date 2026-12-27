@@ -9,7 +9,11 @@ from typing import Any
 
 
 class SpecError(Exception):
-    """The specification is written wrong. The text says where and what."""
+    """The specification is written wrong. The text says where and what, id is the name of the broken rule."""
+
+    def __init__(self, text: str, id: str = ""):
+        super().__init__(text)
+        self.id = id
 
 
 # ---------------------------------------------------------------- expressions
@@ -166,6 +170,9 @@ class Type:
     default: Node | None = None  # the expression after "="
 
 
+UNKNOWN = Type("")  # the type is written wrong: nothing is said about its values
+
+
 @dataclass(frozen=True, eq=False)
 class Constraint:
     """A condition on one field from the column «Ограничение»."""
@@ -240,6 +247,7 @@ class Method:
     kind: str = ""  # «решения», «шаги» or nothing for a method of an external object
     rows: list[Row] = field(default_factory=list)
     examples: list[Example] = field(default_factory=list)
+    unread: bool = False  # some rows are not here: they are written wrong
 
 
 @dataclass
@@ -252,6 +260,7 @@ class Object:
     enumerations: dict[str, Enumeration] = field(default_factory=dict)
     nested: dict[str, list[Field]] = field(default_factory=dict)  # nested types with their fields
     methods: dict[str, Method] = field(default_factory=dict)
+    unread: bool = False  # some fields, types or methods are not here: they are written wrong
 
     def field(self, name: str) -> Field | None:
         return next((f for f in self.fields if f.name == name), None)

@@ -58,7 +58,6 @@ GROUPS = [
                 example=change(
                     good="| Срочная | Срочную",
                     bad="| срочная | Срочную",
-                    script_says="с заглавной буквы",
                     underline="срочная",
                 ),
             ),
@@ -69,7 +68,6 @@ GROUPS = [
                 example=change(
                     good="| Адрес | Куда",
                     bad="| Название | Куда",
-                    script_says="повторяется",
                     underline="Название",
                 ),
             ),
@@ -86,7 +84,6 @@ GROUPS = [
                 example=change(
                     good="Булево = Ложь",
                     bad="Логическое = Ложь",
-                    script_says="неизвестный тип",
                     underline="Логическое",
                 ),
             ),
@@ -97,7 +94,6 @@ GROUPS = [
                 example=change(
                     good="Число(1) = 3",
                     bad="Число = 3",
-                    script_says="неизвестный тип «Число»",
                     underline="Число",
                 ),
             ),
@@ -108,7 +104,6 @@ GROUPS = [
                 example=change(
                     good='[Ссылка."Почта"](Интеграции/Почта.md)',
                     bad='[Ссылка."Факс"](Интеграции/Факс.md)',
-                    script_says="неизвестный тип",
                     underline='Ссылка."Факс"',
                 ),
             ),
@@ -119,7 +114,6 @@ GROUPS = [
                 example=change(
                     good="\\# Стадии задачи.\n\n",
                     bad="",
-                    script_says="комментарий о назначении",
                     shown=(
                         Part(["### СтатусЗадачи"], ["Имя", "Описание"], [["Открыта", "Ещё не сделана"]]),
                         Part(
@@ -132,12 +126,11 @@ GROUPS = [
             ),
             Check(
                 "field-columns",
-                en=("A table of fields has four columns", "Name, description, type, limit."),
-                ru=("У таблицы реквизитов четыре колонки", "Имя, описание, тип, ограничение."),
+                en=("Tables of data have fixed columns", "For fields: name, description, type, limit."),
+                ru=("У таблиц данных постоянные колонки", "У реквизитов: имя, описание, тип, ограничение."),
                 example=change(
                     good="| Имя | Описание | Тип | Ограничение |",
                     bad="| Имя | Описание | Тип | Предел |",
-                    script_says="нет таблицы Имя",
                     underline="Предел",
                     shown=(
                         Part(head=["Имя", "Описание", "Тип", "Предел"]),
@@ -158,7 +151,6 @@ GROUPS = [
                 example=change(
                     good="### ВидДела",
                     bad="### СтатусЗадачи",
-                    script_says="уже определён",
                     underline="СтатусЗадачи",
                     base=CASE_WITH_TYPES,
                 ),
@@ -185,7 +177,6 @@ GROUPS = [
                     bad="### Часть\n\n\\# Кусок задачи.\n\n"
                     + FIELDS
                     + "\n|---|---|---|---|\n| Готово | Сколько сделано | Число(3) | — |\n\n",
-                    script_says="у вложенного типа реквизиты",
                     underline="| Имя | Описание | Тип | Ограничение |",
                     base=WITH_PART,
                     shown=(lines("### Часть\n" + FIELDS), lines("### Часть\n#### Реквизиты\n" + FIELDS)),
@@ -253,6 +244,17 @@ GROUPS = [
                 ),
                 checked=False,
             ),
+            Check(
+                "example-keeps-limits",
+                en=("An example keeps the limits of the object", "The priority is 5 at most."),
+                ru=("Пример не нарушает ограничения объекта", "Приоритет не бывает больше 5."),
+                example=change(
+                    good="| Шаг | {Приоритет: 5} | {N: 5} |",
+                    bad="| Шаг | {Приоритет: 9} | {N: 5} |",
+                    underline="{Приоритет: 9}",
+                    base=TASK.replace("| Шаг | — | {N: 5} |", "| Шаг | {Приоритет: 5} | {N: 5} |"),
+                ),
+            ),
         ],
     ),
     Group(
@@ -318,7 +320,6 @@ GROUPS = [
                 example=change(
                     good="Длина ≥ 1",
                     bad="Название ≥ 1",
-                    script_says="начинается со сравнения",
                     underline="Название ≥ 1",
                 ),
             ),
@@ -329,7 +330,6 @@ GROUPS = [
                 example=change(
                     good="≤ 5 «Приоритет уже наивысший»",
                     bad="≤ Срочная",
-                    script_says="упомянут реквизит",
                     underline="≤ Срочная",
                 ),
             ),
@@ -340,7 +340,6 @@ GROUPS = [
                 example=change(
                     good="Число(1) = 3",
                     bad="Число(1) = 7",
-                    script_says="нарушает ограничение",
                     underline="= 7",
                 ),
             ),
@@ -351,7 +350,6 @@ GROUPS = [
                 example=change(
                     good=INVARIANT,
                     bad=INVARIANT[:-3] + "Дата лишняя |",
-                    script_says="в колонке Ошибка",
                     underline="Дата лишняя",
                 ),
             ),
@@ -365,7 +363,6 @@ GROUPS = [
                 example=change(
                     good="≤ 5 «Приоритет уже наивысший»",
                     bad="≤ 5 Приоритет уже наивысший",
-                    script_says="лишнее",
                     underline="Приоритет уже наивысший",
                 ),
             ),
@@ -376,7 +373,6 @@ GROUPS = [
                 example=change(
                     good="### Факториал(N: Число(3)): Число(10)",
                     bad="### Факториал(N: Число(3) ≥ 0): Число(10)",
-                    script_says="неизвестный тип",
                     underline="≥ 0",
                 ),
             ),
@@ -390,7 +386,6 @@ GROUPS = [
                 example=change(
                     good="= Открыта | — |",
                     bad="= Отправлено | — |",
-                    script_says="нет в перечислении",
                     underline="Отправлено",
                     base=WITH_LETTER,
                 ),
@@ -402,7 +397,6 @@ GROUPS = [
                 example=change(
                     good="= Открыта | — |",
                     bad="= Закрыта | — |",
-                    script_says="нарушают инвариант",
                     underline="Закрыта",
                 ),
             ),

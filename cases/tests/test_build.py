@@ -4,7 +4,7 @@ import unittest
 
 from cases.build import build
 from cases.model import Answer, Created, FailedStep, MethodCase, Refused
-from validation.document import read_document
+from validation.document import read
 from validation.spec import SpecError
 
 DOCUMENT = """# Счёт
@@ -66,13 +66,9 @@ STOCK = """# Склад
 
 
 def cases_of(methods: str) -> dict[str, MethodCase]:
-    account = read_document(DOCUMENT.format(methods=methods), "Счёт.md")
-    stock = read_document(STOCK, "Склад.md")
+    objects, _ = read({"Счёт.md": DOCUMENT.format(methods=methods), "Склад.md": STOCK})
     return {
-        case.name: case
-        for group in build({"Счёт": account, "Склад": stock})
-        for case in group.cases
-        if isinstance(case, MethodCase)
+        case.name: case for group in build(objects) for case in group.cases if isinstance(case, MethodCase)
     }
 
 

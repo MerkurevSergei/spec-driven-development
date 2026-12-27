@@ -212,6 +212,8 @@ ENGLISH = {
     "Умножение": "Multiplication",
     "Повышение": "Raise",
     "Приоритет = Приоритет + 1": "Priority = Priority + 1",
+    "{Приоритет: 5}": "{Priority: 5}",
+    "{Приоритет: 9}": "{Priority: 9}",
     "Приоритет := Приоритет + 1": "Priority := Priority + 1",
     "База": "Base",
     "Факториал(0) = N": "Factorial(0) = N",

@@ -52,7 +52,6 @@ GROUPS = [
                 example=change(
                     good="### Закрыть()",
                     bad="### Закрыть",
-                    script_says="заголовок метода",
                     underline="### Закрыть",
                 ),
             ),
@@ -63,7 +62,6 @@ GROUPS = [
                 example=change(
                     good="Факториал(N: Число(3)): Число(10)",
                     bad="Факториал(N): Число(10)",
-                    script_says="нет типа",
                     underline="(N)",
                 ),
             ),
@@ -77,7 +75,6 @@ GROUPS = [
                 example=change(
                     good="### ПовыситьПриоритет()",
                     bad="### ПовыситьПриоритет(На: Число(1))",
-                    script_says="не используется",
                     underline="На: Число(1)",
                 ),
             ),
@@ -88,7 +85,6 @@ GROUPS = [
                 example=change(
                     good="### ПовыситьПриоритет()",
                     bad="### Закрыть()",
-                    script_says="описан дважды",
                     underline="### Закрыть()",
                 ),
             ),
@@ -99,7 +95,6 @@ GROUPS = [
                 example=change(
                     good=CLOSE_HEAD,
                     bad=CLOSE_HEAD.replace("Условие", "Когда"),
-                    script_says="здесь не ожидается",
                     underline="Когда",
                     shown=(
                         Part(head=["Правило", "Когда", "Действия", "Ответ"]),
@@ -114,7 +109,6 @@ GROUPS = [
                 example=change(
                     good="(На: Число(1))",
                     bad="(Приоритет: Число(1))",
-                    script_says="уже есть у реквизита",
                     underline="Приоритет: Число(1)",
                     base=WITH_PARAMETER,
                 ),
@@ -129,7 +123,6 @@ GROUPS = [
                 example=change(
                     good="| Повышение | — | Приоритет := Приоритет + 1 | — |",
                     bad="| Повышение | — | Приоритет := Приоритет + 1 | Приоритет |",
-                    script_says="в заголовке нет его типа",
                     underline="Приоритет",
                 ),
             ),
@@ -140,7 +133,6 @@ GROUPS = [
                 example=change(
                     good="### Выполнить()",
                     bad="### Выполнить(): Булево",
-                    script_says="нет колонки «Ответ»",
                     underline="Булево",
                 ),
             ),
@@ -158,7 +150,6 @@ GROUPS = [
                 example=change(
                     good="| Закрытие | — |",
                     bad="| Закрытие | Статус = Открыта |",
-                    script_says="без условия",
                     underline="Статус = Открыта",
                 ),
             ),
@@ -172,7 +163,6 @@ GROUPS = [
                 example=change(
                     good="| База | N = 0 | — | 1 |",
                     bad="| База | N = 0 | — | — |",
-                    script_says="в строке ответа нет",
                     underline="",
                 ),
             ),
@@ -186,7 +176,6 @@ GROUPS = [
                 example=change(
                     good="| Уведомить | 2 |",
                     bad="| Уведомить | 3 |",
-                    script_says="а по порядку это шаг",
                     underline="3",
                 ),
             ),
@@ -197,7 +186,6 @@ GROUPS = [
                 example=change(
                     good="Название) | — |",
                     bad="Название) | Статус := Открыта |",
-                    script_says="последнего шага",
                     underline="Статус := Открыта",
                 ),
             ),
@@ -208,7 +196,6 @@ GROUPS = [
                 example=change(
                     good="| Шаг | — | {N: 5} |",
                     bad="| Умножение | — | {N: 5} |",
-                    script_says="нет в методе",
                     underline="Умножение",
                 ),
             ),
@@ -219,7 +206,6 @@ GROUPS = [
                 example=change(
                     good="{N: 5}",
                     bad="{M: 5}",
-                    script_says="а у метода N",
                     underline="M",
                 ),
             ),
@@ -230,7 +216,6 @@ GROUPS = [
                 example=change(
                     good="Статус := Закрыта; ДатаЗакрытия := Сейчас",
                     bad="Статус := Прежнее(Статус); ДатаЗакрытия := Сейчас",
-                    script_says="только в колонке",
                     underline="Прежнее(Статус)",
                 ),
             ),
@@ -255,7 +240,6 @@ GROUPS = [
                 example=change(
                     good="| Закрытие | — | Статус := Закрыта;",
                     bad="| Закрытие | — | Состояние := Закрыта;",
-                    script_says="неизвестный реквизит",
                     underline="Состояние",
                 ),
             ),
@@ -266,7 +250,6 @@ GROUPS = [
                 example=change(
                     good="| База | N = 0 |",
                     bad="| База | M = 0 |",
-                    script_says="неизвестное имя",
                     underline="M",
                 ),
             ),
@@ -277,7 +260,6 @@ GROUPS = [
                 example=change(
                     good="| Закрыть() |",
                     bad="| Завершить() |",
-                    script_says="нет метода",
                     underline="Завершить",
                 ),
             ),
@@ -291,7 +273,6 @@ GROUPS = [
                 example=change(
                     good="Почта.Отправить(Адрес, «Задача выполнена: » + Название)",
                     bad="Почта.Отправить(Адрес)",
-                    script_says="а в вызове",
                     underline="Почта.Отправить(Адрес)",
                 ),
             ),
@@ -302,7 +283,6 @@ GROUPS = [
                 example=change(
                     good="Приоритет := Приоритет + 1",
                     bad="Приоритет = Приоритет + 1",
-                    script_says="не присваивание",
                     underline="=",
                 ),
             ),
@@ -319,7 +299,6 @@ GROUPS = [
                 example=change(
                     good="| База | N = 0 |",
                     bad="| База | Факториал(0) = N |",
-                    script_says="в условии вызов",
                     underline="Факториал(0)",
                 ),
             ),
@@ -330,7 +309,6 @@ GROUPS = [
                 example=change(
                     good="| База | N = 0 |",
                     bad="| База | N < -5 |",
-                    script_says="не подобрать состояние",
                     underline="N < -5",
                 ),
             ),
@@ -341,7 +319,6 @@ GROUPS = [
                 example=change(
                     good="Факториал(N - 1)",
                     bad="Факториал(N)",
-                    script_says="не завершается",
                     underline="Факториал(N)",
                 ),
             ),
@@ -353,13 +330,18 @@ GROUPS = [
         ru=("Выражения", "Можно ли вычислить каждое выражение?"),
         checks=[
             Check(
+                "known-notation",
+                en=("A cell uses only the signs of the language", "“Equal” is one sign =, not two."),
+                ru=("В ячейке только знаки языка", "«Равно» — это один знак =, а не два."),
+                example=change(good="| База | N = 0 |", bad="| База | N == 0 |", underline="N == 0"),
+            ),
+            Check(
                 "no-not-before-comparison",
                 en=("A comparison has no “not”", "Write the opposite sign: ≠, ∉, <."),
                 ru=("Перед сравнением нет «не»", "Напишите обратный знак: ≠, ∉, <."),
                 example=change(
                     good="| Отрицательное | N < 0 |",
                     bad="| Отрицательное | не N ≥ 0 |",
-                    script_says="перед сравнением",
                     underline="не N ≥ 0",
                 ),
             ),
@@ -370,7 +352,6 @@ GROUPS = [
                 example=change(
                     good="Дата«2026-10-17 15:00»",
                     bad="Дата«17.10.2026»",
-                    script_says="не вида",
                     underline="17.10.2026",
                     base=TASK.replace("ДатаЗакрытия := Сейчас", "ДатаЗакрытия := Дата«2026-10-17 15:00»"),
                 ),
@@ -382,7 +363,6 @@ GROUPS = [
                 example=change(
                     good="| Уведомить | 2 | Срочная |",
                     bad="| Уведомить | 2 | Почта.Работает |",
-                    script_says="нет реквизита",
                     underline="Почта.Работает",
                 ),
             ),
@@ -399,7 +379,6 @@ GROUPS = [
                 example=change(
                     good="Приоритет := Приоритет + 1",
                     bad="Приоритет := Приоритет + Название",
-                    script_says="не применить",
                     underline="Приоритет + Название",
                 ),
             ),
@@ -410,7 +389,6 @@ GROUPS = [
                 example=change(
                     good="Приоритет := Приоритет + 1",
                     bad="Приоритет := 6 / (Приоритет - 3)",
-                    script_says="не применить",
                     underline="6 / (Приоритет - 3)",
                 ),
             ),
