@@ -18,10 +18,19 @@ def run_task(text: str) -> object.Report:
     return object.check(SPECS, {"Задача.md": text})
 
 
-def change(old: str, new: str, says: str, mark: str = "", shown: tuple[Part, Part] | None = None) -> Example:
-    """One place of the document changes from old to new."""
-    assert old in TASK, old
-    return Example(run_task, TASK.replace(old, new, 1), TASK, says, mark, shown)
+def change(
+    *, good: str, bad: str, script_says: str, underline: str = "", shown: tuple[Part, Part] | None = None
+) -> Example:
+    """One place of the correct document changes from good to bad."""
+    assert good in TASK, good
+    return Example(
+        run=run_task,
+        good=TASK,
+        bad=TASK.replace(good, bad, 1),
+        script_says=script_says,
+        underline=underline,
+        shown=shown,
+    )
 
 
 GROUPS = [
@@ -34,7 +43,12 @@ GROUPS = [
                 "title-matches-file",
                 en=("The title matches the file name", "The file is Задача.md."),
                 ru=("Заголовок совпадает с именем файла", "Файл называется Задача.md."),
-                example=change("# Задача\n", "# Дело\n", "не совпадает с именем файла", "Дело"),
+                example=change(
+                    good="# Задача\n",
+                    bad="# Дело\n",
+                    script_says="не совпадает с именем файла",
+                    underline="Дело",
+                ),
             ),
             Check(
                 "purpose-line",
@@ -47,9 +61,9 @@ GROUPS = [
                     "Одна строка под заголовком говорит, зачем нужен объект.",
                 ),
                 example=change(
-                    PURPOSE + "\n\n",
-                    "",
-                    "комментар",
+                    good=PURPOSE + "\n\n",
+                    bad="",
+                    script_says="комментар",
                     shown=(
                         Part(["# Задача", "## Реквизиты и инварианты"]),
                         Part(
@@ -66,19 +80,26 @@ GROUPS = [
                 "known-sections",
                 en=("Sections have fixed names", "The generator does not know a section called “Behaviour”."),
                 ru=("У разделов постоянные названия", "Раздела «Поведение» генератор не знает."),
-                example=change("## Методы", "## Поведение", "неизвестный раздел", "Поведение"),
+                example=change(
+                    good="## Методы",
+                    bad="## Поведение",
+                    script_says="неизвестный раздел",
+                    underline="Поведение",
+                ),
             ),
             Check(
                 "section-order",
                 en=("Sections go in a fixed order", "Data, methods, types, technical part."),
                 ru=("Разделы идут в одном порядке", "Данные, методы, типы, техническая часть."),
                 example=Example(
-                    run_task,
-                    TASK.replace(TECHNICAL, "").replace("## Методы", TECHNICAL.rstrip() + "\n\n## Методы", 1),
-                    TASK,
-                    "разделы идут в порядке",
-                    "## Техническое соответствие",
-                    (
+                    run=run_task,
+                    good=TASK,
+                    bad=TASK.replace(TECHNICAL, "").replace(
+                        "## Методы", TECHNICAL.rstrip() + "\n\n## Методы", 1
+                    ),
+                    script_says="разделы идут в порядке",
+                    underline="## Техническое соответствие",
+                    shown=(
                         Part(["## Реквизиты и инварианты", "## Техническое соответствие", "## Методы"]),
                         Part(
                             [
@@ -99,9 +120,9 @@ GROUPS = [
                 ),
                 ru=("Есть все обязательные разделы", "Без технической части неизвестно, где лежит код."),
                 example=change(
-                    TECHNICAL,
-                    "",
-                    "нет раздела",
+                    good=TECHNICAL,
+                    bad="",
+                    script_says="нет раздела",
                     shown=(
                         Part(["## Методы", "## Типы и перечисления"]),
                         Part(["## Методы", "## Типы и перечисления", "## Техническое соответствие"]),
@@ -113,9 +134,9 @@ GROUPS = [
                 en=("The module is named", "The tests need the file with the class."),
                 ru=("Модуль назван", "Тестам нужен файл с классом."),
                 example=change(
-                    MODULE + "\n",
-                    "",
-                    "нет свойства «Модуль»",
+                    good=MODULE + "\n",
+                    bad="",
+                    script_says="нет свойства «Модуль»",
                     shown=(
                         Part(head=["Свойство", "Значение"], rows=[["Вид", "Объект"]]),
                         Part(
@@ -142,7 +163,12 @@ GROUPS = [
                     "Имена начинаются с заглавной буквы",
                     "Буквы и цифры без пробелов. То же имя стоит в коде.",
                 ),
-                example=change("| Срочная | Срочную", "| срочная | Срочную", "с заглавной буквы", "срочная"),
+                example=change(
+                    good="| Срочная | Срочную",
+                    bad="| срочная | Срочную",
+                    script_says="с заглавной буквы",
+                    underline="срочная",
+                ),
             ),
             Check(
                 "known-types",
@@ -154,23 +180,33 @@ GROUPS = [
                     "Типы только известные",
                     "Строка, число, булево, дата, ссылка и список. «Логического» среди них нет.",
                 ),
-                example=change("Булево = Ложь", "Логическое = Ложь", "неизвестный тип", "Логическое"),
+                example=change(
+                    good="Булево = Ложь",
+                    bad="Логическое = Ложь",
+                    script_says="неизвестный тип",
+                    underline="Логическое",
+                ),
             ),
             Check(
                 "sized-number",
                 en=("A number has a size", "How many digits? The size decides what the code must store."),
                 ru=("У числа есть размер", "Сколько цифр? От размера зависит, что должен хранить код."),
-                example=change("Число(1) = 3", "Число = 3", "неизвестный тип «Число»", "Число"),
+                example=change(
+                    good="Число(1) = 3",
+                    bad="Число = 3",
+                    script_says="неизвестный тип «Число»",
+                    underline="Число",
+                ),
             ),
             Check(
                 "link-target-exists",
                 en=("A linked type exists", "There is no document “Fax”."),
                 ru=("Тип по ссылке существует", "Документа «Факс» нет."),
                 example=change(
-                    '[Ссылка."Почта"](Интеграции/Почта.md)',
-                    '[Ссылка."Факс"](Интеграции/Факс.md)',
-                    "неизвестный тип",
-                    'Ссылка."Факс"',
+                    good='[Ссылка."Почта"](Интеграции/Почта.md)',
+                    bad='[Ссылка."Факс"](Интеграции/Факс.md)',
+                    script_says="неизвестный тип",
+                    underline='Ссылка."Факс"',
                 ),
             ),
             Check(
@@ -178,9 +214,9 @@ GROUPS = [
                 en=("A type starts with its purpose", "One comment line under the name of the type."),
                 ru=("Тип начинается с назначения", "Одна строка под названием типа."),
                 example=change(
-                    "\\# Стадии задачи.\n\n",
-                    "",
-                    "комментарий о назначении",
+                    good="\\# Стадии задачи.\n\n",
+                    bad="",
+                    script_says="комментарий о назначении",
                     shown=(
                         Part(["### СтатусЗадачи"], ["Имя", "Описание"], [["Открыта", "Ещё не сделана"]]),
                         Part(
@@ -202,28 +238,44 @@ GROUPS = [
                 "constraint-starts-with-comparison",
                 en=("A constraint starts with a comparison", "The field name is already in the row."),
                 ru=("Ограничение начинается со сравнения", "Имя поля уже стоит в этой строке."),
-                example=change("Длина ≥ 1", "Название ≥ 1", "начинается со сравнения", "Название ≥ 1"),
+                example=change(
+                    good="Длина ≥ 1",
+                    bad="Название ≥ 1",
+                    script_says="начинается со сравнения",
+                    underline="Название ≥ 1",
+                ),
             ),
             Check(
                 "constraint-one-field",
                 en=("A constraint is about one field", "A rule about two fields is an invariant."),
                 ru=("Ограничение говорит об одном поле", "Правило о двух полях — это инвариант."),
                 example=change(
-                    "≤ 5 «Приоритет уже наивысший»", "≤ Срочная", "упомянут реквизит", "≤ Срочная"
+                    good="≤ 5 «Приоритет уже наивысший»",
+                    bad="≤ Срочная",
+                    script_says="упомянут реквизит",
+                    underline="≤ Срочная",
                 ),
             ),
             Check(
                 "default-is-allowed",
                 en=("The default value is allowed", "The default 7 breaks the constraint of the same row."),
                 ru=("Значение по умолчанию разрешено", "Число 7 нарушает ограничение в той же строке."),
-                example=change("Число(1) = 3", "Число(1) = 7", "нарушает ограничение", "= 7"),
+                example=change(
+                    good="Число(1) = 3",
+                    bad="Число(1) = 7",
+                    script_says="нарушает ограничение",
+                    underline="= 7",
+                ),
             ),
             Check(
                 "invariant-error-text",
                 en=("An error text is in quotes", "Or a dash: then the name of the rule is the text."),
                 ru=("Текст ошибки стоит в кавычках", "Или тире: тогда текстом станет имя правила."),
                 example=change(
-                    INVARIANT, INVARIANT[:-3] + "Дата лишняя |", "в колонке Ошибка", "Дата лишняя"
+                    good=INVARIANT,
+                    bad=INVARIANT[:-3] + "Дата лишняя |",
+                    script_says="в колонке Ошибка",
+                    underline="Дата лишняя",
                 ),
             ),
         ],
@@ -237,31 +289,44 @@ GROUPS = [
                 "method-header",
                 en=("A method header has brackets", "Even without parameters."),
                 ru=("В заголовке метода есть скобки", "Даже если параметров нет."),
-                example=change("### Закрыть()", "### Закрыть", "заголовок метода", "### Закрыть"),
+                example=change(
+                    good="### Закрыть()",
+                    bad="### Закрыть",
+                    script_says="заголовок метода",
+                    underline="### Закрыть",
+                ),
             ),
             Check(
                 "typed-parameters",
                 en=("Every parameter has a type", "The type decides which values the tests try."),
                 ru=("У каждого параметра есть тип", "По типу тесты выбирают значения."),
                 example=change(
-                    "Факториал(N: Число(3)): Число(10)", "Факториал(N): Число(10)", "нет типа", "(N)"
+                    good="Факториал(N: Число(3)): Число(10)",
+                    bad="Факториал(N): Число(10)",
+                    script_says="нет типа",
+                    underline="(N)",
                 ),
             ),
             Check(
                 "unique-methods",
                 en=("A method is described once", "Two descriptions of “Close” give two different answers."),
                 ru=("Метод описан один раз", "Два описания метода «Закрыть» дают два разных ответа."),
-                example=change("### ПовыситьПриоритет()", "### Закрыть()", "описан дважды", "### Закрыть()"),
+                example=change(
+                    good="### ПовыситьПриоритет()",
+                    bad="### Закрыть()",
+                    script_says="описан дважды",
+                    underline="### Закрыть()",
+                ),
             ),
             Check(
                 "decision-columns",
                 en=("A method table has fixed columns", "Rule, condition, actions, answer."),
                 ru=("У таблицы метода постоянные колонки", "Правило, условие, действия, ответ."),
                 example=change(
-                    CLOSE_HEAD,
-                    CLOSE_HEAD.replace("Условие", "Когда"),
-                    "здесь не ожидается",
-                    "Когда",
+                    good=CLOSE_HEAD,
+                    bad=CLOSE_HEAD.replace("Условие", "Когда"),
+                    script_says="здесь не ожидается",
+                    underline="Когда",
                     shown=(
                         Part(head=["Правило", "Когда", "Действия", "Ответ"]),
                         Part(head=["Правило", "Условие", "Действия", "Ответ"]),
@@ -273,7 +338,10 @@ GROUPS = [
                 en=("The last row has no condition", "So the method always has an answer."),
                 ru=("Последняя строка без условия", "Тогда у метода всегда есть ответ."),
                 example=change(
-                    "| Закрытие | — |", "| Закрытие | Статус = Открыта |", "без условия", "Статус = Открыта"
+                    good="| Закрытие | — |",
+                    bad="| Закрытие | Статус = Открыта |",
+                    script_says="без условия",
+                    underline="Статус = Открыта",
                 ),
             ),
             Check(
@@ -281,10 +349,10 @@ GROUPS = [
                 en=("The last step has nothing to undo", "No step after it can fail."),
                 ru=("Последнему шагу нечего отменять", "После него ни один шаг не может упасть."),
                 example=change(
-                    "Название) | — |",
-                    "Название) | Статус := Открыта |",
-                    "последнего шага",
-                    "Статус := Открыта",
+                    good="Название) | — |",
+                    bad="Название) | Статус := Открыта |",
+                    script_says="последнего шага",
+                    underline="Статус := Открыта",
                 ),
             ),
             Check(
@@ -292,7 +360,10 @@ GROUPS = [
                 en=("An example belongs to a real rule", "The method has no rule “Multiplication”."),
                 ru=("Пример относится к существующему правилу", "Правила «Умножение» в методе нет."),
                 example=change(
-                    "| Шаг | — | {N: 5} |", "| Умножение | — | {N: 5} |", "нет в методе", "Умножение"
+                    good="| Шаг | — | {N: 5} |",
+                    bad="| Умножение | — | {N: 5} |",
+                    script_says="нет в методе",
+                    underline="Умножение",
                 ),
             ),
         ],
@@ -307,10 +378,10 @@ GROUPS = [
                 en=("Only existing fields are changed", "The object has “Status”, not “State”."),
                 ru=("Меняются только существующие поля", "У объекта есть «Статус», а не «Состояние»."),
                 example=change(
-                    "| Закрытие | — | Статус := Закрыта;",
-                    "| Закрытие | — | Состояние := Закрыта;",
-                    "неизвестный реквизит",
-                    "Состояние",
+                    good="| Закрытие | — | Статус := Закрыта;",
+                    bad="| Закрытие | — | Состояние := Закрыта;",
+                    script_says="неизвестный реквизит",
+                    underline="Состояние",
                 ),
             ),
             Check(
@@ -318,7 +389,10 @@ GROUPS = [
                 en=("An action assigns or calls", "`=` compares, `:=` assigns."),
                 ru=("Действие присваивает или вызывает", "`=` сравнивает, `:=` присваивает."),
                 example=change(
-                    "Приоритет := Приоритет + 1", "Приоритет = Приоритет + 1", "не присваивание", "="
+                    good="Приоритет := Приоритет + 1",
+                    bad="Приоритет = Приоритет + 1",
+                    script_says="не присваивание",
+                    underline="=",
                 ),
             ),
             Check(
@@ -332,20 +406,33 @@ GROUPS = [
                     "Генератор подбирает состояние, при котором условие верно. С вызовом он этого не сможет.",
                 ),
                 example=change(
-                    "| База | N = 0 |", "| База | Факториал(0) = N |", "в условии вызов", "Факториал(0)"
+                    good="| База | N = 0 |",
+                    bad="| База | Факториал(0) = N |",
+                    script_says="в условии вызов",
+                    underline="Факториал(0)",
                 ),
             ),
             Check(
                 "reachable-row",
                 en=("Every row can happen", "The row above already takes every N below zero."),
                 ru=("Каждая строка достижима", "Все N меньше нуля уже забрала строка выше."),
-                example=change("| База | N = 0 |", "| База | N < -5 |", "не подобрать состояние", "N < -5"),
+                example=change(
+                    good="| База | N = 0 |",
+                    bad="| База | N < -5 |",
+                    script_says="не подобрать состояние",
+                    underline="N < -5",
+                ),
             ),
             Check(
                 "rule-ends",
                 en=("A rule comes to an end", "The method calls itself with the same N forever."),
                 ru=("Правило завершается", "Метод без конца вызывает сам себя с тем же N."),
-                example=change("Факториал(N - 1)", "Факториал(N)", "не завершается", "Факториал(N)"),
+                example=change(
+                    good="Факториал(N - 1)",
+                    bad="Факториал(N)",
+                    script_says="не завершается",
+                    underline="Факториал(N)",
+                ),
             ),
         ],
     ),

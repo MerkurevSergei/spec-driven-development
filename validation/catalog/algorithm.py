@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from validation import algorithm
-from validation.algorithm import Report
 from validation.catalog.fixtures import ABOUT, DAY, OTHERWISE, PRODUCT, SERVICE, SHIPMENT, STOCK, SUM
 from validation.catalog.model import Check, Example, Group, Part, Run
+from validation.report import Report
 
 OUTPUT = SHIPMENT[SHIPMENT.index("| Параметр | Описание |\n") : SHIPMENT.index("**Понятия:**")]
 TERMS = SHIPMENT[SHIPMENT.index("**Понятия:**") : SHIPMENT.index("**Шаг 1.")]
@@ -37,19 +37,25 @@ def run_callers(text: str) -> Report:
 
 
 def change(
-    old: str,
-    new: str,
-    says: str,
-    mark: str = "",
-    good: str | None = None,
+    *,
+    good: str,
+    bad: str,
+    underline: str = "",
+    place: str | None = None,
     run: Run = run_shipment,
     document: str = SHIPMENT,
     shown: tuple[Part, Part] | None = None,
 ) -> Example:
-    """One place of the document changes from old to new."""
+    """One place of a correct document changes. place: what stands there now, if it is not the good text."""
+    old = good if place is None else place
     assert old in document, old
-    better = document if good is None else document.replace(old, good, 1)
-    return Example(run, document.replace(old, new, 1), better, says, mark, shown)
+    return Example(
+        run=run,
+        good=document.replace(old, good, 1),
+        bad=document.replace(old, bad, 1),
+        underline=underline,
+        shown=shown,
+    )
 
 
 GROUPS = [
@@ -69,7 +75,9 @@ GROUPS = [
                     "Одно предложение: название, слово «алгоритм» и что он делает.",
                 ),
                 example=change(
-                    "**Отправка** — алгоритм, который", "**Отправка** — то, что", "определение", "то, что"
+                    good="**Отправка** — алгоритм, который",
+                    bad="**Отправка** — то, что",
+                    underline="то, что",
                 ),
             ),
             Check(
@@ -77,9 +85,8 @@ GROUPS = [
                 en=("Input, output and steps are there", "The heading “Output” has no table under it."),
                 ru=("Есть вход, выход и шаги", "Под заголовком «Выход» нет таблицы."),
                 example=change(
-                    OUTPUT,
-                    "",
-                    "ничего нет",
+                    good=OUTPUT,
+                    bad="",
                     shown=(
                         Part(["**Выход:**", "**Понятия:**"]),
                         Part(["**Выход:**"], ["Параметр", "Описание"], [["Метка", "Как подписать посылку"]]),
@@ -97,12 +104,11 @@ GROUPS = [
                     "Вход, выход, понятия, шаги. Читатель находит каждую часть на своём месте.",
                 ),
                 example=Example(
-                    run_shipment,
-                    SHIPMENT.replace(TERMS, "").replace("**Вход:**", TERMS + "**Вход:**"),
-                    SHIPMENT,
-                    "порядок частей",
-                    "**Понятия:**",
-                    (
+                    run=run_shipment,
+                    good=SHIPMENT,
+                    bad=SHIPMENT.replace(TERMS, "").replace("**Вход:**", TERMS + "**Вход:**"),
+                    underline="**Понятия:**",
+                    shown=(
                         Part(["**Понятия:**", "**Вход:**", "**Выход:**"]),
                         Part(["**Вход:**", "**Выход:**", "**Понятия:**"]),
                     ),
@@ -113,10 +119,9 @@ GROUPS = [
                 en=("No text outside the tables", "A rule in a paragraph is a rule nobody executes."),
                 ru=("Вне таблиц нет текста", "Правило в абзаце никто не выполнит."),
                 example=change(
-                    "**Шаг 2. Подпись**",
-                    "Это важный шаг.\n\n**Шаг 2. Подпись**",
-                    "лишний текст",
-                    "Это важный шаг.",
+                    good="**Шаг 2. Подпись**",
+                    bad="Это важный шаг.\n\n**Шаг 2. Подпись**",
+                    underline="Это важный шаг.",
                     shown=(Part(["Это важный шаг.", "**Шаг 2. Подпись**"]), Part(["**Шаг 2. Подпись**"])),
                 ),
             ),
@@ -132,10 +137,9 @@ GROUPS = [
                 en=("Table columns have fixed names", "The script recognises a table by its header."),
                 ru=("У колонок постоянные названия", "Скрипт узнаёт таблицу по её шапке."),
                 example=change(
-                    "| Заполняется | Действие | Пример |",
-                    "| Поле | Действие | Пример |",
-                    "с другими колонками",
-                    "Поле",
+                    good="| Заполняется | Действие | Пример |",
+                    bad="| Поле | Действие | Пример |",
+                    underline="Поле",
                 ),
             ),
             Check(
@@ -146,24 +150,27 @@ GROUPS = [
                 ),
                 ru=("Колонка в таблице одна", "Две колонки с одним названием: какую читает следующий шаг?"),
                 example=change(
-                    "| № | Заказ | **Срочность** | Зона |",
-                    "| № | Заказ | **Срочность** | Срочность |",
-                    "стоит дважды",
-                    "",
+                    good="| № | Заказ | **Срочность** | Зона |",
+                    bad="| № | Заказ | **Срочность** | Срочность |",
                 ),
             ),
             Check(
                 "step-numbers",
                 en=("Steps are numbered in a row", "Step 3 after step 1: is step 2 missing?"),
                 ru=("Шаги пронумерованы подряд", "После шага 1 идёт шаг 3: шаг 2 потерян?"),
-                example=change("**Шаг 2. Подпись**", "**Шаг 3. Подпись**", "шаги нумеруются", "Шаг 3"),
+                example=change(
+                    good="**Шаг 2. Подпись**",
+                    bad="**Шаг 3. Подпись**",
+                    underline="Шаг 3",
+                ),
             ),
             Check(
                 "no-empty-cells",
                 en=("No empty cells", "An empty cell can mean “no” or “forgot”."),
                 ru=("Нет пустых ячеек", "Пустая ячейка значит «нет» или «забыли»?"),
                 example=change(
-                    "| Покупка: товар и адрес | да |", "| Покупка: товар и адрес |  |", "пустая клетка", ""
+                    good="| Покупка: товар и адрес | да |",
+                    bad="| Покупка: товар и адрес |  |",
                 ),
             ),
             Check(
@@ -176,7 +183,11 @@ GROUPS = [
                     "Вход и колонки названы по-разному",
                     "Одно название у двух значений — и все строки ниже читаются двояко.",
                 ),
-                example=change("| Зона | Найти", "| Заказ | Найти", "и вход, и колонка", "Заказ"),
+                example=change(
+                    good="| Зона | Найти",
+                    bad="| Заказ | Найти",
+                    underline="Заказ",
+                ),
             ),
         ],
     ),
@@ -193,11 +204,10 @@ GROUPS = [
                 ),
                 ru=("Ссылка на объект вместо копии его полей", "Поля перечислены в документе объекта."),
                 example=change(
-                    ABOUT,
-                    "«Товар» каталога: цена",
-                    "поля перечисляет документ",
-                    "цена",
+                    place=ABOUT,
                     good="«Товар» каталога",
+                    bad="«Товар» каталога: цена",
+                    underline="цена",
                     run=run_product,
                 ),
             ),
@@ -212,7 +222,9 @@ GROUPS = [
                     "По этой ячейке скрипт проверяет каждый вызов.",
                 ),
                 example=change(
-                    "адрес | да |", "адрес | нужно одно из двух |", "«да», «нет»", "нужно одно из двух"
+                    good="адрес | да |",
+                    bad="адрес | нужно одно из двух |",
+                    underline="нужно одно из двух",
                 ),
             ),
             Check(
@@ -226,7 +238,9 @@ GROUPS = [
                     "«Да, если нет зоны» — но параметра «зона» на входе нет.",
                 ),
                 example=change(
-                    "адрес | да |", "адрес | да, если нет зоны |", "нет другого параметра", "зоны"
+                    good="адрес | да |",
+                    bad="адрес | да, если нет зоны |",
+                    underline="зоны",
                 ),
             ),
             Check(
@@ -234,11 +248,10 @@ GROUPS = [
                 en=("Required parameters go first", "Yes, then yes-if, then no."),
                 ru=("Обязательные параметры идут первыми", "Сначала «да», потом «да, если», потом «нет»."),
                 example=change(
-                    "адрес | да |",
-                    "адрес | нет |\n| Срок | Когда привезти | да |",
-                    "сначала параметры «да»",
-                    "нет",
+                    place="адрес | да |",
                     good="адрес | да |\n| Срок | Когда привезти | нет |",
+                    bad="адрес | нет |\n| Срок | Когда привезти | да |",
+                    underline="нет",
                 ),
             ),
             Check(
@@ -246,10 +259,9 @@ GROUPS = [
                 en=("Every input is used", "An input that no action reads is noise or a forgotten rule."),
                 ru=("Каждый вход используется", "Если вход никто не читает, он лишний или забыто правило."),
                 example=change(
-                    "адрес | да |",
-                    "адрес | да |\n| Подарок | Нужна ли упаковка | да |",
-                    "«Подарок» не используется",
-                    "Подарок",
+                    good="адрес | да |",
+                    bad="адрес | да |\n| Подарок | Нужна ли упаковка | да |",
+                    underline="Подарок",
                 ),
             ),
             Check(
@@ -262,7 +274,11 @@ GROUPS = [
                     "Сказано, что делать без необязательного входа",
                     "Параметр необязательный, а случай без него не описан.",
                 ),
-                example=change("адрес | да |", "адрес | нет |", "если параметра нет", "нет"),
+                example=change(
+                    good="адрес | да |",
+                    bad="адрес | нет |",
+                    underline="нет",
+                ),
             ),
         ],
     ),
@@ -276,20 +292,29 @@ GROUPS = [
                 en=("Every output is filled", "No action fills “Weight”."),
                 ru=("Каждый выход заполнен", "«Вес» не заполняет ни одно действие."),
                 example=change(
-                    "| Метка | Как подписать посылку |", "| Вес | Вес посылки |", "не заполняет", "Вес"
+                    good="| Метка | Как подписать посылку |",
+                    bad="| Вес | Вес посылки |",
+                    underline="Вес",
                 ),
             ),
             Check(
                 "column-is-used",
                 en=("Every column is needed", "“Zone” is filled in step 1 and never read."),
                 ru=("Каждая колонка нужна", "«Зона» заполнена в шаге 1, и дальше её никто не читает."),
-                example=change(SUM, "Сложить срочность и службу.", "Зона: колонка дальше", ""),
+                example=change(
+                    good=SUM,
+                    bad="Сложить срочность и службу.",
+                ),
             ),
             Check(
                 "concept-is-used",
                 en=("Every term is used", "A term nobody mentions can be removed."),
                 ru=("Каждое понятие используется", "Понятие, которое нигде не упомянуто, можно убрать."),
-                example=change("- **Район** —", "- **Склад** —", "понятие «Склад»", "Склад"),
+                example=change(
+                    good="- **Район** —",
+                    bad="- **Склад** —",
+                    underline="Склад",
+                ),
             ),
             Check(
                 "one-place-per-column",
@@ -301,14 +326,20 @@ GROUPS = [
                     "Колонка заполняется в одном месте",
                     "Чтобы узнать, откуда значение, достаточно открыть один шаг.",
                 ),
-                example=change("| Зона | Найти", "| Метка | Найти", "в двух местах", "Метка"),
+                example=change(
+                    good="| Зона | Найти",
+                    bad="| Метка | Найти",
+                    underline="Метка",
+                ),
             ),
             Check(
                 "no-early-use",
                 en=("A column is filled before it is read", "“Zone” is filled in the next row."),
                 ru=("Колонка заполнена до того, как её читают", "«Зона» заполняется строкой ниже."),
                 example=change(
-                    "Если заказ оформлен до полудня,", "Если зона заказа близко,", "упомянуто раньше", "зона"
+                    good="Если заказ оформлен до полудня,",
+                    bad="Если зона заказа близко,",
+                    underline="зона",
                 ),
             ),
         ],
@@ -323,10 +354,9 @@ GROUPS = [
                 en=("Conditions in a column differ", "The second row replaces the first one without a word."),
                 ru=("Условия в колонке разные", "Вторая строка молча заменяет первую."),
                 example=change(
-                    OTHERWISE,
-                    "Если заказ оформлен до полудня, записать «нет».",
-                    "повтор условия",
-                    "Если заказ оформлен до полудня",
+                    good=OTHERWISE,
+                    bad="Если заказ оформлен до полудня, записать «нет».",
+                    underline="Если заказ оформлен до полудня",
                 ),
             ),
             Check(
@@ -339,13 +369,37 @@ GROUPS = [
                     "Действие без «если» не стирает строки выше",
                     "Оно выполняется всегда, поэтому значение выше пропадает.",
                 ),
-                example=change(OTHERWISE, "Записать «нет».", "без «Если» заменит", "Записать"),
+                example=change(
+                    good=OTHERWISE,
+                    bad="Записать «нет».",
+                    underline="Записать",
+                ),
             ),
             Check(
                 "remaining-case",
                 en=("The remaining case is covered", "What is the value when no condition is true?"),
                 ru=("Остальной случай описан", "Какое значение записать, если не выполнено ни одно условие?"),
-                example=change(f"|  | {OTHERWISE} |  |\n", "", "ни одно условие"),
+                example=change(
+                    good=f"|  | {OTHERWISE} |  |\n",
+                    bad="",
+                ),
+            ),
+            Check(
+                "tested-value-exists",
+                en=(
+                    "A condition tests a value that can appear",
+                    "No action writes “soon”, so the condition is never true.",
+                ),
+                ru=(
+                    "Условие проверяет значение, которое бывает",
+                    "«Скоро» не записывает ни одно действие, поэтому условие никогда не выполнится.",
+                ),
+                example=change(
+                    good="Если наличие — `под заказ`",
+                    bad="Если наличие — `скоро`",
+                    underline="`скоро`",
+                    document=STOCK,
+                ),
             ),
             Check(
                 "no-jumps",
@@ -358,7 +412,9 @@ GROUPS = [
                     "Порядок задают строки. Переход создаёт петлю, за которой трудно уследить.",
                 ),
                 example=change(
-                    SUM, "Вернуться к шагу 1 для метки.", "перехода к другому шагу", "Вернуться к шагу 1"
+                    good=SUM,
+                    bad="Вернуться к шагу 1 для метки.",
+                    underline="Вернуться к шагу 1",
                 ),
             ),
         ],
@@ -372,7 +428,11 @@ GROUPS = [
                 "value-source",
                 en=("The action says where the value comes from", "Which parts?"),
                 ru=("Сказано, откуда взять значение", "Какие части?"),
-                example=change(SUM, "Сложить части.", "откуда взять значение", "части"),
+                example=change(
+                    good=SUM,
+                    bad="Сложить части.",
+                    underline="части",
+                ),
             ),
             Check(
                 "how-to-find",
@@ -384,7 +444,22 @@ GROUPS = [
                     "Сказано, как найти значение",
                     "«Записать метку заказа» только повторяет название колонки.",
                 ),
-                example=change(SUM, "Записать метку заказа.", "как найти значение", "метку заказа"),
+                example=change(
+                    good=SUM,
+                    bad="Записать метку заказа.",
+                    underline="метку заказа",
+                ),
+            ),
+            Check(
+                "condition-source",
+                en=(
+                    "It is clear how to check the condition",
+                    "The input has an order. It says nothing about the weather.",
+                ),
+                ru=("Понятно, как проверить условие", "На входе есть заказ. О погоде он ничего не говорит."),
+                example=change(
+                    good="Если заказ оформлен до полудня,", bad="Если погода ясная,", underline="погода ясная"
+                ),
             ),
             Check(
                 "known-field",
@@ -394,11 +469,10 @@ GROUPS = [
                 ),
                 ru=("У объекта есть такое поле", "У «Товара» есть цена, скидка и вес. Бренда нет."),
                 example=change(
-                    SUM,
-                    "Записать бренд товара.",
-                    "нет поля",
-                    "бренд",
+                    place=SUM,
                     good="Записать цену товара.",
+                    bad="Записать бренд товара.",
+                    underline="бренд",
                     run=run_product,
                 ),
             ),
@@ -413,11 +487,10 @@ GROUPS = [
                     "Этот выбор — правило «Товара», ему место в документе «Товара».",
                 ),
                 example=change(
-                    SUM,
-                    "Если у товара нет скидки, записать цену товара.",
-                    "выбор между полями",
-                    "нет скидки",
+                    place=SUM,
                     good="Записать цену товара.",
+                    bad="Если у товара нет скидки, записать цену товара.",
+                    underline="нет скидки",
                     run=run_product,
                 ),
             ),
@@ -426,11 +499,10 @@ GROUPS = [
                 en=("A field is taken as it is", "Converting the weight is a job of the object."),
                 ru=("Поле берётся как есть", "Переводить вес — работа объекта."),
                 example=change(
-                    SUM,
-                    "Если у товара есть вес, перевести вес в граммы.",
-                    "поле меняет сам",
-                    "перевести",
+                    place=SUM,
                     good="Если у товара есть вес, записать вес товара.",
+                    bad="Если у товара есть вес, перевести вес в граммы.",
+                    underline="перевести",
                     run=run_product,
                 ),
             ),
@@ -445,7 +517,11 @@ GROUPS = [
                 "call-shape",
                 en=("A call is the whole action", "No full stop and no words after the brackets."),
                 ru=("Вызов занимает всё действие", "После скобок нет ни точки, ни слов."),
-                example=change("(заказ, срочность)", "(заказ, срочность).", "вызов — всё действие", ")."),
+                example=change(
+                    good="(заказ, срочность)",
+                    bad="(заказ, срочность).",
+                    underline=").",
+                ),
             ),
             Check(
                 "call-not-mention",
@@ -455,29 +531,40 @@ GROUPS = [
                 ),
                 ru=("Алгоритм вызван, а не упомянут", "Название без скобок не говорит, что передать."),
                 example=change(
-                    "«Выбор службы»(заказ, срочность)",
-                    "«Выбор службы» для заказа.",
-                    "алгоритм вызывают",
-                    "«Выбор службы» для заказа",
+                    good="«Выбор службы»(заказ, срочность)",
+                    bad="«Выбор службы» для заказа.",
+                    underline="«Выбор службы» для заказа",
                 ),
             ),
             Check(
                 "called-exists",
                 en=("The called algorithm exists", "There is no document with this name."),
                 ru=("Вызванный алгоритм существует", "Документа с таким названием нет."),
-                example=change("«Выбор службы»(", "«Расчёт веса»(", "нет алгоритма", "«Расчёт веса»"),
+                example=change(
+                    good="«Выбор службы»(",
+                    bad="«Расчёт веса»(",
+                    underline="«Расчёт веса»",
+                ),
             ),
             Check(
                 "call-ready-values",
                 en=("Only ready values are passed", "“Label” is filled one row below."),
                 ru=("Передаются готовые значения", "«Метка» заполняется строкой ниже."),
-                example=change("(заказ, срочность)", "(заказ, метка)", "ещё не заполнено", "метка"),
+                example=change(
+                    good="(заказ, срочность)",
+                    bad="(заказ, метка)",
+                    underline="метка",
+                ),
             ),
             Check(
                 "call-arguments",
                 en=("All required parameters are passed", "“Choice of service” needs two parameters."),
                 ru=("Переданы все обязательные параметры", "«Выбору службы» нужны два параметра."),
-                example=change("(заказ, срочность)", "(заказ)", "параметры", "(заказ)"),
+                example=change(
+                    good="(заказ, срочность)",
+                    bad="(заказ)",
+                    underline="(заказ)",
+                ),
             ),
             Check(
                 "call-output",
@@ -487,7 +574,9 @@ GROUPS = [
                 ),
                 ru=("Колонка названа как выход", "Вызванный алгоритм возвращает «Службу», а не «Склад»."),
                 example=change(
-                    "| «Служба» | «Выбор службы»", "| Склад | «Выбор службы»", "называется", "Склад"
+                    good="| «Служба» | «Выбор службы»",
+                    bad="| Склад | «Выбор службы»",
+                    underline="Склад",
                 ),
             ),
             Check(
@@ -501,11 +590,10 @@ GROUPS = [
                     "Ни прямо, ни через другой: здесь «Выбор службы» вызывает его обратно.",
                 ),
                 example=Example(
-                    run_service,
-                    SERVICE.replace("Найти службу по заказу и срочности.", "«Отправка»(заказ)"),
-                    SERVICE,
-                    "вызывает сам себя",
-                    "«Отправка»(заказ)",
+                    run=run_service,
+                    good=SERVICE,
+                    bad=SERVICE.replace("Найти службу по заказу и срочности.", "«Отправка»(заказ)"),
+                    underline="«Отправка»(заказ)",
                 ),
             ),
             Check(
@@ -519,11 +607,10 @@ GROUPS = [
                     "Параметр переименован, а другой алгоритм передаёт старое название.",
                 ),
                 example=Example(
-                    run_callers,
-                    SERVICE.replace("| Срочность | Когда", "| Срок | Когда"),
-                    SERVICE,
-                    "поправить вызов",
-                    "Срок",
+                    run=run_callers,
+                    good=SERVICE,
+                    bad=SERVICE.replace("| Срочность | Когда", "| Срок | Когда"),
+                    underline="Срок",
                 ),
             ),
         ],
@@ -541,10 +628,9 @@ GROUPS = [
                     "«Вчера» не записывает ни одно действие.",
                 ),
                 example=change(
-                    "| 1 | `центр` | `сегодня` |",
-                    "| 1 | `центр` | `вчера` |",
-                    "которого нет в действиях",
-                    "вчера",
+                    good="| 1 | `центр` | `сегодня` |",
+                    bad="| 1 | `центр` | `вчера` |",
+                    underline="вчера",
                     run=run_day,
                     document=DAY,
                 ),
@@ -560,10 +646,9 @@ GROUPS = [
                     "По правилу для зоны «центр» нужно «сегодня». В примере стоит «завтра».",
                 ),
                 example=change(
-                    "| 1 | `центр` | `сегодня` |",
-                    "| 1 | `центр` | `завтра` |",
-                    "по условиям",
-                    "завтра",
+                    good="| 1 | `центр` | `сегодня` |",
+                    bad="| 1 | `центр` | `завтра` |",
+                    underline="завтра",
                     run=run_day,
                     document=DAY,
                 ),
@@ -573,10 +658,9 @@ GROUPS = [
                 en=("The table shows columns that exist", "No step fills “Warehouse”."),
                 ru=("В таблице колонки, которые есть", "«Склад» не заполняет ни один шаг."),
                 example=change(
-                    "| № | Срочность | Зона | **Служба**",
-                    "| № | Срочность | Склад | **Служба**",
-                    "«Склад» не заполняет",
-                    "Склад",
+                    good="| № | Срочность | Зона | **Служба**",
+                    bad="| № | Срочность | Склад | **Служба**",
+                    underline="Склад",
                 ),
             ),
             Check(
@@ -590,7 +674,9 @@ GROUPS = [
                     "Выход называется «Метка», а такой колонки в таблице нет.",
                 ),
                 example=change(
-                    "| **Служба** | **Метка** |", "| **Служба** | Итог |", "нет колонки «Метка»", "Итог"
+                    good="| **Служба** | **Метка** |",
+                    bad="| **Служба** | Итог |",
+                    underline="Итог",
                 ),
             ),
             Check(
@@ -598,10 +684,9 @@ GROUPS = [
                 en=("Row numbers show the run", "Runs are 1, 2, 3. Parts of row 1 are 1.1 and 1.2."),
                 ru=("По номерам строк виден прогон", "Прогоны — 1, 2, 3. Части строки 1 — 1.1 и 1.2."),
                 example=change(
-                    "| 1 | Срочная | `центр` | `курьер` |",
-                    "| 2 | Срочная | `центр` | `курьер` |",
-                    "строки — 1, 2, 3",
-                    "2",
+                    good="| 1 | Срочная | `центр` | `курьер` |",
+                    bad="| 2 | Срочная | `центр` | `курьер` |",
+                    underline="2",
                 ),
             ),
             Check(
@@ -615,10 +700,9 @@ GROUPS = [
                     "В таблице есть строки 1.1 и 1.2, но ни одно действие строку не делит.",
                 ),
                 example=change(
-                    "Разделить строку по предметам заказа.",
-                    "Найти предмет заказа.",
-                    "«Разделить строку» в шаге нет",
-                    "Найти",
+                    good="Разделить строку по предметам заказа.",
+                    bad="Найти предмет заказа.",
+                    underline="Найти",
                     document=STOCK,
                 ),
             ),
@@ -633,10 +717,9 @@ GROUPS = [
                     "В шаге 1 записано «Срочная», а в шаге 2 стоит «Обычная».",
                 ),
                 example=change(
-                    "| 1 | Срочная | `центр` | `курьер` |",
-                    "| 1 | Обычная | `центр` | `курьер` |",
-                    "раньше стояло",
-                    "Обычная",
+                    good="| 1 | Срочная | `центр` | `курьер` |",
+                    bad="| 1 | Обычная | `центр` | `курьер` |",
+                    underline="Обычная",
                 ),
             ),
             Check(
@@ -644,11 +727,10 @@ GROUPS = [
                 en=("The example points to a real row", "The table has one row."),
                 ru=("Пример ссылается на существующую строку", "В таблице всего одна строка."),
                 example=change(
-                    f"{SUM} | «Срочная, центр, курьер»",
-                    f"{SUM} | строки 1–4",
-                    "нет строки 4",
-                    "1–4",
+                    place=f"{SUM} | «Срочная, центр, курьер»",
                     good=f"{SUM} | строка 1",
+                    bad=f"{SUM} | строки 1–4",
+                    underline="1–4",
                 ),
             ),
         ],

@@ -8,7 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from validation.algorithm import Report, table
+from validation.algorithm import table
+from validation.report import Note, Report
 
 Words = tuple[str, str]  # title and note of a check, title and question of a group
 Run = Callable[[str], Report]
@@ -23,13 +24,15 @@ class Part:
     rows: list[list[str]] = field(default_factory=list)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Example:
-    run: Run
-    bad: str  # the whole document given to the script
-    good: str
-    says: str  # a part of the message that the bad document gives and the good one does not
-    mark: str = ""  # the fragment to underline
+    """The bad document must give a remark with the name of the check, the good one must not."""
+
+    run: Run  # the script
+    good: str  # the whole document given to the script
+    bad: str
+    script_says: str = ""  # a part of the message, for the generator: its remarks have no names yet
+    underline: str = ""
     shown: tuple[Part, Part] | None = None  # bad and good; None: the lines that differ
 
 
@@ -59,13 +62,17 @@ def as_json(check: Check) -> dict[str, Any]:
     """Run both examples and describe the check for the site."""
     example = check.example
     report, after = example.run(example.bad), example.run(example.good)
-    found = [m for m in (*report.errors, *report.questions) if example.says in m]
-    left = [m for m in (*after.errors, *after.questions) if example.says in m]
+
+    def is_about(note: Note) -> bool:
+        return example.script_says in note.text if example.script_says else note.id == check.id
+
+    found = [*filter(is_about, report.errors), *filter(is_about, report.questions)]
+    left = [*filter(is_about, after.errors), *filter(is_about, after.questions)]
     if not found or left:
         raise BadExample(f"{check.id}: the bad example gives {report}, the good one gives {left}")
     bad, good = example.shown or difference(example.bad, example.good)
-    if not any(example.mark in t for t in [*bad.text, *bad.head, *(c for row in bad.rows for c in row)]):
-        raise BadExample(f"{check.id}: «{example.mark}» is not in the shown part {bad}")
+    if not any(example.underline in t for t in [*bad.text, *bad.head, *(c for row in bad.rows for c in row)]):
+        raise BadExample(f"{check.id}: «{example.underline}» is not in the shown part {bad}")
     return {
         "id": check.id,
         "level": "error" if found[0] in report.errors else "question",
@@ -73,8 +80,8 @@ def as_json(check: Check) -> dict[str, Any]:
         "ru": {"title": check.ru[0], "note": check.ru[1]},
         "bad": vars(bad),
         "good": vars(good),
-        "mark": example.mark,
-        "message": found[0],
+        "mark": example.underline,
+        "message": found[0].text,
     }
 
 

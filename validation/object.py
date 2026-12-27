@@ -11,7 +11,7 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-from validation.algorithm import Report
+from validation.report import Note, Report
 from генератор.генерация import Генератор
 from генератор.парсер import ОшибкаСпецификации, прочитать_спецификации
 
@@ -27,5 +27,5 @@ def check(folder: Path, changed: Mapping[str, str] | None = None) -> Report:
     try:
         Генератор(прочитать_спецификации(folder)).все()
     except ОшибкаСпецификации as error:
-        return Report(errors=[str(error)])
+        return Report(errors=[Note("", str(error))])  # the generator does not name its checks yet
     return Report()

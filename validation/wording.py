@@ -14,7 +14,8 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
-from validation.algorithm import CALL, Action, Report, blocks_of, parse, table
+from validation.algorithm import CALL, Action, blocks_of, parse, table
+from validation.report import Report
 from validation.words import (
     QUOTED,
     WORD,
@@ -85,18 +86,13 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
     for step in article.steps:
         for i, column in enumerate(step.columns, start=1):
             for action in column.actions:
-                where = f"{step.number}.{i} {column.name}"
-                errors, questions = _action(action)
-                report.errors += [f"{where}: {e}: {action.text}" for e in errors]
-                report.questions += [f"{where}: {q}: {action.text}" for q in questions]
+                report.add(_action(action), f"{step.number}.{i} {column.name}: ", f": {action.text}")
     for sentence in _texts(text):
-        errors, questions = _wording(sentence)
+        found = _wording(sentence)
         length = len(re.sub(r"`[^`]*`", "", sentence))
         if length > MAX_SENTENCE:
-            questions.append(f"{length} знаков при пределе {MAX_SENTENCE}")
-        start = sentence[:60]
-        report.errors += [f"{e}: {start}" for e in errors]
-        report.questions += [f"{q}: {start}" for q in questions]
+            found.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
+        report.add(found, after=f": {sentence[:60]}")
     _check_marks(text, report)
     _check_first(name, is_algorithm, text, report)
     if is_algorithm:  # elsewhere «quotes» are both a citation and a reference: a program cannot tell
@@ -104,23 +100,18 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
     _check_concepts(name, text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
-    if not is_algorithm:
-        report.errors, report.questions = [], report.errors + report.questions
-    return report
+    return report if is_algorithm else report.as_questions()
 
 
 def check_notes(notes: Collection[str], rest: Documents) -> Report:
     """Check separate notes, such as comments and descriptions in the document of an object. All are questions."""
     report, text = Report(), "\n\n".join(notes)
     for sentence in _sentences(text):
-        errors, questions = _wording(sentence)
-        report.questions += [f"{note}: {sentence[:60]}" for note in errors + questions]
-    marks = Report()
-    _check_marks(text, marks)
-    report.questions += marks.errors + marks.questions
+        report.add(_wording(sentence), after=f": {sentence[:60]}")
+    _check_marks(text, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
-    return report
+    return report.as_questions()
 
 
 def _prose(text: str) -> str:
@@ -132,36 +123,47 @@ def _is(word: str, lemmas: Collection[str]) -> bool:
     return every(word, lambda p: p.lemma in lemmas)
 
 
-def _wording(text: str) -> tuple[list[str], list[str]]:
-    """Rules for any text: (violations, questions)."""
-    prose = _prose(text)
-    wrong = [f"вместо «{w}» — «каждый» и что именно" for w in dict.fromkeys(TOTAL.findall(prose))]
-    wrong += [f"местоимение «{w}»: назвать предмет" for w in dict.fromkeys(PRONOUN.findall(prose))]
-    wrong += [f"оговорка «{w}»: назвать точное условие" for w in dict.fromkeys(LOOPHOLES.findall(prose))]
-    wrong += [
-        f"открытый список «{w}»: назвать каждый случай" for w in dict.fromkeys(OPEN_LIST.findall(prose))
-    ]
+def _found(pattern: re.Pattern[str], prose: str) -> Iterable[str]:
+    return dict.fromkeys(pattern.findall(prose))
+
+
+def _wording(text: str) -> Report:
+    """Rules for any text."""
+    prose, report = _prose(text), Report()
+    for word in _found(TOTAL, prose):
+        report.error("each-not-all", f"вместо «{word}» — «каждый» и что именно")
+    for word in _found(PRONOUN, prose):
+        report.error("no-pronouns", f"местоимение «{word}»: назвать предмет")
+    for word in _found(LOOPHOLES, prose):
+        report.error("no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
+    for word in _found(OPEN_LIST, prose):
+        report.error("closed-list", f"открытый список «{word}»: назвать каждый случай")
     if any(every(w, lambda p: bool(p.tags & {"1per", "2per"})) for w in words(prose)):
-        wrong.append("форма безличная")
+        report.error("impersonal", "форма безличная")
     if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
-        wrong.append("после «каждый» назвать предмет")
-    doubts = [f"«{w}» — что именно?" for w in dict.fromkeys(TOTAL_ONE.findall(prose))]
-    doubts += [f"неточное «{w}»: сказать точнее?" for w in dict.fromkeys(VAGUE.findall(prose))]
-    doubts += [f"«{w}» — сколько именно?" for w in dict.fromkeys(AMOUNT.findall(prose))]
-    doubts += [f"«{w}» — уточнить?" for w in dict.fromkeys(SOFT.findall(prose))]
+        report.error("name-after-each", "после «каждый» назвать предмет")
+    for word in _found(TOTAL_ONE, prose):
+        report.question("no-absolutes", f"«{word}» — что именно?")
+    for word in _found(VAGUE, prose):
+        report.question("no-vague-words", f"неточное «{word}»: сказать точнее?")
+    for word in _found(AMOUNT, prose):
+        report.question("exact-amount", f"«{word}» — сколько именно?")
+    for word in _found(SOFT, prose):
+        report.question("no-vague-words", f"«{word}» — уточнить?")
     if DOUBLE_NOT.search(prose):
-        doubts.append("двойное отрицание")
+        report.question("no-double-negation", "двойное отрицание")
     for clause in re.split(r"[.,;:—()]", prose):
         pointed, vague = _pointing(words(clause))
-        wrong += [f"«{w}» — назвать предмет" for w in pointed]
-        doubts += [f"«{w}» — какой именно?" for w in vague]
-        doubts += [f"«{w}» — чем что?" for w in _compared(words(clause), prose)]
-    wrong += [
-        f"«{verb} {what}»: назвать предмет"
-        for verb, what in re.findall(r"\b([а-я]+) (что|чего)\b", prose)
-        if some(verb, "INFN") or some(verb, "VERB")
-    ]
-    return wrong, doubts
+        for word in pointed:
+            report.error("no-pronouns", f"«{word}» — назвать предмет")
+        for word in vague:
+            report.question("exact-reference", f"«{word}» — какой именно?")
+        for word in _compared(words(clause), prose):
+            report.question("full-comparison", f"«{word}» — чем что?")
+    for verb, what in re.findall(r"\b([а-я]+) (что|чего)\b", prose):
+        if some(verb, "INFN") or some(verb, "VERB"):
+            report.error("no-pronouns", f"«{verb} {what}»: назвать предмет")
+    return report
 
 
 def _names_thing(rest: str) -> bool:
@@ -205,57 +207,60 @@ def _compared(tokens: list[str], prose: str) -> list[str]:
     ]
 
 
-def _action(action: Action) -> tuple[list[str], list[str]]:
-    """A cell «Действие»: (violations, questions). A call is not checked, the condition before it is."""
+def _action(action: Action) -> Report:
+    """A cell «Действие». A call is not checked, the condition before it is."""
     if CALL.fullmatch(action.act):
-        return _condition(action.condition) if action.condition else ([], [])
-    text, act = action.text, _prose(action.act)
-    wrong, doubts = _wording(text)
+        return _condition(action.condition)
+    text, prose, act = action.text, _prose(action.text), _prose(action.act)
+    report = _wording(text)
     if not text.endswith(".") or re.search(r"[.?!]\s+[А-ЯЁ«]|;", QUOTED.sub("«»", text)):
-        wrong.append("нужно одно предложение с точкой в конце")
-    more_wrong, more_doubts = _condition(action.condition)
-    wrong, doubts = wrong + more_wrong, doubts + more_doubts
-    if ELSE.search(_prose(text)) or re.search(r"\bесли\b", act):
-        wrong.append("в строке одно условие, и стоит оно в начале; второе — своей строкой")
-    if HIDDEN_IF.search(_prose(text)):
-        wrong.append("условие начинается с «Если»")
-    if WHEN.search(_prose(text)):
-        doubts.append("«когда», «пока» — это условие «Если»?")
+        report.error("one-sentence", "нужно одно предложение с точкой в конце")
+    report.add(_condition(action.condition))
+    late = re.search(r"\bесли\b", act)
+    if ELSE.search(prose) or (late and action.condition):
+        report.error("one-condition-per-row", "в строке одно условие; второе — своей строкой")
+    elif late:
+        report.error("condition-first", "условие стоит в начале строки")
+    if HIDDEN_IF.search(prose):
+        report.error("condition-first", "условие начинается с «Если»")
+    if WHEN.search(prose):
+        report.question("condition-first", "«когда», «пока» — это условие «Если»?")
     tokens = words(act)
     denied = tokens[:1] == ["не"]
     tokens = tokens[denied:]
     if not tokens or not is_infinitive(tokens[0]):
-        wrong.append("действие — глагол в неопределённой форме")
+        report.error("verb-first", "действие — глагол в неопределённой форме")
     else:
         if tokens[0] not in RESULT_VERBS:
-            doubts.append(f"«{tokens[0]}» — какой результат записан?")
+            report.question("result-verb", f"«{tokens[0]}» — какой результат записан?")
         joined = re.findall(r"(?:\bи|,) ([а-я]+)", act)
         if any(is_infinitive(w) for w in joined):
-            wrong.append("в строке одно действие; второе — своей строкой")
+            report.error("one-action-per-row", "в строке одно действие; второе — своей строкой")
         elif any(is_infinitive(w) or every(w, lambda p: "GRND" in p.tags) for w in tokens[1:]):
-            doubts.append("второе действие — своей строкой?")
+            report.question("one-action-per-row", "второе действие — своей строкой?")
     if denied:
-        doubts.append("сказать, что делать, а не чего не делать?")
+        report.question("say-what-to-do", "сказать, что делать, а не чего не делать?")
     if re.search(r"\b(?:или|либо)\b", act):
-        doubts.append("«или» — по какому правилу выбрать?")
-    if PURPOSE.search(_prose(text)):
-        doubts.append("цель, причина и пример не входят в действие: убрать?")
-    if ORDER.search(_prose(text)):
-        doubts.append("порядок задают строки: слово лишнее?")
-    if re.search(r"\(|[а-я]/[а-я]", _prose(text)):
-        doubts.append("скобки и «/» читаются двояко: сказать словами?")
+        report.question("no-open-choice", "«или» — по какому правилу выбрать?")
+    if PURPOSE.search(prose):
+        report.question("no-reasons", "цель, причина и пример не входят в действие: убрать?")
+    if ORDER.search(prose):
+        report.question("no-order-words", "порядок задают строки: слово лишнее?")
+    if re.search(r"\(|[а-я]/[а-я]", prose):
+        report.question("no-parentheses", "скобки и «/» читаются двояко: сказать словами?")
     length = len(re.sub(r"`[^`]*`", "", text))
     if length > MAX_ACTION:
-        doubts.append(f"{length} знаков при пределе {MAX_ACTION}: короче?")
-    return wrong, doubts
+        report.question("length-limit", f"{length} знаков при пределе {MAX_ACTION}: короче?")
+    return report
 
 
-def _condition(text: str) -> tuple[list[str], list[str]]:
-    prose = _prose(text)
-    wrong = (
-        ["в строке одно условие; второе — своей строкой"] if len(re.findall(r"\bесли\b", prose)) > 1 else []
-    )
-    return wrong, ["«и», «или» в условии читаются двояко"] if re.search(r"\b(?:и|или)\b", prose) else []
+def _condition(text: str) -> Report:
+    prose, report = _prose(text), Report()
+    if len(re.findall(r"\bесли\b", prose)) > 1:
+        report.error("one-condition-per-row", "в строке одно условие; второе — своей строкой")
+    if re.search(r"\b(?:и|или)\b", prose):
+        report.question("single-meaning-condition", "«и», «или» в условии читаются двояко")
+    return report
 
 
 def _texts(text: str) -> list[str]:
@@ -282,31 +287,31 @@ def _check_marks(text: str, report: Report) -> None:
     for line in text.split("\n"):
         start = line.strip()[:60]
         if any(STUB.search(cell.strip()) for cell in line.split("|")):
-            report.errors.append(f"заглушка: {start}")
+            report.error("no-stubs", f"заглушка: {start}")
         bare = re.sub(r"`[^`]*`", " ", line)
         lists = re.sub(r"(?<!\w)\w\)", "", bare)  # «а)», «1)» is a number in a list
         if any(lists.count(a) != lists.count(b) for a, b in ("()", "«»", "[]")):
-            report.errors.append(f"незакрытые скобки или «ёлочки»: {start}")
+            report.error("paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
         if "<br" in bare:
-            report.errors.append(f"перенос <br> в тексте: {start}")
+            report.error("typing-slips", f"перенос <br> в тексте: {start}")
         if not line.startswith("|") and re.search(r"\S {2,}\S", re.sub(r"`[^`]*`", "`", line)):
-            report.errors.append(f"двойной пробел: {start}")
+            report.error("typing-slips", f"двойной пробел: {start}")
         if re.search(r"[а-яё]{2,}\.[а-яё]{2,}", bare, re.IGNORECASE):
-            report.errors.append(f"после точки нет пробела: {start}")
+            report.error("typing-slips", f"после точки нет пробела: {start}")
         if MIXED.search(bare):
-            report.errors.append(f"латинская буква в русском слове: {start}")
+            report.error("typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):
-            report.errors.append(f"прямые кавычки вместо «ёлочек»: {start}")
+            report.error("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
     if HISTORY.search(text):
-        report.questions.append("дата или история решения: в документе не нужна")
+        report.question("no-history", "дата или история решения: в документе не нужна")
 
 
 def _check_first(name: str, is_algorithm: bool, text: str, report: Report) -> None:
     first = next(iter(_sentences(text)), "")
     if not is_algorithm and not first.startswith(f"**{name}** — "):
-        report.questions.append(f"первая фраза — «**{name}** — род понятия и отличие»")
+        report.question("definition-first", f"первая фраза — «**{name}** — род понятия и отличие»")
     if first.partition(" — ")[2].startswith("не "):
-        report.questions.append("определение говорит, что это, а не чем это не является")
+        report.question("definition-says-what", "определение говорит, что это, а не чем это не является")
 
 
 def bold_names(text: str) -> list[str]:
@@ -330,10 +335,10 @@ def _check_quoted(name: str, text: str, rest: Documents, report: Report) -> None
         [a.text for a in article.actions] + [row[1] for row in article.inputs + article.outputs]
     )
     loose = " ".join(line for _, line in article.concepts)
-    for source, notes in ((strict, report.errors), (loose, report.questions)):
+    for source, note in ((strict, report.error), (loose, report.question)):
         for quoted in dict.fromkeys(re.findall(r"«([^«»]+)»(?!\()", re.sub(r"`[^`]*`", "", source))):
             if quoted != "нет" and not any(same_name(quoted, k) for k in known):
-                notes.append(f"«{quoted}» нет в документах")
+                note("known-names", f"«{quoted}» нет в документах")
 
 
 def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> None:
@@ -341,13 +346,13 @@ def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> No
     own = [term for term in bold_names(text) if term.lower() != name.lower()]
     for other, other_text in rest.texts.items():
         both = {t.lower() for t in bold_names(other_text)} | {other.lower()}
-        report.questions += [
-            f"«{term}» определено и в документе «{other}»" for term in own if term.lower() in both
-        ]
+        for term in own:
+            if term.lower() in both:
+                report.question("one-definition", f"«{term}» определено и в документе «{other}»")
     body = [_unquoted(text), *map(_unquoted, rest.texts.values())]
     for term in own:
         if sum(_count(each, term) for each in body) < 2:
-            report.questions.append(f"понятие «{term}» нигде не используется")
+            report.question("term-is-used", f"понятие «{term}» нигде не используется")
 
 
 def _unquoted(text: str) -> str:
@@ -362,17 +367,18 @@ def _check_repeats(text: str, rest: Documents, report: Report) -> None:
     """No equal sentences, actions or examples."""
     actions = [a for a in parse(text).actions if not (a.writes_no or a.is_otherwise or CALL.search(a.act))]
     mine = Counter([_bare(a.text) for a in actions] + [_bare(s) for s in _long(text)])
-    report.questions += [f"повтор: {s[:60]}" for s, n in mine.items() if n > 1]
+    for sentence, count in mine.items():
+        if count > 1:
+            report.question("no-repeats", f"повтор: {sentence[:60]}")
     for other, other_text in rest.texts.items():
         theirs = {_bare(s): s for s in [*_long(other_text), *(a.text for a in parse(other_text).actions)]}
-        same = [s for bare, s in theirs.items() if bare in mine and len(s.split()) > 7]
-        report.questions += [f"та же фраза в документе «{other}»: {s[:60]}" for s in same]
+        for bare, sentence in theirs.items():
+            if bare in mine and len(sentence.split()) > 7:
+                report.question("no-repeats", f"та же фраза в документе «{other}»: {sentence[:60]}")
     examples = Counter(a.example for a in parse(text).actions if a.example)
-    report.questions += [
-        f"один пример у {n} действий: {e}"
-        for e, n in examples.items()
-        if n > 1 and not re.match(r"строк[аи] \d", e)
-    ]
+    for example, count in examples.items():
+        if count > 1 and not re.match(r"строк[аи] \d", example):
+            report.question("own-example", f"один пример у {count} действий: {example}")
 
 
 def _long(text: str) -> Iterable[str]:
@@ -388,4 +394,6 @@ def _check_spelling(text: str, rest: Documents, report: Report) -> None:
     known = {w for each in (*rest.texts.values(), *rest.names) for w in words(each)}
     bare = QUOTED.sub(" ", " . ".join([*_texts(text), *(a.text for a in parse(text).actions)]))
     found = [w for w in re.findall(r"(?<![\w-])[а-яё]{3,}(?![\w-])", bare) if w not in known]
-    report.questions += [f"опечатка? «{w}»" for w in dict.fromkeys(found) if not in_dictionary(w)]
+    for word in dict.fromkeys(found):
+        if not in_dictionary(word):
+            report.question("spelling", f"опечатка? «{word}»")
