@@ -1,17 +1,12 @@
-"""Checks of the document of an object. Some mistakes show only when the cases are picked, so both steps run here."""
+"""Checks of the document of an object. Some mistakes show only when the cases are picked: the next step finds them."""
 
 from __future__ import annotations
 
-import shutil
-import tempfile
-from pathlib import Path
-
-from cases.build import build
-from validation.catalog.fixtures import SPECS, TASK
+from validation import object
+from validation.catalog.fixtures import TASK
 from validation.catalog.model import Check, Example, Group, Part
-from validation.document import read_folder
-from validation.report import Note, Report
-from validation.spec import SpecError
+from validation.catalog.steps import specs_with
+from validation.report import Report
 
 LINES = TASK.split("\n")
 PURPOSE = next(line for line in LINES if line.startswith("\\#"))
@@ -23,14 +18,8 @@ CLOSE_HEAD = "### Закрыть()\n\n| Правило | Условие | Дей
 
 def run_task(text: str) -> Report:
     """The specification of the example with another text of Задача.md."""
-    with tempfile.TemporaryDirectory() as copy:
-        shutil.copytree(SPECS, copy, dirs_exist_ok=True)
-        Path(copy, "Задача.md").write_text(text, encoding="utf-8")
-        try:
-            build(read_folder(Path(copy)))
-        except SpecError as error:
-            return Report(errors=[Note("", str(error))])
-    return Report()
+    with specs_with(text, "Задача.md") as folder:
+        return object.check(folder)
 
 
 def change(

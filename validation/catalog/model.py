@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from validation.algorithm import table
+from validation.catalog.steps import CASES, CHECK, picking, reached
 from validation.report import Note, Report
 
 Words = tuple[str, str]  # title and note of a check, title and question of a group
@@ -61,13 +62,17 @@ class BadExample(Exception):
 def as_json(check: Check) -> dict[str, Any]:
     """Run both examples and describe the check for the site."""
     example = check.example
-    report, after = example.run(example.bad), example.run(example.good)
 
     def is_about(note: Note) -> bool:
         return example.script_says in note.text if example.script_says else note.id == check.id
 
-    found = [*filter(is_about, report.errors), *filter(is_about, report.questions)]
-    left = [*filter(is_about, after.errors), *filter(is_about, after.questions)]
+    def about(report: Report) -> list[Note]:
+        return [*filter(is_about, report.errors), *filter(is_about, report.questions)]
+
+    found_by, report, after = CHECK, example.run(example.bad), example.run(example.good)
+    if not about(report):
+        found_by, report, after = CASES, picking(example.bad), picking(example.good)
+    found, left = about(report), about(after)
     if not found or left:
         raise BadExample(f"{check.id}: the bad example gives {report}, the good one gives {left}")
     bad, good = example.shown or difference(example.bad, example.good)
@@ -75,6 +80,8 @@ def as_json(check: Check) -> dict[str, Any]:
         raise BadExample(f"{check.id}: «{example.underline}» is not in the shown part {bad}")
     return {
         "id": check.id,
+        "steps": [CHECK, *reached(example.good)],
+        "foundBy": found_by,
         "level": "error" if found[0] in report.errors else "question",
         "en": {"title": check.en[0], "note": check.en[1]},
         "ru": {"title": check.ru[0], "note": check.ru[1]},

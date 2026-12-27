@@ -6,7 +6,9 @@ from pathlib import Path
 
 import validation
 from validation.catalog.__main__ import SCRIPTS, build
+from validation.catalog.fixtures import SHIPMENT, TASK
 from validation.catalog.model import as_json
+from validation.catalog.steps import CASES, TESTS, reached
 
 
 def names_in_code(script: str) -> set[str]:
@@ -34,6 +36,11 @@ class Catalog(unittest.TestCase):
             pages = {check.id for group in SCRIPTS[name] for check in group.checks}
             with self.subTest(script=name):
                 self.assertEqual(names_in_code(name), pages)
+
+    def test_marks_of_the_steps_come_from_a_run(self) -> None:
+        self.assertEqual(reached(TASK), [CASES, TESTS])
+        self.assertEqual(reached(TASK.replace("| База | N = 0 |", "| База | N < -5 |")), [])  # no such input
+        self.assertEqual(reached(SHIPMENT), [])  # steps in words: nobody can run them yet
 
     def test_every_shown_line_is_translated(self) -> None:
         build()
