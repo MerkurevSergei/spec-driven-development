@@ -14,7 +14,7 @@
 Из корня репозитория:
 
 ```bash
-python -m генератор пример/спеки пример/tests/test_по_спецификации.py
+python -m generation пример/спеки пример/tests/test_по_спецификации.py
 cd пример && python -m unittest discover -s tests -t .
 ```
 

@@ -1,0 +1,401 @@
+"""Execution of a specification: the rows of decisions and steps give the expected result."""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from validation.spec import (
+    And,
+    Arithmetic,
+    Assign,
+    Attribute,
+    Call,
+    Compare,
+    Constraint,
+    Do,
+    Field,
+    ForEach,
+    Invariant,
+    ListOf,
+    Literal,
+    Method,
+    Name,
+    Node,
+    Not,
+    Now,
+    Object,
+    Or,
+    Record,
+    Refusal,
+    Row,
+    SpecError,
+    Specification,
+    Type,
+    walk,
+)
+
+STEPS_LIMIT = 10_000
+DEPTH_LIMIT = 100
+TEST_DATE = datetime(2026, 1, 15, 12, 0)
+
+Names = dict[str, Any]  # values of fields, parameters or local names
+
+
+class MethodRefused(Exception):
+    """The answer `Ошибка «текст»`: the refusal that a user sees."""
+
+
+class RuleBroken(MethodRefused):
+    """After the method a constraint or an invariant is broken: the method refuses, the fields stay as before."""
+
+    def __init__(self, rule: Constraint | Invariant):
+        super().__init__(rule.error)
+        self.rule = rule
+
+
+class StepFailed(Exception):
+    """The step that a case breaks on purpose."""
+
+
+class NeverEnds(SpecError):
+    pass
+
+
+@dataclass
+class Instance:
+    """An object of the specification in the memory of the interpreter."""
+
+    object: Object
+    values: Names
+
+    def __deepcopy__(self, memo: dict[int, Any]) -> Instance:
+        if self.object.external:
+            return self  # the outside world has no copy: a sent letter stays sent
+        return Instance(self.object, copy.deepcopy(self.values, memo))
+
+
+class Interpreter:
+    """One run of a method. Its traces are read after the run: journal, skipped, before_steps."""
+
+    def __init__(self, objects: Specification, failing: tuple[str, str, int] | None = None):
+        self.objects = objects
+        self.failing = failing  # the step to break: object, method, step
+        self.now = TEST_DATE
+        self.journal: list[tuple[str, str, tuple[Any, ...]]] = []  # calls of all external objects in order
+        self.skipped: list[int] = []  # steps of the called method that its conditions skipped
+        self.before_steps: dict[int, Names] = {}  # fields before every step of the called method
+        self.steps = 0
+        self.depth = 0
+        self.previous: Names | None = None  # fields before the step that is being undone
+        self.running: list[
+            int
+        ] = []  # instances whose methods are running: rules are checked by the outer one
+        self.enumeration_values = {
+            value for one in objects.values() for e in one.enumerations.values() for value in e.values
+        }
+
+    # --- objects and default values
+    def create(self, name: str, values: Names, depth: int = 0) -> Instance:
+        one = self.objects[name]
+        fields = {
+            field.name: values[field.name]
+            if field.name in values
+            else self._allowed_value(field, f"{name}.{field.name}", depth)
+            for field in one.fields
+        }
+        for unknown in values:
+            if unknown not in fields:
+                raise SpecError(f"{name}: нет реквизита «{unknown}»")
+        return Instance(one, fields)
+
+    def default(self, kind: Type, where: str, depth: int = 0) -> Any:
+        if kind.default is not None:
+            return self.evaluate(kind.default, None, {}, {})
+        if kind.optional:
+            return None
+        if kind.kind == "Строка":
+            return where.rsplit(".", 1)[-1]
+        if kind.kind == "Число":
+            return 0
+        if kind.kind == "Булево":
+            return False
+        if kind.kind == "Дата":
+            return TEST_DATE
+        if kind.kind == "Список":
+            return []
+        for one in self.objects.values():
+            if kind.target in one.enumerations:
+                return one.enumerations[kind.target].values[0]
+        if kind.target not in self.objects:
+            raise SpecError(f"{where}: ссылка на неизвестный тип «{kind.target}»")
+        if depth > 3:
+            raise SpecError(f"{where}: слишком глубокая цепочка ссылок")
+        return self.create(kind.target, {}, depth + 1)
+
+    def _allowed_value(self, field: Field, where: str, depth: int) -> Any:
+        """The default value or, if it breaks a constraint, the number closest to zero that does not."""
+        value = self.default(field.type, where, depth)
+        if self.allows(field, value):
+            return value
+        if field.type.default is None and field.type.kind == "Число":
+            numbers = around(constant for c in field.constraints for constant in constants_in(c.condition))
+            for number in sorted({0} | numbers, key=lambda n: (abs(n), n)):
+                if self.allows(field, number):
+                    return number
+        raise SpecError(
+            f"{where}: значение по умолчанию {value!r} нарушает ограничение; задайте другое после «=» в колонке Тип"
+        )
+
+    # --- constraints and invariants
+    def allows(self, field: Field, value: Any) -> bool:
+        return all(self._holds(constraint, field, value) for constraint in field.constraints)
+
+    def _holds(self, constraint: Constraint, field: Field, value: Any) -> bool:
+        if value is None:
+            return True  # an empty optional field has nothing to constrain
+        return bool(self.evaluate(constraint.condition, None, {field.name: value}, {}))
+
+    def broken_rule(self, instance: Instance) -> Constraint | Invariant | None:
+        """The first broken rule: constraints in the order of the fields, then invariants."""
+        for field in instance.object.fields:
+            for constraint in field.constraints:
+                if not self._holds(constraint, field, instance.values[field.name]):
+                    return constraint
+        for invariant in instance.object.invariants:
+            if not self.is_true(invariant.condition, instance, {}):
+                return invariant
+        return None
+
+    # --- expressions
+    def is_true(self, condition: Node | None, instance: Instance, parameters: Names) -> bool:
+        return condition is None or bool(self.evaluate(condition, instance, parameters, {}))
+
+    def _count_step(self) -> None:
+        self.steps += 1
+        if self.steps > STEPS_LIMIT:
+            raise NeverEnds(f"правило не завершается за {STEPS_LIMIT} шагов")
+
+    def evaluate(self, node: Node, instance: Instance | None, parameters: Names, local: Names) -> Any:
+        def value(part: Node) -> Any:
+            return self.evaluate(part, instance, parameters, local)
+
+        self._count_step()
+        if isinstance(node, Literal):
+            return node.value
+        if isinstance(node, Now):
+            return self.now
+        if isinstance(node, Name):
+            return self._name(node.name, instance, parameters, local)
+        if isinstance(node, Attribute):
+            return self._attribute(value(node.owner), node.name)
+        if isinstance(node, Not):
+            return not value(node.value)
+        if isinstance(node, And):
+            return bool(value(node.left)) and bool(value(node.right))
+        if isinstance(node, Or):
+            return bool(value(node.left)) or bool(value(node.right))
+        if isinstance(node, Compare):
+            return _compare(node.sign, value(node.left), value(node.right))
+        if isinstance(node, Arithmetic):
+            return _arithmetic(node.sign, value(node.left), value(node.right))
+        if isinstance(node, ListOf):
+            return [value(item) for item in node.items]
+        if isinstance(node, Record):
+            return {name: value(part) for name, part in node.fields.items()}
+        if isinstance(node, Call):
+            return self._call(node, instance, parameters, local)
+        raise TypeError(node)
+
+    def _name(self, name: str, instance: Instance | None, parameters: Names, local: Names) -> Any:
+        for names in (local, parameters, instance.values if instance else {}):
+            if name in names:
+                return names[name]
+        if name in self.enumeration_values:
+            return name
+        raise SpecError(f"неизвестное имя «{name}»")
+
+    def _attribute(self, owner: Any, name: str) -> Any:
+        if owner is None:
+            return None
+        if isinstance(owner, Instance):
+            if name not in owner.values:
+                raise SpecError(f"у объекта {owner.object.name} нет реквизита «{name}»")
+            return owner.values[name]
+        if isinstance(owner, dict):
+            return owner.get(name)
+        raise SpecError(f"у значения {owner!r} нет реквизита «{name}»")
+
+    def _call(self, node: Call, instance: Instance | None, parameters: Names, local: Names) -> Any:
+        def value(part: Node, **more: Any) -> Any:
+            return self.evaluate(part, instance, parameters, {**local, **more})
+
+        if node.owner is not None:
+            owner = value(node.owner)
+            arguments = [value(argument) for argument in node.arguments]
+            if not isinstance(owner, Instance):
+                raise SpecError(f"вызов «{node.method}» у значения, которое не объект")
+            return self.call(owner, node.method, arguments)
+        if node.method == "Прежнее":
+            return self._previous_value(node.arguments)
+        if node.method == "Отбор":
+            items = value(node.arguments[0])
+            return [item for item in items if value(node.arguments[1], Э=item)]
+        arguments = [value(argument) for argument in node.arguments]
+        if node.method == "Длина":
+            return len(arguments[0])
+        if node.method == "Первый":
+            return arguments[0][0] if arguments[0] else None
+        if node.method == "КромеПервого":
+            return arguments[0][1:]
+        if node.method == "Последние":
+            return arguments[0][-arguments[1] :] if arguments[1] else []
+        if instance is None:
+            raise SpecError(f"вызов «{node.method}» вне объекта")
+        return self.call(instance, node.method, arguments)
+
+    def _previous_value(self, arguments: tuple[Node, ...]) -> Any:
+        if self.previous is None:
+            raise SpecError("«Прежнее(…)» бывает только в компенсации шага")
+        name = arguments[0] if len(arguments) == 1 else None
+        if not isinstance(name, Name) or name.name not in self.previous:
+            raise SpecError("в «Прежнее(…)» — имя реквизита объекта")
+        return copy.deepcopy(self.previous[name.name])
+
+    # --- methods
+    def call(self, instance: Instance, name: str, arguments: list[Any]) -> Any:
+        one = instance.object
+        if name not in one.methods:
+            raise SpecError(f"у объекта {one.name} нет метода «{name}»")
+        method = one.methods[name]
+        where = f"{one.name}.{name}"
+        if len(arguments) != len(method.parameters):
+            raise SpecError(f"{where}: ожидается {len(method.parameters)} параметров")
+        if one.external:
+            self.journal.append((one.name, name, tuple(arguments)))
+            return None
+        parameters = {p.name: argument for p, argument in zip(method.parameters, arguments)}
+        self.depth += 1
+        if self.depth > DEPTH_LIMIT:
+            raise NeverEnds(f"{where}: вложенность вызовов больше {DEPTH_LIMIT}, правило не завершается")
+        previous, self.previous = self.previous, None  # a nested method has its own "before the step"
+        outer = id(instance) not in self.running  # a call of an own method is a part of the outer one
+        before = {
+            key: value if isinstance(value, Instance) else copy.deepcopy(value)
+            for key, value in instance.values.items()
+        }
+        self.running.append(id(instance))
+        try:
+            run = self._decide if method.kind == "решения" else self._run_steps
+            answer = run(method, instance, parameters, where)
+        finally:
+            self.running.pop()
+            self.depth -= 1
+            self.previous = previous
+        if outer:
+            rule = self.broken_rule(instance)
+            if rule is not None:
+                instance.values = before  # the actions of the method are not applied
+                raise RuleBroken(rule)
+        return answer
+
+    def _decide(self, method: Method, instance: Instance, parameters: Names, where: str) -> Any:
+        for row in method.rows:
+            if self.is_true(row.condition, instance, parameters):
+                self.execute(row.actions, instance, parameters, {})
+                if isinstance(row.answer, Refusal):
+                    raise MethodRefused(row.answer.text)
+                return None if row.answer is None else self.evaluate(row.answer, instance, parameters, {})
+        raise SpecError(f"{where}: ни одна строка не подошла")
+
+    def _run_steps(self, method: Method, instance: Instance, parameters: Names, where: str) -> None:
+        done: list[tuple[Row, Names]] = []  # rows with the fields before them
+        for row in method.rows:
+            called = self.depth == 1
+            if called:
+                self.before_steps[row.step] = copy.deepcopy(instance.values)
+            if not self.is_true(
+                row.condition, instance, parameters
+            ):  # the condition is checked before its step
+                if called:
+                    self.skipped.append(row.step)
+                continue
+            if self.failing == (instance.object.name, method.name, row.step):
+                for past, before in reversed(done):
+                    self._undo(past.compensation, before, instance, parameters, f"{where}: {past.rule}")
+                raise StepFailed(f"{where}: шаг {row.step}")
+            done.append((row, copy.deepcopy(instance.values)))
+            self.execute(row.actions, instance, parameters, {})
+
+    def _undo(
+        self, actions: tuple[Node, ...], before: Names, instance: Instance, parameters: Names, where: str
+    ) -> None:
+        self.previous = before
+        try:
+            self.execute(actions, instance, parameters, {})
+        except SpecError as error:
+            raise type(error)(f"{where}: компенсация шага: {error}") from None
+        finally:
+            self.previous = None
+
+    def execute(self, actions: tuple[Node, ...], instance: Instance, parameters: Names, local: Names) -> None:
+        for action in actions:
+            self._count_step()
+            if isinstance(action, Assign):
+                self._assign(action, instance, parameters, local)
+            elif isinstance(action, Do):
+                self._call(action.call, instance, parameters, local)
+            elif isinstance(action, ForEach):
+                for item in list(self.evaluate(action.items, instance, parameters, local)):
+                    self.execute(action.actions, instance, parameters, {**local, action.name: item})
+
+    def _assign(self, action: Assign, instance: Instance, parameters: Names, local: Names) -> None:
+        value = self.evaluate(action.value, instance, parameters, local)
+        name = action.target.name
+        if isinstance(action.target, Name):
+            if name not in instance.values:
+                raise SpecError(f"присваивание в неизвестный реквизит «{name}»")
+            instance.values[name] = value
+            return
+        owner = self.evaluate(action.target.owner, instance, parameters, local)
+        if isinstance(owner, Instance):
+            owner.values[name] = value
+        elif isinstance(owner, dict):
+            owner[name] = value
+        else:
+            raise SpecError(f"присваивание в «{name}» у значения, которое не объект")
+
+
+def constants_in(node: Node | None) -> list[Any]:
+    """Numbers, texts and other values written in an expression."""
+    return [part.value for part in walk(node) if isinstance(part, Literal)]
+
+
+def around(constants: Any) -> set[float]:
+    """Every number with its neighbours: a mistake in a comparison shows next to the limit."""
+    numbers = {c for c in constants if isinstance(c, (int, float)) and not isinstance(c, bool)}
+    return {number + shift for number in numbers for shift in (-1, 0, 1)}
+
+
+def _compare(sign: str, left: Any, right: Any) -> bool:
+    if sign == "=":
+        return bool(left == right)
+    if sign == "≠":
+        return bool(left != right)
+    if sign == "∈":
+        return left in right
+    if sign == "∉":
+        return left not in right
+    if left is None or right is None:
+        return False
+    return bool({"<": left < right, ">": left > right, "≤": left <= right, "≥": left >= right}[sign])
+
+
+def _arithmetic(sign: str, left: Any, right: Any) -> Any:
+    if sign == "+":
+        return left + (right if isinstance(right, list) or not isinstance(left, list) else [right])
+    if sign == "-":
+        return left - right
+    return left * right if sign == "*" else left / right

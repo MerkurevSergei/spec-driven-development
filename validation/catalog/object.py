@@ -1,10 +1,17 @@
-"""Checks of the script "Object": it is the test generator, run without writing the tests."""
+"""Checks of the document of an object. Some mistakes show only when the cases are picked, so both steps run here."""
 
 from __future__ import annotations
 
-from validation import object
+import shutil
+import tempfile
+from pathlib import Path
+
+from cases.build import build
 from validation.catalog.fixtures import SPECS, TASK
 from validation.catalog.model import Check, Example, Group, Part
+from validation.document import read_folder
+from validation.report import Note, Report
+from validation.spec import SpecError
 
 LINES = TASK.split("\n")
 PURPOSE = next(line for line in LINES if line.startswith("\\#"))
@@ -14,8 +21,16 @@ TECHNICAL = TASK[TASK.index("## Техническое соответствие"
 CLOSE_HEAD = "### Закрыть()\n\n| Правило | Условие | Действия | Ответ |"
 
 
-def run_task(text: str) -> object.Report:
-    return object.check(SPECS, {"Задача.md": text})
+def run_task(text: str) -> Report:
+    """The specification of the example with another text of Задача.md."""
+    with tempfile.TemporaryDirectory() as copy:
+        shutil.copytree(SPECS, copy, dirs_exist_ok=True)
+        Path(copy, "Задача.md").write_text(text, encoding="utf-8")
+        try:
+            build(read_folder(Path(copy)))
+        except SpecError as error:
+            return Report(errors=[Note("", str(error))])
+    return Report()
 
 
 def change(

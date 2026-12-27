@@ -22,12 +22,12 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -r validation/requirements.txt
       - name: Tests of the scripts, every example of the catalog included
-        run: python -m unittest discover -s validation/tests -t .
+        run: python -m unittest
       - name: Validate the example
         run: python -m validation пример/спеки
       - name: Generate the tests of the example and run them
         run: |
-          python -m генератор пример/спеки пример/tests/test_по_спецификации.py
+          python -m generation пример/спеки пример/tests/test_по_спецификации.py
           git diff --exit-code
           cd пример && python -m unittest discover -s tests -t .
 

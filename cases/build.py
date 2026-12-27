@@ -1,0 +1,263 @@
+"""All the cases of a specification: what each table of a document gives is in стандарт/05-Тесты-по-спецификации.md."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from cases import describe
+from cases.interpreter import Instance, Interpreter, MethodRefused, Names, StepFailed
+from cases.model import (
+    Answer,
+    Case,
+    ClassCase,
+    Created,
+    EnumerationCase,
+    External,
+    ExternalCall,
+    FailedStep,
+    FieldsCase,
+    Group,
+    MethodCase,
+    Refused,
+    Value,
+)
+from cases.search import Input, Search, arguments_of, changed_by
+from validation.spec import (
+    Constraint,
+    Invariant,
+    Method,
+    Node,
+    Object,
+    SpecError,
+    Specification,
+    names_in,
+)
+
+
+def build(objects: Specification) -> list[Group]:
+    groups = []
+    for one in objects.values():
+        if not one.external:
+            _check_defaults(one, objects)
+            groups.append(_data(one, objects))
+            groups += [_MethodCases(one, method, objects).group() for method in one.methods.values()]
+    _check_names_are_unique(groups)
+    return [group for group in groups if group.cases]
+
+
+def _check_defaults(one: Object, objects: Specification) -> None:
+    run = Interpreter(objects)
+    rule = run.broken_rule(run.create(one.name, {}))
+    if isinstance(rule, Invariant):
+        raise SpecError(
+            f"{one.name}: значения по умолчанию нарушают инвариант «{rule.rule}»; "
+            "задайте их после «=» в колонке Тип"
+        )
+
+
+def _check_names_are_unique(groups: list[Group]) -> None:
+    seen = set()
+    for case in (case for group in groups for case in group.cases):
+        if case.name in seen:
+            raise SpecError(f"имя теста test_{case.name} повторяется")
+        seen.add(case.name)
+
+
+# ---------------------------------------------------------------- data of an object
+
+
+def _data(one: Object, objects: Specification) -> Group:
+    instance = Interpreter(objects).create(one.name, {})
+    names = ", ".join(field.name for field in one.fields)
+    about = f"Реквизиты {names} создаются со значениями по умолчанию и читаются без потерь"
+    cases: list[Case] = [FieldsCase(f"{one.name}_Реквизиты", [about], _created(instance), _state(instance))]
+    for enumeration in one.enumerations.values():
+        about = f"{enumeration.name}: значения {', '.join(enumeration.values)} в этом порядке"
+        cases.append(
+            EnumerationCase(f"{one.name}_{enumeration.name}", [about], enumeration.name, enumeration.values)
+        )
+    about = f"Класс {one.name} есть в модуле {one.module}"
+    cases.append(ClassCase(f"{one.name}_Реализация", [about], one.name, one.module))
+    return Group(one.name, f"{one.name}: реквизиты, перечисления и реализация", cases)
+
+
+# ---------------------------------------------------------------- one method
+
+
+class _MethodCases:
+    def __init__(self, one: Object, method: Method, objects: Specification):
+        self.object = one
+        self.method = method
+        self.objects = objects
+        self.search = Search(objects)
+        self.describer = describe.Describer(Interpreter(objects).enumeration_values)
+        self.where = f"{one.name}.{method.name}"
+        self.name = f"{one.name}_{method.name}"
+        self.cases: list[Case] = []
+
+    def group(self) -> Group:
+        if self.method.kind == "решения":
+            self._decisions()
+        else:
+            self._steps()
+        self._examples()
+        self._broken_rules()
+        parameters = ", ".join(parameter.name for parameter in self.method.parameters)
+        return Group(self.name, f"{self.where}({parameters})", self.cases)
+
+    def _has_example(self, rule: str) -> bool:
+        return any(example.rule == rule for example in self.method.examples)
+
+    def _decisions(self) -> None:
+        for index, row in enumerate(self.method.rows):
+            found = self.search.for_row(self.object, self.method, index)
+            if found:
+                when = f"если {row.text.condition}" if row.condition else "иначе" if index else "всегда"
+                self._add(row.rule, f"{row.rule}: {when} → {describe.outcome(row)}", found)
+            elif not self._has_example(row.rule):
+                raise SpecError(
+                    f"{self.where}: для строки «{row.rule}» не подобрать состояние; добавьте таблицу Примеры"
+                )
+
+    def _steps(self) -> None:
+        rows = self.method.rows
+        everything = self.search.for_steps(self.object, self.method)
+        if everything is None:
+            raise SpecError(f"{self.where}: не подобрать состояние, где все шаги выполняются")
+        order = ", ".join(f"{row.step} {row.rule}" for row in rows)
+        self._add("ВсеШаги", f"Все шаги по порядку: {order}", everything)
+        for index, row in enumerate(rows):
+            step = f"{row.step} {row.rule}"
+            if row.condition is not None:
+                found = self.search.for_steps(self.object, self.method, skipped=index)
+                if found:
+                    about = f"Шаг {step} пропускается: условие «{row.text.condition}» ложно перед шагом"
+                    self._add(f"Без{row.rule}", about, found)
+                elif not self._has_example(row.rule):
+                    raise SpecError(
+                        f"{self.where}: шаг {step}: не подобрать вход, где условие «{row.text.condition}» "
+                        "перед шагом ложно; уберите условие или добавьте таблицу Примеры"
+                    )
+            undone = ", ".join(f"{r.step} {r.rule}" for r in reversed(rows[:index]) if r.compensation)
+            if undone:
+                about = f"Сбой на шаге {step} → компенсация шагов {undone}"
+                self._add(f"СбойНаШаге{row.step}", about, everything, failing=row.step)
+
+    def _examples(self) -> None:
+        run = Interpreter(self.objects)
+
+        def values(record: Node | None) -> Names:
+            return dict(run.evaluate(record, None, {}, {})) if record else {}
+
+        for number, example in enumerate(self.method.examples, 1):
+            fields, parameters = values(example.fields), values(example.parameters)
+            broken = run.broken_rule(run.create(self.object.name, fields))
+            if broken is not None:
+                raise SpecError(
+                    f"{self.where}: Примеры: пример {number} к правилу «{example.rule}» "
+                    f"нарушает {describe.rule(broken)}"
+                )
+            row = next(row for row in self.method.rows if row.rule == example.rule)
+            about = f"Пример {number} к правилу {example.rule} → {describe.outcome(row)}"
+            self._add(f"{example.rule}_пример{number}", about, (fields, parameters))
+
+    def _broken_rules(self) -> None:
+        """For every rule about a field that the method changes: an input after which the rule would be broken."""
+        changed = changed_by(self.object, self.method)
+        for name, rule in _rules(self.object):
+            if names_in(rule.condition) & changed:
+                found = self.search.for_broken_rule(self.object, self.method, rule)
+                if found:
+                    about = f"{name}: после метода не держится {describe.rule(rule)} → Ошибка «{rule.error}»"
+                    self._add(name, about, found)
+
+    def _add(self, name: str, about: str, found: Input, failing: int | None = None) -> None:
+        """Run the method on the input and write down what the specification gives."""
+        fields, parameters = found
+        step = None if failing is None else (self.object.name, self.method.name, failing)
+        run = Interpreter(self.objects, failing=step)
+        instance = run.create(self.object.name, fields)
+        before, created = _state(instance), _created(instance)
+        given = {p.name: _value(parameters[p.name]) for p in self.method.parameters}
+        result: Answer | Refused | FailedStep | None = None
+        try:
+            answer = run.call(instance, self.method.name, arguments_of(self.method, parameters))
+            if self.method.answer is not None:
+                result = Answer(_value(answer))
+        except MethodRefused as refusal:
+            result = Refused(str(refusal))
+        except StepFailed:
+            result = FailedStep(failing or 0)
+        after = _state(instance)
+        calls = [ExternalCall(one, method, tuple(map(_value, a))) for one, method, a in run.journal]
+        special = {
+            name: _value(value)
+            for name, value in fields.items()
+            if value != run.default(_field_type(self.object, name), f"{self.object.name}.{name}")
+        }
+        changes = {name: value for name, value in after.items() if value != before[name]}
+        self.cases.append(
+            MethodCase(
+                f"{self.name}_{name}",
+                [
+                    about,
+                    self.describer.input({**special, **given}),
+                    self.describer.expected(result, changes, calls),
+                ],
+                created,
+                self.method.name,
+                list(given.values()),
+                run.now,
+                result,
+                after,
+                calls,
+            )
+        )
+
+
+def _field_type(one: Object, name: str) -> Any:
+    field = one.field(name)
+    assert field is not None
+    return field.type
+
+
+def _rules(one: Object) -> list[tuple[str, Constraint | Invariant]]:
+    """Constraints and invariants of the object with the names of their cases."""
+    rules: list[tuple[str, Constraint | Invariant]] = []
+    for field in one.fields:
+        for number, constraint in enumerate(field.constraints, 1):
+            suffix = str(number) if len(field.constraints) > 1 else ""
+            rules.append((f"Нарушение{field.name}{suffix}", constraint))
+    return rules + [(f"Нарушение{invariant.rule}", invariant) for invariant in one.invariants]
+
+
+# ---------------------------------------------------------------- values without the specification
+
+
+def _value(value: Any) -> Value:
+    if isinstance(value, Instance):
+        return External(value.object.name) if value.object.external else _created(value)
+    if isinstance(value, list):
+        return [_value(item) for item in value]
+    if isinstance(value, dict):
+        return {name: _value(part) for name, part in value.items()}
+    return value  # type: ignore[no-any-return]
+
+
+def _created(instance: Instance) -> Created:
+    return Created(instance.object.name, {name: _value(value) for name, value in instance.values.items()})
+
+
+def _state(instance: Instance) -> dict[str, Value]:
+    """Fields as a test reads them: nested objects are records, external objects are not there."""
+
+    def read(value: Any) -> Value:
+        if isinstance(value, Instance):
+            return _state(value)
+        return [read(item) for item in value] if isinstance(value, list) else _value(value)
+
+    return {
+        name: read(value)
+        for name, value in instance.values.items()
+        if not (isinstance(value, Instance) and value.object.external)
+    }

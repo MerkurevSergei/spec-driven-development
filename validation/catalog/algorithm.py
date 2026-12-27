@@ -5,7 +5,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from validation import algorithm
-from validation.catalog.fixtures import ABOUT, DAY, OTHERWISE, PRODUCT, SERVICE, SHIPMENT, STOCK, SUM
+from validation.catalog.fixtures import (
+    ABOUT,
+    DAY,
+    OTHERWISE,
+    PRODUCT,
+    SERVICE,
+    SHIPMENT,
+    STOCK,
+    SUM,
+)
 from validation.catalog.model import Check, Example, Group, Part, Run
 from validation.report import Report
 

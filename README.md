@@ -14,11 +14,14 @@ The standard, its keywords and the validated text are in Russian. The [catalog o
 | What | Where |
 |---|---|
 | The standard (in Russian) | [стандарт/00-Обзор.md](стандарт/00-Обзор.md) |
-| Validation scripts | [validation/](validation/README.md): `python -m validation <specs folder>` |
-| Test generator | [генератор/](генератор/): `python -m генератор <specs folder> <test file>` |
+| Step 1. Check: is the spec written right | [validation/](validation/README.md): `python -m validation <specs folder>` |
+| Step 2. Cases: an input and an expected result for every rule | [cases/](cases/): `python -m cases <specs folder>` prints them |
+| Step 3. Tests: the cases as a Python file | [generation/](generation/): `python -m generation <specs folder> <test file>` |
 | Working example: a spec, its code and the generated tests | [пример/](пример/README.md) |
 | How to add it to a project and to CI (in Russian) | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
 | Releases | [CHANGELOG.md](CHANGELOG.md) |
+
+Every step reads only the result of the step before it. `python -m generation` runs all three.
 
 ## Try it
 
@@ -27,6 +30,6 @@ Python 3.10 or later.
 ```sh
 pip install -r validation/requirements.txt
 python -m validation пример/спеки
-python -m генератор пример/спеки пример/tests/test_по_спецификации.py
+python -m generation пример/спеки пример/tests/test_по_спецификации.py
 cd пример && python -m unittest discover -s tests -t .
 ```
