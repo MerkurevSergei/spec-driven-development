@@ -74,6 +74,8 @@ A subsection with the name of the type, a comment and a table of values.
 
 A value may have properties. Each property is one more column, and its header holds a name and a type: `Баллы: Число(3)` (points).
 
+Not working yet: a rule cannot read a property ([#33](https://github.com/MerkurevSergei/spec-driven-development/issues/33)).
+
 ## A nested type or its own document
 
 | When | Where to describe it |
