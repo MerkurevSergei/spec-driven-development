@@ -9,7 +9,15 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from validation.algorithm import table
-from validation.catalog.steps import CASES, CHECK, picking, reached
+from validation.catalog.steps import (
+    CASES,
+    CHECK,
+    Others,
+    checking,
+    everything,
+    picking,
+    reached,
+)
 from validation.report import Note, Report
 
 Words = tuple[str, str]  # title and note of a check, title and question of a group
@@ -29,12 +37,15 @@ class Part:
 class Example:
     """The bad document must give a remark with the name of the check, the good one must not."""
 
-    run: Run  # the script
     good: str  # the whole document given to the script
     bad: str
+    run: Run | None = None  # the script; None: "Object", it reads a folder
     script_says: str = ""  # a part of the message, for the generator: its remarks have no names yet
     underline: str = ""
     shown: tuple[Part, Part] | None = None  # bad and good; None: the lines that differ
+    file: str = "{title}.md"  # path of the document in the specification
+    bad_file: str = ""  # when the path is what is wrong
+    others: Others = ()  # more documents of the specification
 
 
 @dataclass(frozen=True)
@@ -43,6 +54,7 @@ class Check:
     en: Words
     ru: Words
     example: Example
+    checked: bool = True  # False: a rule of the standard that no script checks yet
 
 
 @dataclass(frozen=True)
@@ -62,6 +74,8 @@ class BadExample(Exception):
 def as_json(check: Check) -> dict[str, Any]:
     """Run both examples and describe the check for the site."""
     example = check.example
+    if not check.checked:
+        return _unchecked(check)
 
     def is_about(note: Note) -> bool:
         return example.script_says in note.text if example.script_says else note.id == check.id
@@ -69,26 +83,55 @@ def as_json(check: Check) -> dict[str, Any]:
     def about(report: Report) -> list[Note]:
         return [*filter(is_about, report.errors), *filter(is_about, report.questions)]
 
-    found_by, report, after = CHECK, example.run(example.bad), example.run(example.good)
+    bad_file, others = example.bad_file or example.file, example.others
+    found_by, report, after = CHECK, _report(example, bad=True), _report(example, bad=False)
     if not about(report):
-        found_by, report, after = CASES, picking(example.bad), picking(example.good)
+        found_by = CASES
+        report, after = picking(example.bad, bad_file, others), picking(example.good, example.file, others)
     found, left = about(report), about(after)
     if not found or left:
         raise BadExample(f"{check.id}: the bad example gives {report}, the good one gives {left}")
+    return {
+        "steps": [CHECK, *reached(example.good, example.file, others)],
+        "foundBy": found_by,
+        "level": "error" if found[0] in report.errors else "question",
+        "message": found[0].text,
+        **_page(check),
+    }
+
+
+def _report(example: Example, *, bad: bool) -> Report:
+    text = example.bad if bad else example.good
+    if example.run:
+        return example.run(text)
+    return checking(text, (bad and example.bad_file) or example.file, example.others)
+
+
+def _unchecked(check: Check) -> dict[str, Any]:
+    """A rule without a script. When some script starts to find the bad example, the mark in the catalog is stale."""
+    example = check.example
+    good = everything(example.good, example.file, example.others)
+    found = everything(example.bad, example.bad_file or example.file, example.others) - good
+    if found:
+        raise BadExample(f"{check.id}: a script already finds it, remove checked=False: {found}")
+    if _report(example, bad=False).errors:
+        raise BadExample(f"{check.id}: the good example has errors")
+    return {"steps": [], "foundBy": "", "level": "unchecked", "message": "", **_page(check)}
+
+
+def _page(check: Check) -> dict[str, Any]:
+    """What a reader sees whether the rule is checked or not."""
+    example = check.example
     bad, good = example.shown or difference(example.bad, example.good)
     if not any(example.underline in t for t in [*bad.text, *bad.head, *(c for row in bad.rows for c in row)]):
         raise BadExample(f"{check.id}: «{example.underline}» is not in the shown part {bad}")
     return {
         "id": check.id,
-        "steps": [CHECK, *reached(example.good)],
-        "foundBy": found_by,
-        "level": "error" if found[0] in report.errors else "question",
         "en": {"title": check.en[0], "note": check.en[1]},
         "ru": {"title": check.ru[0], "note": check.ru[1]},
         "bad": vars(bad),
         "good": vars(good),
         "mark": example.underline,
-        "message": found[0].text,
     }
 
 

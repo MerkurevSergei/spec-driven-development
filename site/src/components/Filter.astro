@@ -1,6 +1,6 @@
 ---
 import { T } from '../data/words.mjs';
-const { total, errors, questions, check, cases, lang = 'en' } = Astro.props;
+const { total, errors, questions, check, cases, unchecked, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 ---
 <form class="filter not-content" role="search" aria-label={t.filter}>
@@ -13,6 +13,7 @@ const t = (T as any)[lang];
     {check > 0 && cases > 0 && <>
       <label><input type="radio" name="level" value="check" /><span>{t.fCheck} {check}</span></label>
       <label><input type="radio" name="level" value="cases" /><span>{t.fCases} {cases}</span></label></>}
+    {unchecked > 0 && <label><input type="radio" name="level" value="unchecked" /><span>{t.fUnchecked} {unchecked}</span></label>}
   </fieldset>
   <output aria-live="polite" data-none={t.none} data-shown={t.shown}></output>
 </form>
