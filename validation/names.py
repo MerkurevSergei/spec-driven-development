@@ -264,6 +264,8 @@ def _check_default(field: Field, where: str) -> None:
         return
     try:
         value = _constant(field.type.default, {})
+        if value is None:
+            return  # a constraint is checked when there is a value
         broken = [c for c in field.constraints if not _constant(c.condition, {field.name: value})]
     except _NotConstant:
         return
@@ -271,7 +273,9 @@ def _check_default(field: Field, where: str) -> None:
         raise SpecError(
             f"{where}: значение по умолчанию не сравнить с ограничением: у них разные типы"
         ) from None
-    if value is not None and broken:
+    except ZeroDivisionError:
+        raise SpecError(f"{where}: в значении по умолчанию деление на ноль") from None
+    if broken:
         raise SpecError(
             f"{where}: значение по умолчанию {value} нарушает ограничение «{broken[0].text}»; "
             "задайте другое после «=»"

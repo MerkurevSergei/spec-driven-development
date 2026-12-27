@@ -115,6 +115,20 @@ class Names(unittest.TestCase):
         with self.assertRaisesRegex(SpecError, "«Возвращена» нет в перечислении СтатусЗаказа"):
             check_names({"Заказ": order}, {"Заказ": "Заказ.md"})
 
+    def with_type(self, kind: str) -> None:
+        """Read a document whose field «Сумма» has this type and this constraint."""
+        text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
+        order = read_document(text.replace("Число(5) | ≥ 0 «Сумма меньше нуля»", kind), "Заказ.md")
+        check_names({"Заказ": order}, {"Заказ": "Заказ.md"})
+
+    def test_empty_default_has_nothing_to_check(self) -> None:
+        self.with_type("Строка(100)? = null | Длина ≥ 1")
+        self.with_type("Число(5)? = null | ≥ 1")
+
+    def test_default_divided_by_zero(self) -> None:
+        with self.assertRaisesRegex(SpecError, "Сумма: в значении по умолчанию деление на ноль"):
+            self.with_type("Число(5) = 1 / 0 | —")
+
     def test_default_breaks_a_constraint(self) -> None:
         text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
         order = read_document(text.replace("Число(5) |", "Число(5) = -1 |"), "Заказ.md")
