@@ -1,4 +1,4 @@
-# Spec-Driven Development
+# Strict Spec-Driven Development
 
 [English](README.md)
 
