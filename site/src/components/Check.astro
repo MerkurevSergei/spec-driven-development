@@ -2,6 +2,7 @@
 import { find } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
 import Snippet from './Snippet.astro';
+import Steps from './Steps.astro';
 const { script, id, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const c = find(script, id) as any;
@@ -19,10 +20,11 @@ const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10)
 ---
 <div class="check not-content">
   <p class="meta"><span class={`level ${c.level}`}>{t[c.level]}</span>{' '}<code>{c.id}</code></p>
+  <Steps steps={c.steps} lang={lang} />
   <p class="note" set:html={code(c[lang].note)} />
   <div class="pair">
     <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.bad}</figcaption><Snippet part={c.bad} mark={c.mark} lang={lang} widths={widths} />
-      <p class="said"><span>{t.output}</span> <span lang="ru" set:html={code(said)} /></p></figure>
+      <p class="said"><span>{t.output(t.steps[c.foundBy])}</span> <span lang="ru" set:html={code(said)} /></p></figure>
     <figure class="good"><figcaption><span aria-hidden="true">✓</span> {t.good}</figcaption><Snippet part={c.good} lang={lang} widths={widths} /></figure>
   </div>
 </div>

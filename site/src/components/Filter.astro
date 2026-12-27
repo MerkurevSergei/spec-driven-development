@@ -1,6 +1,6 @@
 ---
 import { T } from '../data/words.mjs';
-const { total, errors, questions, lang = 'en' } = Astro.props;
+const { total, errors, questions, check, cases, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 ---
 <form class="filter not-content" role="search" aria-label={t.filter}>
@@ -10,6 +10,9 @@ const t = (T as any)[lang];
     {errors > 0 && questions > 0 && <>
       <label><input type="radio" name="level" value="error" /><span>{t.fErrors} {errors}</span></label>
       <label><input type="radio" name="level" value="question" /><span>{t.fQuestions} {questions}</span></label></>}
+    {check > 0 && cases > 0 && <>
+      <label><input type="radio" name="level" value="check" /><span>{t.fCheck} {check}</span></label>
+      <label><input type="radio" name="level" value="cases" /><span>{t.fCases} {cases}</span></label></>}
   </fieldset>
   <output aria-live="polite" data-none={t.none} data-shown={t.shown}></output>
 </form>
@@ -23,7 +26,7 @@ const t = (T as any)[lang];
       const q = input.value.trim().toLowerCase(), level = (new FormData(form).get('level') as string) ?? '';
       let n = 0;
       for (const c of rows) {
-        const ok = (!q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q)) && (!level || c.dataset.level === level);
+        const ok = (!q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q)) && (!level || c.dataset.level === level || c.dataset.found === level);
         c.hidden = !ok; if (ok) n++;
       }
       for (const s of sections) s.hidden = !s.querySelector('li:not([hidden])');

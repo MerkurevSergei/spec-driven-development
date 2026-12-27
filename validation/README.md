@@ -25,4 +25,4 @@ Keep algorithms and objects in separate folders: the generator accepts only obje
 
 The name in brackets is the name of the check. Search for it: `wording.py` or `algorithm.py` has the rule, `catalog/` has the example. "Object" does not name its errors yet.
 
-Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`: the tests run every example, so an example can't disagree with its script.
+Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`: the tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.

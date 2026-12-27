@@ -67,3 +67,5 @@ h1 { text-wrap: balance; }
 .site-title { color: var(--sl-color-white); gap: .625rem; }
 @media (max-width: 72rem) { .site-title { font-size: 1rem; line-height: 1.2; white-space: normal; } }
 .site-title img { height: 1.625rem; width: 1.625rem; }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .5rem 0 0 !important; padding: 0; font-size: .8125rem; }
+.steps li { margin: 0 !important; } .steps .on { color: var(--sl-color-white); } .steps .on span:first-of-type { color: var(--good); font-weight: 700; } .steps .off { color: var(--sl-color-gray-3); }
