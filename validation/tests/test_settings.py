@@ -3,14 +3,17 @@
 import contextlib
 import io
 import tempfile
+import unicodedata
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 
 from cases.__main__ import main as cases_main
 from generation.__main__ import main as generation_main
 from validation.__main__ import main as check_main
 from validation.catalog import object
-from validation.catalog.fixtures import SPECS
+from validation.catalog.fixtures import GUIDES, SERVICE, SHIPMENT, SPECS
+from validation.catalog.object_example import CASE
 from validation.catalog.steps import specs_with
 from validation.settings import CASES, CHECK, TESTS, SettingsError, read_settings
 
@@ -117,20 +120,126 @@ class Settings(unittest.TestCase):
             ("[rules]\nno-pronouns = on", "слово «on» неизвестно: бывают off, check, cases, tests"),
             ("[rules]\nno-pronouns = off\nno-pronouns = check", "«no-pronouns» записано дважды"),
             ("[rules]\nno-pronouns", "строка 2: нужно «правило = слово»"),
-            ("[steps]\ncheck = off", "раздела \\[steps\\] не бывает"),
+            ("[steps]\ncheck = off", "раздел \\[steps\\]: такого документа нет"),
+            ("[Задачи.md]\nall = off", "раздел \\[Задачи.md\\]: .* может быть, «Задача.md»?"),
+            ("[Правила/*]\nall = off", "раздел \\[Правила/\\*\\]: такого документа нет"),
             ("no-pronouns = off", "первая строка — \\[rules\\]"),
-            ("", "нет раздела \\[rules\\]"),
         ):
             with self.subTest(text=text), tempfile.TemporaryDirectory() as folder:
                 Path(folder, "rules.ini").write_text(text, encoding="utf-8")
                 with self.assertRaisesRegex(SettingsError, says):
-                    read_settings(Path(folder))
+                    read_settings(Path(folder), ["Задача.md"])
 
     def test_a_comment_and_a_mark_of_windows_are_fine(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             text = "[rules]\r\n# в описаниях можно\r\nno-pronouns = off  # пока\r\n"
             Path(folder, "rules.ini").write_text(text, encoding="utf-8-sig", newline="")
-            self.assertEqual(read_settings(Path(folder)).last_step("no-pronouns"), "off")
+            self.assertEqual(read_settings(Path(folder), []).of("Задача.md").last_step("no-pronouns"), "off")
+
+
+class OfDocuments(unittest.TestCase):
+    """Every document has its own rules, and a command can be about some of them."""
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        for path in SPECS.rglob("*.md"):
+            self.write(path.relative_to(SPECS).as_posix(), path.read_text(encoding="utf-8"))
+
+    def write(self, path: str, text: str) -> None:
+        (self.folder / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.folder / path).write_text(text, encoding="utf-8")
+
+    def run_step(self, main: Callable[[list[str]], int], *paths: str) -> tuple[int, str]:
+        out = io.StringIO()
+        more = [str(self.folder / "tests.py")] if main is generation_main else []
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main([*(str(self.folder / path) for path in paths or (".",)), *more])
+        return code, out.getvalue()
+
+    def words(self, text: str, document: str = "Задача.md") -> tuple[str, str]:
+        """The words for all rules and for one of them."""
+        self.write("rules.ini", text)
+        rules = read_settings(self.folder, ["Задача.md", "Правила/Скидка.md"]).of(document)
+        return rules.all, rules.last_step("known-types")
+
+    def test_a_section_makes_the_common_words_more_exact(self) -> None:
+        common = "[rules]\nall = check\nknown-types = off\n"
+        self.assertEqual(self.words(common), ("check", "off"))
+        self.assertEqual(self.words(common + "[Задача.md]\nknown-types = cases"), ("check", "cases"))
+        self.assertEqual(self.words(common + "[Задача.md]\nall = tests"), ("tests", "tests"))
+        self.assertEqual(self.words(common + "[Правила/*]\nall = tests"), ("check", "off"))
+        self.assertEqual(self.words("[Правила/*]\nall = off", "Правила/Скидка.md"), ("off", "off"))
+
+    def test_the_name_of_a_document_is_stronger_than_a_pattern(self) -> None:
+        text = "[Правила/Скидка.md]\nall = tests\n[*]\nall = off\n[Правила/*]\nall = check"
+        self.assertEqual(self.words(text, "Правила/Скидка.md")[0], "tests")
+        self.assertEqual(self.words(text)[0], "off")
+
+    def test_a_path_from_another_system(self) -> None:
+        self.assertEqual(self.words("[Правила\\Скидка.md]\nall = off", "Правила/Скидка.md")[0], "off")
+        self.write("rules.ini", "[Файл й.md]\nall = off")
+        apart = unicodedata.normalize("NFD", "Файл й.md")
+        self.assertEqual(read_settings(self.folder, [apart]).of(apart).all, "off")
+
+    def test_every_document_goes_as_far_as_it_is_ready(self) -> None:
+        self.write("Правила/Отправка.md", SHIPMENT)
+        self.write("Правила/Выбор службы.md", SERVICE)
+        self.write("Правила/Справочники.md", GUIDES)
+        self.write("Черновик.md", "# Черновик\n\nПока просто мысли и т. п.")
+        self.write("Счёт.md", TASK.replace("# Задача", "# Счёт").replace("Булево = Ложь", "Логическое"))
+        self.write(
+            "rules.ini",
+            "[rules]\nall = off\n[Задача.md]\nall = tests\n[Правила/*]\nall = check\n"
+            "[Правила/Справочники.md]\nall = off",
+        )
+        code, out = self.run_step(check_main)
+        self.assertEqual((code, "3 documents: 0 errors" in out), (0, True), out)
+        self.assertIn("Пропущено документов: 4", out)
+        for main in (cases_main, generation_main):
+            code, out = self.run_step(main)
+            self.assertEqual((code, "Счёт" in out), (0, False), out)
+        self.write("Правила/Отправка.md", SHIPMENT.replace("- **Район** — часть", "Район — часть"))
+        self.assertIn("Правила/Отправка.md: error: ", self.run_step(check_main)[1])
+
+    def test_one_document_and_several(self) -> None:
+        self.write("Дело.md", CASE.replace("| Модуль |", "| Файл |"))
+        self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Задача.md")[1])
+        self.assertIn("2 documents: 2 errors", self.run_step(check_main, "Задача.md", "Дело.md")[1])
+        self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Интеграции/Почта.md")[1])
+        self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Интеграции")[1])
+        self.assertEqual(self.run_step(generation_main)[0], 1)
+        self.assertEqual(self.run_step(generation_main, "Задача.md")[0], 0)
+        alone = (self.folder / "tests.py").read_text(encoding="utf-8")
+        (self.folder / "Дело.md").unlink()
+        self.run_step(generation_main)
+        self.assertEqual(alone, (self.folder / "tests.py").read_text(encoding="utf-8"))
+
+    def test_settings_are_found_above_the_document(self) -> None:
+        self.write("rules.ini", "[rules]\nall = check\n[Интеграции/*]\nall = off")
+        self.assertIn("выключен", self.run_step(check_main, "Интеграции/Почта.md")[1])
+        self.assertIn("выключен", self.run_step(cases_main, "Задача.md")[1])
+
+    def test_mistakes_of_a_linked_document(self) -> None:
+        mail = (SPECS / "Интеграции" / "Почта.md").read_text(encoding="utf-8")
+        self.write("Интеграции/Почта.md", mail.replace("## Техническое", "## Заметки\n\n## Техническое"))
+        self.assertEqual(self.run_step(generation_main, "Задача.md")[0], 0)
+        self.assertEqual(self.run_step(generation_main)[0], 1)
+        self.write("Интеграции/Почта.md", mail.replace("Текст: Строка(200)", "Текст: Слова"))
+        self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Задача.md")[1])
+        code, out = self.run_step(generation_main, "Задача.md")
+        self.assertEqual(code, 1)
+        self.assertIn("«Слова» [known-types] (на этот документ ссылаются", out)
+
+    def test_wrong_paths(self) -> None:
+        self.assertIn("нет такой папки или документа", self.run_step(check_main, "Нет.md")[1])
+        self.write("предлагаемые-изменения/Задача.md", TASK)
+        self.assertIn("не читаются", self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1])
+        for one in ("а", "б"):
+            self.write(f"{one}/Дело.md", CASE)
+            self.write(f"{one}/rules.ini", "[rules]\nall = check")
+        self.assertIn("разные rules.ini", self.run_step(check_main, "а/Дело.md", "б/Дело.md")[1])
 
 
 if __name__ == "__main__":

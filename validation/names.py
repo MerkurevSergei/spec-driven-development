@@ -43,12 +43,40 @@ def check_names(objects: Specification, places: dict[str, Place]) -> None:
         _Document(one, objects, places[one.name]).check()
 
 
+def linked(one: Object, objects: Specification) -> set[str]:
+    """Names of the objects that this one uses, step by step, itself included."""
+    owners = {name: other.name for other in objects.values() for name in (*other.enumerations, *other.nested)}
+    owners |= {name: name for name in objects}
+    found, queue = {one.name}, [one]
+    while queue:
+        for target in _targets(queue.pop()):
+            owner = owners.get(target)
+            if owner is not None and owner not in found:
+                found.add(owner)
+                queue.append(objects[owner])
+    return found
+
+
+def _targets(one: Object) -> set[str]:
+    """Names of types after `Ссылка` in the document."""
+    types: list[Type | None] = [f.type for fields in (one.fields, *one.nested.values()) for f in fields]
+    for method in one.methods.values():
+        types += [method.answer, *(parameter.type for parameter in method.parameters)]
+    found = set()
+    while types:
+        kind = types.pop()
+        if kind is not None:
+            types.append(kind.item)
+            if kind.target:
+                found.add(kind.target)
+    return found
+
+
 class _Document:
     def __init__(self, one: Object, objects: Specification, place: Place):
         self.object = one
         self.objects = objects
         self.place = place
-        self.complete = not any(other.unread for other in objects.values())
         self.values: Scope = {
             value: Type("Ссылка", target=enumeration.name)
             for other in objects.values()
@@ -60,6 +88,9 @@ class _Document:
             name: one for other in objects.values() for name, one in other.enumerations.items()
         }
         self.types = {*objects, *self.nested, *self.enumerations}
+        # a type that nobody knows can stand in any document that is not read
+        near = linked(one, objects) if _targets(one) <= self.types else set(objects)
+        self.complete = not any(objects[name].unread for name in near)
 
     def check(self) -> None:
         for title, fields in [("Реквизиты", self.object.fields), *self.object.nested.items()]:

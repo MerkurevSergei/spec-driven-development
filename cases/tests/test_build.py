@@ -66,7 +66,7 @@ STOCK = """# Склад
 
 
 def cases_of(methods: str) -> dict[str, MethodCase]:
-    objects, _ = read({"Счёт.md": DOCUMENT.format(methods=methods), "Склад.md": STOCK})
+    objects = read({"Счёт.md": DOCUMENT.format(methods=methods), "Склад.md": STOCK}).objects
     return {
         case.name: case for group in build(objects) for case in group.cases if isinstance(case, MethodCase)
     }

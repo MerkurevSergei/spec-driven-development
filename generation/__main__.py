@@ -1,4 +1,4 @@
-"""python -m generation <specs folder> <test file>: check the specification, pick the cases, write the tests."""
+"""python -m generation <folder or documents> <test file>: check the documents, pick the cases, write the tests."""
 
 from __future__ import annotations
 
@@ -7,25 +7,26 @@ from pathlib import Path
 
 from cases.__main__ import cases_of, explain, is_off
 from generation.writer import write
-from validation.settings import TESTS, SettingsError, read_settings
+from validation.documents import open_documents
+from validation.settings import TESTS, SettingsError
 from validation.spec import SpecError
 
 
 def main(arguments: list[str]) -> int:
-    if len(arguments) != 2 or not Path(arguments[0]).is_dir():
-        print("usage: python -m generation <specs folder> <test file>", file=sys.stderr)
+    if len(arguments) < 2 or not arguments[-1].endswith(".py"):
+        print("usage: python -m generation <folder or documents> <test file .py>", file=sys.stderr)
         return 2
-    folder = Path(arguments[0])
+    *paths, tests = map(Path, arguments)
     try:
-        settings = read_settings(folder)
-        if is_off(settings, TESTS):
+        documents = open_documents(paths)
+        if is_off(documents, TESTS):
             return 0
-        cases = cases_of(folder, TESTS, settings)
+        cases = cases_of(documents, TESTS)
     except (SpecError, SettingsError) as error:
         explain(error)
         return 1
-    Path(arguments[1]).write_text(write(cases), encoding="utf-8")
-    print(f"{arguments[1]}: {sum(len(group.cases) for group in cases)} tests")
+    tests.write_text(write(cases), encoding="utf-8")
+    print(f"{tests}: {sum(len(group.cases) for group in cases)} tests")
     return 0
 
 

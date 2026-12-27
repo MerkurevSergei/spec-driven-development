@@ -10,14 +10,14 @@ Three scripts read a specification before the tests are generated. They only rea
 
 ```sh
 pip install -r validation/requirements.txt
-python -m validation <folder>
+python -m validation <folder or documents>
 ```
 
 An **error** makes the exit code 1. Wording reports errors only in an algorithm, elsewhere every remark is a question. A **question** is for the author to answer and does not change the exit code.
 
 Some mistakes show only when the rules run: a row that never happens, a rule that never ends. They are found in the next step, `python -m cases <folder>`.
 
-Keep algorithms and objects in separate folders: the generator accepts only object documents.
+Algorithms and objects can be in one folder: the next steps skip algorithms. A document that is neither of them, next to objects, gets a remark from "Object": turn its rules off.
 
 ```
 Отправка.md: error: 2.2 Метка: местоимение «его»: назвать предмет: Сложить его с зоной. [no-pronouns]
@@ -25,6 +25,6 @@ Keep algorithms and objects in separate folders: the generator accepts only obje
 
 The name in brackets is the name of the check. Search for it: `wording.py`, `algorithm.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py` and `names.py` has the rule, `catalog/` has the example.
 
-A project turns rules off in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/settings.md). `known_rules.ini` lists all the names. `python -m validation.catalog` writes it, do not edit it by hand.
+A project turns rules off, for all documents or for one, in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/settings.md). `known_rules.ini` lists all the names. `python -m validation.catalog` writes it, do not edit it by hand.
 
 Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`: the tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
