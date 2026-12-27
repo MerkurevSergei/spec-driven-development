@@ -1,8 +1,8 @@
-# Spec-Driven Development
+# Strict Spec-Driven Development
 
 [Русский](README.ru.md)
 
-Write a specification that its owner can read without code and a machine can read without guessing.
+**Check the spec. Generate the tests.** Write a specification that its owner can read without code and a machine can read without guessing.
 
 1. **Write** a document for each object: fields, enums, and methods as decision tables.
 2. **Validate** it. Vague words, open lists and missing cases are reported before anything is generated.
