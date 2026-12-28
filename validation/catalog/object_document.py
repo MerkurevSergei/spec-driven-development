@@ -75,6 +75,7 @@ CHECKS = [
             good="# Задача\n",
             bad="# Дело\n",
             underline="Дело",
+            bad_file="Задача.md",  # the page shows the path: the rule is about it too
         ),
     ),
     Check(

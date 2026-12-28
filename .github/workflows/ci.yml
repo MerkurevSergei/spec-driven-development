@@ -40,7 +40,7 @@ jobs:
           python-version: '3.14'
       - run: pip install -r validation/requirements.txt
       - run: python -m validation.catalog site/src/data/checks.json
-      - run: python -m validation.catalog.pack site/public/python/scripts.zip
+      - run: python -m validation.catalog.pack site/public/python
       - uses: withastro/action@v6
         with:
           path: site

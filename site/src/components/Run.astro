@@ -3,7 +3,7 @@ import { find } from '../data/catalog.mjs';
 import { brief } from '../browser/said.mjs';
 import { T } from '../data/words.mjs';
 const { id, lang = 'en' } = Astro.props;
-const t = (T as any)[lang], c = find(id) as any, { bad, good, at, badFile, goodFile } = c.run;
+const t = (T as any)[lang], c = find(id) as any, { bad, good, at, badFile, goodFile, language } = c.run;
 const said = brief(c.message, bad), end = at < 0 ? 0 : at + c.mark.length;
 const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.runChanged, clean: t.runClean, failed: t.runFailed, error: t.error, question: t.question };
 ---
@@ -13,7 +13,7 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
       <label><input type="radio" name={`run-${id}`} data-text={bad} data-file={badFile} data-bad autocomplete="off" checked /><span>{t.bad}</span></label>
       <label><input type="radio" name={`run-${id}`} data-text={good} data-file={goodFile} autocomplete="off" /><span>{t.good}</span></label>
     </fieldset>
-    <span class="language" title={t.runLanguage}>Python</span>
+    <span class="language" title={t.runLanguage(language)}>{language}</span>
     <button type="button" aria-label={t.runCheck} title={t.runCheck}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg></button>
   </div>
   {badFile && <input type="text" lang="ru" aria-label={t.runPath} value={badFile} spellcheck="false" autocomplete="off" />}
@@ -25,6 +25,8 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
   import { brief } from '../browser/said.mjs';
   type Remark = { level: string; text: string };
   type Answer = { key?: number; stage?: string; failed?: boolean; own: Remark[] };
+  // rules in JavaScript run here at once, the others need Python
+  const inPage = import.meta.glob<(text: string, file: string) => string[]>('../../../validation/js/*.mjs', { eager: true, import: 'default' });
   // one Python for all the cards of the page: it starts with the first run
   let worker: Worker | undefined, stage = 'python', key = 0;
   const waiting = new Map<number, (answer: Answer) => void>(), loading = new Set<() => void>();
@@ -56,9 +58,11 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
       // the text under the editor gives it the height
       const reflect = () => { mirror.textContent = `${area.value}\n`; };
       const clean = () => say('clean', `✓ ${words.clean}`);
+      const check = inPage[`../../../validation/js/${this.dataset.id}.mjs`];
       let timer = 0;
       let last = 0;
       const run = () => {
+        if (check) { const [first] = check(area.value, path?.value ?? ''); return first ? say(this.dataset.level!, brief(first, area.value), words[this.dataset.level!]) : clean(); }
         const mine = ++last;
         loading.add(wait); wait();
         ask(this.dataset.worker!, { id: this.dataset.id, text: area.value, file: path?.value ?? '' }, ({ failed, own: [first] }) => {
@@ -75,7 +79,9 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
         const { type, dataset } = target as HTMLInputElement;
         last++; clearTimeout(timer);
         if (type !== 'radio') {
-          reflect(); say('changed', words.changed);
+          reflect();
+          if (check) return run();
+          say('changed', words.changed);
           if (!stage) timer = window.setTimeout(run, 400); // Python is here already
           return;
         }

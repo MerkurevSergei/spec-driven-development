@@ -75,7 +75,7 @@ pip install -r validation/requirements.txt
 python -m unittest
 python -m validation пример/спеки
 python -m validation.catalog site/src/data/checks.json
-python -m validation.catalog.pack site/public/python/scripts.zip
+python -m validation.catalog.pack site/public/python
 cd site && npm ci && npm run build
 ```
 
