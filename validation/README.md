@@ -6,7 +6,7 @@ Three scripts read a specification before the tests are generated. They only rea
 |---|---|---|
 | Wording | The text of any document. In an object document, only comments and descriptions | Words that two people understand differently |
 | Algorithm | A document with `**Вход:**`, steps and `**Выход:**` | Missing cases, values from nowhere, examples that contradict the rules |
-| Object | A folder of documents with `## Техническое соответствие` | Sections, tables, types and expressions that are written wrong |
+| Object | A folder of documents with `## Техническое соответствие` | Sections, tables, types and expressions that are written wrong. Asks about what is forgotten: a state without a way in, an empty field, an undo that misses something |
 
 ```sh
 pip install -r validation/requirements.txt
@@ -23,8 +23,8 @@ Algorithms and objects can be in one folder: the next steps skip algorithms. A d
 Отправка.md: error: 2.2 Метка: местоимение «его»: назвать предмет: Сложить его с зоной. [no-pronouns]
 ```
 
-The name in brackets is the name of the check. Search for it: `wording.py`, `algorithm.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py` and `names.py` has the rule, `catalog/` has the example.
+The name in brackets is the name of the check. Search for it: `wording.py`, `algorithm.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py`, `names.py` and `questions.py` has the rule, `catalog/` has the example.
 
 A project turns rules off, for all documents or for one, in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/settings.md). `known_rules.ini` lists all the names. `python -m validation.catalog` writes it, do not edit it by hand.
 
-Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`: the tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
+Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`, and `catalog/sections.py` says where each rule stands: by the question that it answers, not by the script. The tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.

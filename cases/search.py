@@ -21,18 +21,16 @@ from cases.interpreter import (
 from validation.spec import (
     Assign,
     Attribute,
-    Call,
     Constraint,
     ForEach,
     Invariant,
     Method,
-    Name,
     Node,
     Object,
     Specification,
     Type,
+    actions_of,
     names_in,
-    walk,
 )
 
 STATES_LIMIT = 5000
@@ -123,6 +121,7 @@ class Search:
             where = f"{one.name}.{method.name}.{parameter.name}"
             values.append(_candidates(parameter.type, constants, run, where))
         for chosen in itertools.islice(itertools.product(*values), STATES_LIMIT):
+            run.steps = 0  # every state is a run of its own
             state = {field.name: value for field, value in zip(fields, chosen)}
             if run.broken_rule(run.create(one.name, state)) is None:
                 yield state, {p.name: value for p, value in zip(method.parameters, chosen[len(fields) :])}
@@ -187,31 +186,9 @@ def arguments_of(method: Method, parameters: Names) -> list[Any]:
     return [copy.deepcopy(parameters[parameter.name]) for parameter in method.parameters]
 
 
-def changed_by(one: Object, method: Method, seen: set[str] | None = None) -> set[str]:
-    """Fields that the method can change, together with the own methods that it calls."""
-    seen = set() if seen is None else seen
-    seen.add(method.name)
-    changed: set[str] = set()
-    for node in _nodes(method):
-        for part in walk(node):
-            if isinstance(part, Assign):
-                target: Node = part.target
-                while isinstance(target, Attribute):
-                    target = target.owner
-                changed |= {target.name} if isinstance(target, Name) else set()
-            elif isinstance(part, Call) and part.owner is None and part.method in {*one.methods} - seen:
-                changed |= changed_by(one, one.methods[part.method], seen)
-    return changed
-
-
-def _nodes(method: Method) -> Iterator[Node | None]:
-    for row in method.rows:
-        yield from (*row.actions, *row.compensation, row.answer)
-
-
 def _read_by(method: Method) -> set[str]:
     """Names that the actions, the compensations and the answers read. A field that is only assigned is not read."""
-    return set().union(*map(_read_in, _nodes(method)))
+    return set().union(*map(_read_in, actions_of(method)))
 
 
 def _read_in(node: Node | None) -> set[str]:

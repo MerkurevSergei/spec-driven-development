@@ -10,6 +10,7 @@ import validation
 from validation.catalog.__main__ import SCRIPTS, build, known_rules
 from validation.catalog.fixtures import SHIPMENT, TASK
 from validation.catalog.model import BadExample, as_json
+from validation.catalog.sections import SECTIONS
 from validation.catalog.steps import reached
 from validation.settings import CASES, KNOWN, TESTS
 
@@ -18,15 +19,12 @@ FILES = {  # where the remarks of a script are made
     "wording": ["validation/wording.py"],
     "algorithm": ["validation/algorithm.py"],
     "object": [
-        *(f"validation/{name}.py" for name in ("document", "expressions", "markdown", "names")),
+        *(f"validation/{name}.py" for name in ("document", "expressions", "markdown", "names", "questions")),
         "cases/build.py",
         "cases/interpreter.py",
     ],
 }
-PAGES = {
-    name: {check.id for group in groups for check in group.checks if check.checked}
-    for name, groups in SCRIPTS.items()
-}
+PAGES = {name: {check.id for check in checks if check.checked} for name, checks in SCRIPTS.items()}
 
 
 def names_in_code(script: str) -> set[str]:
@@ -45,8 +43,8 @@ def names_in_code(script: str) -> set[str]:
 
 class Catalog(unittest.TestCase):
     def test_every_example_shows_its_rule(self) -> None:
-        for name, groups in SCRIPTS.items():
-            for check in (c for group in groups for c in group.checks):
+        for name, checks in SCRIPTS.items():
+            for check in checks:
                 with self.subTest(script=name, check=check.id):
                     as_json(check)
 
@@ -55,11 +53,10 @@ class Catalog(unittest.TestCase):
             with self.subTest(script=name):
                 self.assertEqual(names_in_code(name), pages)
 
-    def test_settings_know_every_rule(self) -> None:
+    def test_every_shown_line_is_translated_and_settings_know_every_rule(self) -> None:
         written = KNOWN.read_text(encoding="utf-8")
-        self.assertEqual(
-            written, known_rules(), "run: python -m validation.catalog site/src/data/checks.json"
-        )
+        text = "run: python -m validation.catalog site/src/data/checks.json"
+        self.assertEqual(written, known_rules(build()), text)
 
     def test_marks_of_the_steps_come_from_a_run(self) -> None:
         self.assertEqual(reached(TASK), [CASES, TESTS])
@@ -67,21 +64,20 @@ class Catalog(unittest.TestCase):
         self.assertEqual(reached(SHIPMENT), [])  # steps in words: nobody can run them yet
 
     def test_a_rule_that_is_checked_can_not_be_marked_as_unchecked(self) -> None:
-        checks = [check for group in SCRIPTS["object"] for check in group.checks]
+        checks = SCRIPTS["object"]
         with self.assertRaisesRegex(BadExample, "remove checked=False"):
             as_json(replace(next(check for check in checks if check.checked), checked=False))
         with self.assertRaisesRegex(BadExample, "the bad example gives"):
             as_json(replace(next(check for check in checks if not check.checked), checked=True))
 
-    def test_every_shown_line_is_translated(self) -> None:
-        build()
-
-    def test_groups_are_short_and_ids_are_unique(self) -> None:
-        ids = [check.id for groups in SCRIPTS.values() for group in groups for check in group.checks]
-        self.assertEqual(len(ids), len(set(ids)))
-        for group in (group for groups in SCRIPTS.values() for group in groups):
+    def test_every_rule_stands_in_one_group_and_groups_are_short(self) -> None:
+        groups = [group for section in SECTIONS for group in section.groups]
+        placed = [rule for group in groups for rule in group.rules.split()]
+        self.assertEqual(sorted(placed), sorted(check.id for checks in SCRIPTS.values() for check in checks))
+        self.assertEqual(len(groups), len({group.id for group in groups}))
+        for group in groups:
             with self.subTest(group=group.id):
-                self.assertLessEqual(len(group.checks), 8)
+                self.assertLessEqual(len(group.rules.split()), 8)
 
 
 if __name__ == "__main__":

@@ -100,7 +100,7 @@ class Settings(unittest.TestCase):
 
     def test_any_rule_can_be_off(self) -> None:
         """The check is silent, and the next steps either work or say what they miss."""
-        for check in (c for group in object.GROUPS for c in group.checks if c.checked):
+        for check in (c for c in object.CHECKS if c.checked):
             example = check.example
             with (
                 self.subTest(rule=check.id),

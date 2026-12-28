@@ -135,6 +135,53 @@ class Wording(unittest.TestCase):
                     wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors, []
                 )
 
+    def test_measures(self) -> None:
+        for text, expected in (
+            ("Для дорогих товаров нужна страховка.", ["measure-has-limit"]),
+            ("Взять самый дорогой товар, если товаров больше 3.", []),
+            ("Если короткий срок меньше 2 дней, доставить.", []),
+            ("Дорогой товар лежит на складе.", []),  # not a condition
+            ("Склад открыт с 9:00 до 18:00.", ["range-ends"]),
+            ("Склад открыт с 9:00 до 18:00 включительно.", []),
+            ("Комиссия 3 процента.", ["percent-of-what"]),
+            ("Комиссия 3 % общей суммы заказа и 5 % от цены.", []),
+            ("Ответить немедленно.", ["exact-time"]),
+            ("Ответить сразу после оплаты.", []),
+            ("Проверять регулярно.", ["exact-amount"]),
+        ):
+            with self.subTest(text):
+                ids = ["measure-has-limit", "range-ends", "percent-of-what", "exact-time", "exact-amount"]
+                found = wording.check("Склад", False, f"**Склад** — дом.\n\n{text}", OTHERS).questions
+                self.assertEqual([note.id for note in found if note.id in ids], expected)
+
+    def test_short_forms(self) -> None:
+        def asked(text: str, other: str = "") -> bool:
+            rest = wording.Documents(texts={"Другой": other})
+            found = wording.check("Склад", False, f"**Склад** — дом.\n\n{text}", rest).questions
+            return any(note.id == "short-forms-explained" for note in found)
+
+        self.assertTrue(asked("Груз идёт в ПВЗ."))
+        self.assertFalse(asked("Груз идёт в ПВЗ.", "**Пункт выдачи** (ПВЗ) — место."))
+        self.assertFalse(asked("Груз идёт в ПВЗ (пункт выдачи)."))
+        self.assertFalse(asked("Цена с НДС, а `ПВЗ` — код. Это НЕ склад."))
+
+    def test_a_choice_of_one(self) -> None:
+        def asked(*rows: str) -> list[str]:
+            old = "| Зона | Найти район заказа в «Тарифах доставки». | Тверская, 5 — центр |\n|  | Если район"
+            self.assertIn(old, SHIPMENT)
+            new = "\n".join(rows) + "\n|  | Если район"
+            text = SHIPMENT.replace(old, new).replace("|  | Если район не найден, записать «нет». |  |\n", "")
+            ids = ("nothing-found-is-covered", "tie-is-broken")
+            return [note.id for note in shipment(text).questions if note.id in ids]
+
+        nearest = "| Зона | Найти ближайший к адресу заказа склад. | центр |"
+        self.assertEqual(asked(nearest), ["nothing-found-is-covered", "tie-is-broken"])
+        self.assertEqual(asked(nearest, "|  | Если склад не найден, записать «нет». |  |"), ["tie-is-broken"])
+        equal = "|  | Если складов несколько, выбрать первый склад по алфавиту. | центр |"
+        self.assertEqual(asked(nearest, equal), ["nothing-found-is-covered"])
+        self.assertEqual(asked("| Зона | Найти наименьшую цену заказа. | 5 |"), ["nothing-found-is-covered"])
+        self.assertEqual(asked("| Зона | Записать зону заказа. | центр |"), [])
+
     def test_questions_about_a_definition(self) -> None:
         for text, question in (
             ("**Группа** — ряд заказов.", "первая фраза"),

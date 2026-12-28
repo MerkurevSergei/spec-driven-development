@@ -76,7 +76,7 @@ python -m validation.catalog site/src/data/checks.json
 cd site && npm ci && npm run build
 ```
 
-Новая проверка попадает в `validation/catalog/` в том же PR: группа, название на двух языках, плохой и хороший пример. Имя замечания в коде, `report.error("no-pronouns", …)`, совпадает с именем в каталоге, иначе тест красный. Страницы сайта порождаются из каталога и `site/overview/`, вручную в `site/src/content/` не пишут.
+Новая проверка попадает в `validation/catalog/` в том же PR: место в `sections.py`, название на двух языках, плохой и хороший пример. Имя замечания в коде, `report.error("no-pronouns", …)`, совпадает с именем в каталоге, иначе тест красный. Страницы сайта порождаются из каталога и `site/overview/`, вручную в `site/src/content/` не пишут.
 
 Версия растёт по таблице «Версии» в [README.ru.md](README.ru.md).
 

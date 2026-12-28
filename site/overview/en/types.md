@@ -70,20 +70,38 @@ A subsection with the name of the type, a comment and a table of values.
 | Имя | Описание |
 |---|---|
 | Новый | Оформлен, не оплачен |
-| Оплачен | Оплата получена |
+| Оплачен | Оплата получена, конечное состояние |
+
+If the values are states of an object, the last one is called so: «конечное состояние» (the last state). Otherwise nobody sees whether it is meant or a method is forgotten.
 
 A value may have properties. Each property is one more column, and its header holds a name and a type: `Баллы: Число(3)` (points).
 
 Not working yet: a rule cannot read a property ([#33](https://github.com/MerkurevSergei/spec-driven-development/issues/33)).
 
-## A nested type or its own document
+## Where an object ends
 
 | When | Where to describe it |
 |---|---|
 | People see it, search for it or count it on its own | Its own document |
 | It means nothing without its owner, like a line of an order | A nested type in the document of the owner, even if it has its own table in the database |
 | Another object already describes this data | A link to that object, not a copy of its fields |
+| A rule must hold at every moment, not “a little later”: the order sum equals the sum of its lines | Everything that the rule names stands in one document: an invariant protects only its own object |
+
+One thing has one name everywhere: in descriptions, fields, methods, code and speech. A script does not see synonyms: “client” and “buyer” are two words for it.
+
+For those who know domain-driven design (DDD):
+
+| In DDD | Here |
+|---|---|
+| Aggregate | The document of an object. Only the object changes its fields, the others call its methods |
+| Nested entity, value object | A nested type |
+| Reference to another aggregate | `Ссылка."Заказ"`: it reads a field and calls a method, but does not assign |
+| Consistency between aggregates | A step table: undo instead of a shared transaction |
+| Domain service: a calculation that belongs to no single object | The document [“Алгоритм”](algorithms.md) |
+| Someone else's system | [External object](document.md#external-object) |
+| Ubiquitous language | Names of fields, methods and terms |
+| Bounded context | The folder of the specification: inside it one name is one object. Two contexts are two folders ([#150](https://github.com/MerkurevSergei/spec-driven-development/issues/150)) |
 
 Not working yet: the generator does not understand a nested type everywhere ([#32](https://github.com/MerkurevSergei/spec-driven-development/issues/32)).
 
-Rules with examples: [lists of values](https://merkurevsergei.github.io/spec-driven-development/object/value-lists/), [fields and types](https://merkurevsergei.github.io/spec-driven-development/object/fields-and-types/), [types and values](https://merkurevsergei.github.io/spec-driven-development/object/types-and-values/), [limits](https://merkurevsergei.github.io/spec-driven-development/object/limits/).
+Rules with examples: [types](https://merkurevsergei.github.io/spec-driven-development/model/types/), [always true](https://merkurevsergei.github.io/spec-driven-development/model/always-true/), [borders of an object](https://merkurevsergei.github.io/spec-driven-development/model/borders-of-an-object/), [one name, one thing](https://merkurevsergei.github.io/spec-driven-development/model/one-name-one-thing/), [a value fits](https://merkurevsergei.github.io/spec-driven-development/values/value-fits/), [life cycle](https://merkurevsergei.github.io/spec-driven-development/behavior/life-cycle/).

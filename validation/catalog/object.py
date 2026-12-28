@@ -4,4 +4,4 @@ from __future__ import annotations
 
 from validation.catalog import object_data, object_document, object_methods
 
-GROUPS = [*object_document.GROUPS, *object_data.GROUPS, *object_methods.GROUPS]
+CHECKS = [*object_document.CHECKS, *object_data.CHECKS, *object_methods.CHECKS]

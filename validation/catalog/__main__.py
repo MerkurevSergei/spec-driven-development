@@ -13,54 +13,72 @@ from typing import Any
 
 from validation.catalog import algorithm, object, wording
 from validation.catalog.english import ENGLISH
-from validation.catalog.model import BadExample, as_json
+from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
+from validation.catalog.sections import SECTIONS
 from validation.settings import CHECK, KNOWN, OFF, TESTS
 
-TITLES = {"wording": "Аналитика", "algorithm": "Алгоритм", "object": "Объект"}
-SCRIPTS = {"wording": wording.GROUPS, "algorithm": algorithm.GROUPS, "object": object.GROUPS}
+SCRIPTS = {"wording": wording.CHECKS, "algorithm": algorithm.CHECKS, "object": object.CHECKS}
+USUAL_PLACE = {"wording": "any", "algorithm": "algorithm", "object": "object"}  # keys of WHERE
 
 
 def build() -> dict[str, Any]:
-    scripts = {
-        name: [
-            {
-                "id": group.id,
-                "en": {"title": group.en[0], "ask": group.en[1]},
-                "ru": {"title": group.ru[0], "ask": group.ru[1]},
-                "checks": [as_json(check) for check in group.checks],
-            }
-            for group in groups
-        ]
-        for name, groups in SCRIPTS.items()
-    }
+    rules = {check.id: _rule(script, check) for script, checks in SCRIPTS.items() for check in checks}
+    sections = [
+        {
+            "id": section.id,
+            **_titles(section.en, section.ru),
+            "groups": [
+                {
+                    "id": group.id,
+                    **_titles(group.en, group.ru),
+                    "checks": [rules[id] for id in group.rules.split()],
+                }
+                for group in section.groups
+            ],
+        }
+        for section in SECTIONS
+    ]
     shown = set()
-    for groups in scripts.values():
-        for check in (c for group in groups for c in group["checks"]):
-            for part in (check["bad"], check["good"]):
-                shown |= {*part["text"], *part["head"], *(cell for row in part["rows"] for cell in row)}
+    for check in rules.values():
+        for part in (check["bad"], check["good"]):
+            shown |= {*part["text"], *part["head"], *(cell for row in part["rows"] for cell in row)}
     russian = {text for text in shown if re.search("[а-яё]", text, re.IGNORECASE)}
     if russian != set(ENGLISH):
         raise BadExample(
             f"english.py: no translation {russian - set(ENGLISH)}, not needed {set(ENGLISH) - russian}"
         )
-    return {"scripts": scripts, "english": ENGLISH}
+    return {"sections": sections, "english": ENGLISH}
 
 
-def known_rules() -> str:
-    """All the rules by groups. The word is the last step where some script knows the rule."""
+def _rule(script: str, check: Check) -> dict[str, Any]:
+    where = check.where or USUAL_PLACE[script]
+    return {**as_json(check), "where": where, "kinds": WHERE[where]}
+
+
+def _titles(en: Words, ru: Words) -> dict[str, dict[str, str]]:
+    return {"en": {"title": en[0], "ask": en[1]}, "ru": {"title": ru[0], "ask": ru[1]}}
+
+
+def known_rules(catalog: dict[str, Any]) -> str:
+    """All the rules by groups. The word is the last step where the rule can stop the work."""
     lines = [
-        "# Все правила стандарта и последний этап, где скрипт знает правило; off — скрипта ещё нет.",
+        "# Все правила стандарта и последний этап, который правило может остановить; off — скрипта ещё нет.",
         "# Файл пишет `python -m validation.catalog`. В свой rules.ini берите только строки, которые меняете.",
         "",
         "[rules]",
     ]
-    for name, groups in SCRIPTS.items():
-        for group in groups:
-            lines += ["", f"# {TITLES[name]}. {group.ru[0]}"]
-            for check in group.checks:
-                last = OFF if not check.checked else TESTS if name == "object" else CHECK
-                lines.append(f"{check.id} = {last}  # {check.ru[0]}")
+    for section in catalog["sections"]:
+        for group in section["groups"]:
+            lines += ["", f"# {section['ru']['title']}. {group['ru']['title']}"]
+            lines += [f"{c['id']} = {_last_step(c)}  # {c['ru']['title']}" for c in group["checks"]]
     return "\n".join(lines) + "\n"
+
+
+def _last_step(rule: dict[str, Any]) -> str:
+    """Cases and tests are made of objects, and a question stops nothing."""
+    if rule["level"] == "unchecked":
+        return OFF
+    return TESTS if rule["where"] == "object" and rule["level"] == "error" else CHECK
 
 
 def main(arguments: list[str]) -> int:
@@ -75,9 +93,9 @@ def main(arguments: list[str]) -> int:
     path = Path(arguments[0])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    KNOWN.write_text(known_rules(), encoding="utf-8")
-    counts = {name: sum(len(g["checks"]) for g in groups) for name, groups in catalog["scripts"].items()}
-    print(f"{path}: {counts}")
+    KNOWN.write_text(known_rules(catalog), encoding="utf-8")
+    counts = {one["id"]: sum(len(group["checks"]) for group in one["groups"]) for one in catalog["sections"]}
+    print(f"{path}: {sum(counts.values())} rules {counts}")
     return 0
 
 

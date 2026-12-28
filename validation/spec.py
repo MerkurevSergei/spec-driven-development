@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -120,16 +120,22 @@ class Refusal(Node):
     text: str
 
 
+def parts_of(node: Node) -> list[Node]:
+    """What stands right inside the node, from left to right."""
+    found: list[Node] = []
+    for value in vars(node).values():
+        inside = value.values() if isinstance(value, dict) else value if isinstance(value, tuple) else [value]
+        found += [part for part in inside if isinstance(part, Node)]
+    return found
+
+
 def walk(node: Node | None) -> Iterator[Node]:
-    """The node and everything inside it, from left to right."""
+    """The node and everything inside it."""
     if node is None:
         return
     yield node
-    for value in vars(node).values():
-        inside = value.values() if isinstance(value, dict) else value if isinstance(value, tuple) else [value]
-        for part in inside:
-            if isinstance(part, Node):
-                yield from walk(part)
+    for part in parts_of(node):
+        yield from walk(part)
 
 
 def names_in(node: Node | None) -> set[str]:
@@ -201,6 +207,7 @@ class Field:
 class Enumeration:
     name: str
     values: list[str]
+    about: list[str] = field(default_factory=list)  # descriptions of the values
 
 
 @dataclass(frozen=True)
@@ -267,3 +274,23 @@ class Object:
 
 
 Specification = dict[str, Object]  # by the name of the object
+
+
+def actions_of(method: Method) -> Iterator[Node | None]:
+    """Everything that a method does: actions, compensations and answers."""
+    for row in method.rows:
+        yield from (*row.actions, *row.compensation, row.answer)
+
+
+def changed_by(nodes: Iterable[Node | None], one: Object, seen: frozenset[str] = frozenset()) -> set[str]:
+    """Fields that the actions can change, together with the own methods that they call."""
+    changed: set[str] = set()
+    for part in (part for node in nodes for part in walk(node)):
+        if isinstance(part, Assign):
+            target: Node = part.target
+            while isinstance(target, Attribute):
+                target = target.owner
+            changed |= {target.name} if isinstance(target, Name) else set()
+        elif isinstance(part, Call) and part.owner is None and part.method in {*one.methods} - seen:
+            changed |= changed_by(actions_of(one.methods[part.method]), one, seen | {part.method})
+    return changed

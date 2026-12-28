@@ -23,6 +23,7 @@ from validation.expressions import (
 )
 from validation.markdown import Section, Table, header, read_sections, without_links
 from validation.names import check_names, linked
+from validation.questions import ask
 from validation.report import Place, Report, Unread
 from validation.spec import (
     UNKNOWN,
@@ -101,6 +102,7 @@ def read(texts: dict[str, str]) -> Parsed:
     by_name = {name: places[file] for name, file in files.items()}
     _check_types_are_unique(objects, by_name)
     check_names(objects, by_name)
+    ask(objects, by_name)
     return Parsed(objects, files, {file: place.report for file, place in places.items()})
 
 
@@ -528,7 +530,10 @@ def _enumeration(section: Section, where: Place) -> Enumeration:
     if columns[:2] != FIELD_COLUMNS[:2]:
         where.stop("field-columns", f"нет таблицы перечисления {' | '.join(FIELD_COLUMNS[:2])}")
     _unique([row[0] for row in section.tables[0][1:]], "значение", where)
-    return Enumeration(_name(section.title, where), [_name(row[0], where) for row in section.tables[0][1:]])
+    rows = section.tables[0][1:]
+    return Enumeration(
+        _name(section.title, where), [_name(row[0], where) for row in rows], [row[1] for row in rows]
+    )
 
 
 def _nested_type(section: Section, where: Place) -> list[Field]:

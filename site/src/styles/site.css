@@ -17,6 +17,7 @@
 .check .meta { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; font-size: .8125rem; }
 .check .meta code { color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); background: none; }
 .level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); } .level.unchecked { color: var(--sl-color-gray-3); }
+.check .where { color: var(--sl-color-gray-2); }
 .note { margin-top: .5rem !important; max-width: 65ch; }
 .pair { display: grid; gap: 1.25rem 2rem; margin-top: 1rem; }
 @media (min-width: 60rem) { .pair:not(:has(table)) { grid-template-columns: 1fr 1fr; } }
@@ -57,7 +58,7 @@ th:first-child, td:first-child { min-width: 2.5rem; }
 .flow li { margin: 0 !important; } .flow li + li::before { content: '→'; margin-inline-end: .75rem; color: var(--sl-color-gray-4); }
 .flow .here { color: var(--sl-color-white); font-weight: 600; }
 .sidebar-content .sl-badge { background: transparent; border: 0; color: inherit; opacity: .7; font-family: var(--sl-font); }
-.note code { font-family: var(--sl-font-mono); font-size: .9em; background: none; padding: 0; }
+.note code, .why code { font-family: var(--sl-font-mono); font-size: .9em; background: none; padding: 0; }
 .groups { margin-top: 2rem !important; }
 .groups section { display: grid; gap: .75rem 3rem; padding: 1.5rem 0; border-top: 1px solid var(--rule); margin: 0 !important; }
 @media (min-width: 50rem) { .groups section { grid-template-columns: 4fr 7fr; } }
