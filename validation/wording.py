@@ -90,6 +90,12 @@ DOUBLE_NOT = re.compile(r"\bне может не\b|\bнельзя не\b")
 ORDER = re.compile(r"\b(?:затем|потом|сначала|позже|после этого)\b")
 PURPOSE = re.compile(r"\b(?:чтобы|потому что|так как|поскольку|то есть|например)\b")
 STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$", re.IGNORECASE)
+FENCED = re.compile(r"^ *```.*?(?:^ *```|\Z)", re.MULTILINE | re.DOTALL)
+# «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
+OPTIONAL_TYPE = re.compile(
+    r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\")\?"
+)
+ASKED = re.compile(r"(?<!\?)\?{1,2}(?![\w?/=&%])")  # not a stub «???» and not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
 HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
 
@@ -355,7 +361,7 @@ def _sentences(text: str) -> list[str]:
 
 
 def _check_marks(text: str, report: Report) -> None:
-    """Placeholders, paired marks, typos in marks, decision history."""
+    """Placeholders, paired marks, typos in marks, questions, decision history."""
     for line in text.split("\n"):
         start = line.strip()[:60]
         if any(STUB.search(cell.strip()) for cell in line.split("|")):
@@ -374,6 +380,9 @@ def _check_marks(text: str, report: Report) -> None:
             report.error("typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):
             report.error("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
+    for line in FENCED.sub("", text).split("\n"):
+        if ASKED.search(OPTIONAL_TYPE.sub(" ", QUOTED.sub(" ", line))):
+            report.error("no-questions", f"вопрос в тексте: записать ответ утверждением: {line.strip()[:60]}")
     if HISTORY.search(text):
         report.question("no-history", "дата или история решения: в документе не нужна")
 

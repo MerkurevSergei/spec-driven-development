@@ -165,7 +165,7 @@ SECTIONS = [
                     "Требования к предложению: одно предложение описывает одно действие.",
                 ),
                 rules="one-sentence one-action-per-row one-condition-per-row single-meaning-condition"
-                " no-parentheses length-limit",
+                " no-parentheses no-questions length-limit",
             ),
             Group(
                 "action-wording",

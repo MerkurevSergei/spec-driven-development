@@ -135,6 +135,39 @@ class Wording(unittest.TestCase):
                     wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors, []
                 )
 
+    def test_questions(self) -> None:
+        for text, asked in (
+            ("Кто платит за доставку?", True),
+            ("## Кто платит", False),
+            ("## Кто платит?", True),
+            ("- **Кто платит?** Покупатель.", True),
+            ("| Кто платит? | Покупатель |", True),
+            ("Адрес (?) из заказа.", True),
+            ("Кто платит??", True),
+            ("Кто платит?!", True),
+            ("Кто платит? Покупатель.", True),
+            ("Указана ли Дата?", True),
+            ("Показать «Удалить заказ?».", False),
+            ("Показать `Удалить заказ?`.", False),
+            ("```\nКто платит?\n```", False),
+            ("```\nКод\n```\nКто платит?", True),
+            ("| Срок | Дата? |", False),
+            ("| Цена | Число(7, 2)? |", False),
+            ('| Заказ | [Ссылка."Заказ"?](Заказ.md) |', False),
+            ("| Даты | Список.Дата? |", False),
+            ("### Закрыть(Срок: Дата?)", False),
+            ("Открыть https://example.com/?заказ=1.", False),
+            ("Адрес ???", False),  # no-stubs says it
+        ):
+            with self.subTest(text=text):
+                report = wording.check("Доставка", True, f"# Доставка\n\n{text}\n", OTHERS)
+                self.assertEqual(
+                    [n.id for n in report.errors if n.id == "no-questions"], ["no-questions"] * asked
+                )
+                notes = wording.check("Доставка", False, f"# Доставка\n\n{text}\n", OTHERS)
+                self.assertEqual([n.id for n in notes.errors if n.id == "no-questions"], [])
+                self.assertEqual("no-questions" in [n.id for n in notes.questions], asked)
+
     def test_measures(self) -> None:
         for text, expected in (
             ("Для дорогих товаров нужна страховка.", ["measure-has-limit"]),
