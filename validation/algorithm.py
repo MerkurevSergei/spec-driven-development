@@ -49,6 +49,7 @@ from validation.words import (
 CALL = re.compile(r"«([^«»]+)»\(([^()]*)\)")
 SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
 TERM = re.compile(r"- \*\*([^*]+)\*\* — .+\.")
+TITLE = re.compile(r"\A\s*#\s[^\n]*(?:\n|\Z)")
 STEP = re.compile(r"\*\*Шаг (\d+)\. (.+?)\*\*")
 REQUIRED = re.compile(r"да|нет|да, если (?:(нет|есть) )?[^,;]+")
 NUMBER = re.compile(r"\d+(?:\.\d+)*")
@@ -215,8 +216,13 @@ def table(block: str) -> list[list[str]] | None:
     return [rows[0], *rows[2:]]
 
 
+def without_title(text: str) -> str:
+    """The title «# Имя» is the name of the document: not a sentence and not a part of an algorithm."""
+    return TITLE.sub("", text)
+
+
 def blocks_of(text: str) -> list[str]:
-    return [b.strip() for b in re.split(r"\n\s*\n", text.strip().replace("\u00a0", " "))]
+    return [b.strip() for b in re.split(r"\n\s*\n", without_title(text).strip().replace("\u00a0", " "))]
 
 
 def parse(text: str) -> Algorithm:

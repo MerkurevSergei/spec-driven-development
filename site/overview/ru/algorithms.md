@@ -30,7 +30,7 @@
 
 ## Части документа «Алгоритм»
 
-Документ начинается с определения: `**Отправка** — алгоритм, который находит службу доставки.` Затем следуют части в указанном порядке:
+Документ начинается с заголовка с именем файла, `# Отправка`. Под ним стоит определение: `**Отправка** — алгоритм, который находит службу доставки.` Затем следуют части в указанном порядке:
 
 | Часть | Содержание | Обязательна |
 |---|---|---|
@@ -49,4 +49,4 @@
 5. «Завершить алгоритм» завершает текущую строку. Незаполненные колонки получают значение «нет».
 6. Другой алгоритм вызывают так: `«Имя»(параметр, параметр)`. Колонка называется так же, как его выход.
 
-Правила с примерами: [входные параметры](https://merkurevsergei.github.io/spec-driven-development/ru/data/input/), [выходные данные](https://merkurevsergei.github.io/spec-driven-development/ru/data/output/), [вызов алгоритмов и методов](https://merkurevsergei.github.io/spec-driven-development/ru/data/calls/), [построение предложений](https://merkurevsergei.github.io/spec-driven-development/ru/wording/sentence-structure/), [формулировка действий](https://merkurevsergei.github.io/spec-driven-development/ru/wording/action-wording/), [корректность примера](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/).
+Правила с примерами: [части алгоритма](https://merkurevsergei.github.io/spec-driven-development/ru/format/algorithm/), [входные параметры](https://merkurevsergei.github.io/spec-driven-development/ru/data/input/), [выходные данные](https://merkurevsergei.github.io/spec-driven-development/ru/data/output/), [вызов алгоритмов и методов](https://merkurevsergei.github.io/spec-driven-development/ru/data/calls/), [построение предложений](https://merkurevsergei.github.io/spec-driven-development/ru/wording/sentence-structure/), [формулировка действий](https://merkurevsergei.github.io/spec-driven-development/ru/wording/action-wording/), [корректность примера](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/).

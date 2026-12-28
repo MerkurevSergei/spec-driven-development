@@ -68,7 +68,35 @@ EXAMPLES = "| Правило | Реквизиты | Параметры |\n|---|-
 
 CHECKS = [
     Check(
+        "title-first",
+        where="any",
+        en=(
+            "The document starts with a title",
+            "The first line is `# Задача`, only empty lines may stand above it.",
+        ),
+        ru=(
+            "Документ начинается с заголовка",
+            "Первая строка — `# Задача`, выше допустимы только пустые строки.",
+        ),
+        example=change(
+            good="# Задача\n\n",
+            bad="",
+            underline="\\#",
+            shown=(
+                Part(["\\# Дело из списка: его можно закрыть один раз…", "## Реквизиты и инварианты"]),
+                Part(
+                    [
+                        "# Задача",
+                        "\\# Дело из списка: его можно закрыть один раз…",
+                        "## Реквизиты и инварианты",
+                    ]
+                ),
+            ),
+        ),
+    ),
+    Check(
         "title-matches-file",
+        where="any",
         en=("The title matches the file name", "The file is Задача.md."),
         ru=("Заголовок совпадает с именем файла", "Файл называется Задача.md."),
         example=change(

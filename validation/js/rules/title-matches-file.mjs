@@ -1,7 +1,7 @@
 // The title of the document is the name of its file. The site and the commands of a project run this file.
 export default function check(text, file) {
   const titles = text.split(/\r\n|\r|\n/).map((line) => line.match(/^#\s+(.*)$/)).filter(Boolean);
-  if (!titles.length) return ['нет заголовка документа'];
+  if (!titles.length) return []; // title-first says it
   const title = titles.at(-1)[1].trim(), name = file.split('/').at(-1).replace(/(?<=.)\.[^.]+$/, '');
   return title === name ? [] : [`заголовок «${title}» не совпадает с именем файла`];
 }

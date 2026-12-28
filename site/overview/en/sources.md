@@ -14,7 +14,7 @@ This page names the published works behind the standard. The wording of the rule
 |---|---|---|---|
 | [Wording](https://merkurevsergei.github.io/spec-driven-development/wording/quantities/) | INCOSE, ISO/IEC/IEEE 29148, NASA | Exact amounts and units, one thought in a sentence, a ban on vague words, escape clauses and pronouns | Taken |
 | [Check of the wording by a script](https://merkurevsergei.github.io/spec-driven-development/wording/ambiguous-expressions/) | Femmer et al. | The search for signs of ambiguity by words | Similar |
-| [Document parts](https://merkurevsergei.github.io/spec-driven-development/format/document-parts/) | GOST R 2.105-2019 | The notion of a document element: a part with its own purpose | Taken |
+| [Sections of a document](https://merkurevsergei.github.io/spec-driven-development/format/sections/) | GOST R 2.105-2019 | The notion of a document element: a part with its own purpose | Taken |
 | [Object boundaries](https://merkurevsergei.github.io/spec-driven-development/model/object-boundaries/) | Vernon; Evans | An invariant is checked inside one object, and another object is given by a link. The terms “aggregate” and “ubiquitous language” | Taken |
 | [Constraints and invariants](https://merkurevsergei.github.io/spec-driven-development/model/constraints/) | Meyer | An invariant holds after the object is created and after every method, a temporary violation inside a method is allowed | Similar |
 | [Choice by conditions](https://merkurevsergei.github.io/spec-driven-development/behavior/conditions/) | DMN; Calvanese et al. | A decision table, the choice of the first matching row, the search for missing cases and unreachable rows | Similar |

@@ -31,6 +31,7 @@ const t = (T as any)[lang];
         c.hidden = !ok; if (ok) n++;
       }
       for (const s of sections) s.hidden = !s.querySelector('li:not([hidden])');
+      for (const b of root.querySelectorAll<HTMLElement>('.groups .block')) b.hidden = !sections.some((s) => s.dataset.block === b.dataset.block && !s.hidden);
       out.textContent = n === 0 ? out.dataset.none! : q || level || kind ? out.dataset.shown!.replace('#', String(n)) : '';
     };
     form.addEventListener('input', run);
