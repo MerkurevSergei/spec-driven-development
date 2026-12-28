@@ -1,4 +1,4 @@
-"""The Russian texts of the site follow the rules of the standard: "Wording" has no remarks to them."""
+"""The Russian texts of the site and the guides follow the rules of the standard: "Wording" has no remarks to them."""
 
 import re
 import unittest
@@ -10,12 +10,18 @@ from validation.catalog.fixtures import SPECS
 from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
 
-OVERVIEW = SPECS.parents[1] / "site" / "overview" / "ru"
+ROOT = SPECS.parents[1]
+OVERVIEW = ROOT / "site" / "overview" / "ru"
+GUIDES = [ROOT / "README.ru.md", ROOT / "Подключение-к-проекту.md"]
 NOTATION = re.compile(r"Число\(|Ссылка\.|:=|\.Отправить\(")  # a cell of an example, not a sentence
 # the texts name the word that the rule is about
 ABOUT_WORDS = {("each-not-all", "name-after-each"), ("name-after-each", "name-after-each")}
 # names of works, standards and licenses
-NAMES = {"sources.md": {"closed-list", "short-forms-explained"}, "types.md": {"short-forms-explained"}}
+NAMES = {
+    "sources.md": {"closed-list", "short-forms-explained"},
+    "types.md": {"short-forms-explained"},
+    "Подключение-к-проекту.md": {"no-history"},  # "Python 3.12" is taken for a date: #172
+}
 
 
 def catalog() -> Iterator[tuple[str, str]]:
@@ -47,8 +53,8 @@ class Texts(unittest.TestCase):
             with self.subTest(rule=rule):
                 self.check(rule, text, {remark for about, remark in ABOUT_WORDS if about == rule})
 
-    def test_the_overview(self) -> None:
-        for path in OVERVIEW.glob("*.md"):
+    def test_the_overview_and_the_guides(self) -> None:
+        for path in (*OVERVIEW.glob("*.md"), *GUIDES):
             for text in sentences(path.read_text(encoding="utf-8")):
                 with self.subTest(page=path.name):
                     self.check(path.name, text, NAMES.get(path.name, set()))
