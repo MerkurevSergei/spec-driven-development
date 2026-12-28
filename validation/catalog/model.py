@@ -117,7 +117,8 @@ def _place(bad: str, good: str, underline: str) -> int:
     They are looked for in the lines that only the bad example has, first as a whole cell.
     """
     start, usual = 0, good.split("\n")
-    changed, same = [], []
+    changed: list[tuple[int, str]] = []
+    same: list[tuple[int, str]] = []
     for line in bad.split("\n"):
         (same if line in usual else changed).append((start, line))
         start += len(line) + 1
