@@ -1,4 +1,4 @@
-# Document structure
+# Document format
 
 A specification is a folder with Markdown documents. One document describes one object: for example, an order, an account or a customer.
 

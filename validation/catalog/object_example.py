@@ -95,4 +95,4 @@ def decisions(*rows: str) -> Part:
 
 def lines(text: str) -> Part:
     """An example that is not one table: its lines as they are."""
-    return Part(text=text.replace("\\#", "#").split("\n"))
+    return Part(text=text.split("\n"))

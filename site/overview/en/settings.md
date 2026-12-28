@@ -5,7 +5,7 @@ The project defines which rules apply, to which documents and at which steps. Th
 ```ini
 [rules]
 all = check
-# pronouns are fine in descriptions
+# pronouns are allowed
 no-pronouns = off
 
 [Задача.md]
@@ -36,7 +36,7 @@ On the right is the last step where a broken rule stops the work.
 
 The section of a document refines `[rules]`: a line with the name of a rule changes one rule. The line `all` changes all rules and cancels the values of wider sections. A section with an exact path has priority over a section with a star.
 
-The scripts skip a document with the line `all = off`: notes and drafts can stay next to the specifications.
+The scripts skip a document for which all rules are off: notes and drafts can stay next to the specifications.
 
 ## Check of single documents
 
@@ -46,7 +46,7 @@ python -m validation docs/specs/Задача.md
 python -m validation docs/specs/Задача.md docs/specs/Интеграции/Почта.md
 ```
 
-The commands `cases` and `generation` take the same arguments. The script finds `rules.ini` in the folder of the document or above it.
+The command `cases` takes the same arguments. For `generation` the last argument is the file to write the tests to. The script finds `rules.ini` in the folder of the document or above it.
 
 A document uses names from other documents, so the script reads them too, but does not report errors in them. Cases and tests are created if the linked documents can be read.
 

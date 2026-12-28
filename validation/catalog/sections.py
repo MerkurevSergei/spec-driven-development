@@ -121,8 +121,8 @@ SECTIONS = [
             ),
             Group(
                 "constraints",
-                en=("Constraints and invariants", "Which conditions must always hold?"),
-                ru=("Ограничения и инварианты", "Какие условия должны выполняться постоянно?"),
+                en=("Constraints and invariants", "Which conditions must hold after every method?"),
+                ru=("Ограничения и инварианты", "Какие условия должны выполняться после каждого метода?"),
                 rules="constraint-one-field no-limit-on-parameter true-as-time-goes defaults-keep-invariants",
             ),
             Group(
@@ -205,7 +205,7 @@ SECTIONS = [
             Group(
                 "names",
                 en=("Existence of fields and names", "Is every field and name defined?"),
-                ru=("Существование полей и имён", "Определены ли поле и имя?"),
+                ru=("Существование реквизитов и имён", "Определены ли реквизит и имя?"),
                 rules="names-exist nested-names-exist known-fields known-field linked-field-exists",
             ),
             Group(

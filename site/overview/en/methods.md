@@ -89,7 +89,7 @@ Conditions, actions and answers use one language. No other notation is allowed.
 | `Ошибка «текст»` | Answer: a refusal with a text for the user |
 | `—` | No condition, no action or no answer |
 
-A condition cannot call methods, `Отбор` or `Последние`: the generator cannot find an input for such a condition.
+The only call allowed in a condition is `Длина`. The generator cannot find an input for a condition with any other call.
 
 ## Values
 
@@ -102,7 +102,7 @@ A condition cannot call methods, `Отбор` or `Последние`: the gener
 
 ## Order of operations
 
-From first to last: `.`, then `*` and `/`, then `+` and `-`, then comparisons, then `и` (and), then `или` (or). Brackets change the order.
+From first to last: `.`, a minus before a number, `*` and `/`, `+` and `-`, comparisons, `не` (not), `и` (and), `или` (or). Brackets change the order.
 
 `не` (not) stands before a yes-or-no value or before brackets: `не Срочная`, `не (А или Б)`. Before a comparison, write the opposite sign instead: `Статус ≠ Отгружен`.
 

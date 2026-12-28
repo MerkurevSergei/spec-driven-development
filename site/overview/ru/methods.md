@@ -65,7 +65,7 @@
 | Значение перечисления | Имя из его таблицы: `Статус = Оплачен` |
 | `=`, `≠`, `<`, `>`, `≤`, `≥` | Сравнения |
 | `∈`, `∉` | Есть в списке, нет в списке: `Статус ∈ [Новый, Оплачен]` |
-| `и`, `или`, `не` | Логика |
+| `и`, `или`, `не` | Логические операции |
 | `null` | Значения нет |
 | `+`, `-`, `*`, `/` | Арифметика. `+` соединяет строки и добавляет в список элемент или другой список |
 | `[]`, `[1, 2]` | Список |
@@ -79,13 +79,13 @@
 | `Метод(параметры)` | Вызов метода того же объекта. В ответе метод может вызвать и сам себя |
 | `Реквизит.Метод(параметры)` | Вызов метода другого объекта по ссылке |
 | `Реквизит := значение` | Действие: присвоить значение |
-| `Для каждого Э из Список: действия` | Действие: выполнить для каждого элемента. Действия идут до конца ячейки |
+| `Для каждого Э из Список: действия` | Действие: выполнить для каждого элемента. Повторяются все действия до конца ячейки |
 | `;` | Разделяет действия |
 | `Прежнее(Реквизит)` | Значение до этого шага. Только в колонке «Компенсация» |
 | `Ошибка «текст»` | Ответ: отказ с текстом для пользователя |
 | `—` | Нет условия, действия или ответа |
 
-Условие не может содержать вызовы методов, `Отбор` и `Последние`: для такого условия генератор не может подобрать входные данные.
+Из вызовов в условии допустима только `Длина`. Для условия с другим вызовом генератор не может подобрать входные данные.
 
 ## Запись значений
 
@@ -98,10 +98,10 @@
 
 ## Порядок вычислений
 
-Операции выполняются в таком порядке: `.`, затем `*` и `/`, затем `+` и `-`, затем сравнения, затем `и`, затем `или`. Скобки меняют порядок.
+Операции выполняются в таком порядке: `.`, минус перед числом, `*` и `/`, `+` и `-`, сравнения, `не`, `и`, `или`. Скобки меняют порядок.
 
 `не` ставится перед значением «да или нет» или перед скобками: `не Срочная`, `не (А или Б)`. Вместо `не` перед сравнением пишут обратный знак: `Статус ≠ Отгружен`.
 
 Имя ищется по порядку: сначала `Э`, затем параметр, затем реквизит, затем значение перечисления.
 
-Правила с примерами: [выбор по условиям](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/conditions/), [порядок шагов](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/steps/), [отказы и компенсации](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/failures/), [специальные методы](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/special-methods/), [запись условий и действий](https://merkurevsergei.github.io/spec-driven-development/ru/format/expressions/), [обозначения и форматы](https://merkurevsergei.github.io/spec-driven-development/ru/format/signs/), [существование полей и имён](https://merkurevsergei.github.io/spec-driven-development/ru/data/names/), [вызов алгоритмов и методов](https://merkurevsergei.github.io/spec-driven-development/ru/data/calls/).
+Правила с примерами: [выбор по условиям](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/conditions/), [порядок шагов](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/steps/), [отказы и компенсации](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/failures/), [специальные методы](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/special-methods/), [запись условий и действий](https://merkurevsergei.github.io/spec-driven-development/ru/format/expressions/), [обозначения и форматы](https://merkurevsergei.github.io/spec-driven-development/ru/format/signs/), [существование реквизитов и имён](https://merkurevsergei.github.io/spec-driven-development/ru/data/names/), [вызов алгоритмов и методов](https://merkurevsergei.github.io/spec-driven-development/ru/data/calls/).

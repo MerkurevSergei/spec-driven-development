@@ -48,11 +48,11 @@ CHECKS = [
         where="action",
         en=(
             "A row holds one sentence",
-            "A second sentence usually holds a second action. The cell ends with a full stop.",
+            "A second sentence usually holds a second action. The cell ends with a full stop, unless it calls an algorithm.",
         ),
         ru=(
             "В строке одно предложение",
-            "Второе предложение обычно содержит второе действие. В конце ячейки ставится точка.",
+            "Второе предложение обычно содержит второе действие. В конце ячейки ставится точка, кроме ячейки с вызовом алгоритма.",
         ),
         example=act(
             good="Найти адрес заказа.",
@@ -80,8 +80,11 @@ CHECKS = [
     Check(
         "one-condition-per-row",
         where="action",
-        en=("A row holds one condition", "“Otherwise” starts a second case. It needs its own row."),
-        ru=("В строке одно условие", "«Иначе» вводит второй случай. Для него нужна отдельная строка."),
+        en=("A row has at most one condition", "“Otherwise” starts a second case. It needs its own row."),
+        ru=(
+            "В строке не больше одного условия",
+            "«Иначе» вводит второй случай. Для него нужна отдельная строка.",
+        ),
         example=act(
             good="Если заказ срочный, записать курьера.",
             bad="Если заказ срочный, записать курьера, иначе записать почту.",
@@ -206,8 +209,14 @@ CHECKS = [
     Check(
         "no-reasons",
         where="action",
-        en=("An action has no reasons", "The reason belongs to the text next to the table."),
-        ru=("Действие не содержит причин", "Причину указывают в тексте рядом с таблицей."),
+        en=(
+            "An action has no reasons and no examples",
+            "A reason does not change the action: it is carried out the same way with or without it.",
+        ),
+        ru=(
+            "Действие не содержит причин и примеров",
+            "Причина не меняет действие: его выполняют одинаково и с ней, и без неё.",
+        ),
         example=act(
             good="Сложить адрес и зону.",
             bad="Сложить адрес и зону, чтобы получить метку.",
@@ -217,8 +226,14 @@ CHECKS = [
     Check(
         "no-order-words",
         where="action",
-        en=("The rows of the table set the order", "“First” repeats the order of the rows."),
-        ru=("Порядок задан строками таблицы", "Слово «сначала» повторяет порядок строк."),
+        en=(
+            "Words do not repeat the order of actions",
+            "The rows of the table set the order. “First” repeats it.",
+        ),
+        ru=(
+            "Порядок действий не повторяется словами",
+            "Порядок задают строки таблицы. Слово «сначала» его повторяет.",
+        ),
         example=act(
             good="Сложить адрес и зону.",
             bad="Сначала сложить адрес и зону.",
@@ -228,11 +243,11 @@ CHECKS = [
     Check(
         "each-not-all",
         en=(
-            "“Each” and the name of the thing replace “all”",
+            "“Each” and the name of the thing replace “all”, “any” and “both”",
             "“All” does not say whether to handle the items one by one or together.",
         ),
         ru=(
-            "Вместо «все» указано «каждый» с названием предмета",
+            "Вместо «все», «любой» и «оба» указано «каждый» с названием предмета",
             "По слову «все» неизвестно, обрабатывать предметы по одному или вместе.",
         ),
         example=act(
@@ -272,8 +287,14 @@ CHECKS = [
     ),
     Check(
         "exact-reference",
-        en=("A reference is unambiguous", "“The other products” does not say which products are excluded."),
-        ru=("Предмет указан однозначно", "По словам «остальные товары» неизвестно, какие товары исключены."),
+        en=(
+            "The text says which thing it means",
+            "“The other products” does not say which products are excluded.",
+        ),
+        ru=(
+            "Указано, о каком предмете идёт речь",
+            "По словам «остальные товары» неизвестно, какие товары исключены.",
+        ),
         example=act(
             good="Записать цену каждого товара.",
             bad="Записать цену остальных товаров.",
@@ -330,11 +351,11 @@ CHECKS = [
     Check(
         "no-absolutes",
         en=(
-            "“Always” and “never” are not used",
+            "“Whole”, “always” and “never” are not used",
             "Such a word covers every case, but the cases are not listed.",
         ),
         ru=(
-            "Слова «всегда» и «никогда» не используются",
+            "Слова «весь», «всегда» и «никогда» не используются",
             "Такое слово охватывает каждый случай, но сами случаи не перечислены.",
         ),
         example=about(
@@ -345,8 +366,11 @@ CHECKS = [
     ),
     Check(
         "exact-amount",
-        en=("The amount is exact", "“Several” is two for one reader and five for another."),
-        ru=("Количество указано точно", "«Несколько» для одного читателя означает два, для другого — пять."),
+        en=("Amounts and frequencies are exact", "“Several” is two for one reader and five for another."),
+        ru=(
+            "Количество и частота указаны точно",
+            "«Несколько» для одного читателя означает два, для другого — пять.",
+        ),
         example=act(
             good="Записать два адреса.",
             bad="Записать несколько адресов.",
@@ -356,8 +380,14 @@ CHECKS = [
     Check(
         "result-verb",
         where="action",
-        en=("The verb names a result", "After “check” it is not known what to write down."),
-        ru=("Глагол называет результат", "После «проверить» неизвестно, что записать."),
+        en=(
+            "The verb names an action with a definite result",
+            "After “check” it is not known what to write down.",
+        ),
+        ru=(
+            "Глагол обозначает действие с определённым результатом",
+            "После «проверить» неизвестно, что записать.",
+        ),
         example=act(
             good="Найти адрес заказа.",
             bad="Проверить адрес заказа.",
@@ -377,8 +407,14 @@ CHECKS = [
     Check(
         "known-names",
         where="algorithm",
-        en=("A name in quotes is defined", "One of the documents must hold the definition."),
-        ru=("Название в кавычках определено", "Определение должно быть в одном из документов."),
+        en=(
+            "A name in quotes is defined in the specification",
+            "One of the documents must hold the definition.",
+        ),
+        ru=(
+            "Название в кавычках определено в спецификации",
+            "Определение должно быть в одном из документов.",
+        ),
         example=act(
             good="Найти зону по «Тарифам доставки».",
             bad="Найти зону по «Словарю улиц».",
@@ -436,8 +472,8 @@ CHECKS = [
     ),
     Check(
         "no-stubs",
-        en=("The text has no placeholders", "An unfinished rule cannot be carried out."),
-        ru=("Текст не содержит заглушек", "Незаконченное правило нельзя выполнить."),
+        en=("The text has no marks of unfinished work", "An unfinished rule cannot be carried out."),
+        ru=("Текст не содержит пометок о незаконченной работе", "Незаконченное правило нельзя выполнить."),
         example=about(
             good="Покупка: товар и адрес",
             bad="Покупка (уточнить)",
@@ -478,8 +514,8 @@ CHECKS = [
     ),
     Check(
         "no-history",
-        en=("The document describes the current rules", "Git keeps the history of decisions."),
-        ru=("Документ описывает текущие правила", "Историю решений хранит git."),
+        en=("The document has no history of changes", "Git keeps the history of decisions."),
+        ru=("Документ не содержит истории изменений", "Историю решений хранит git."),
         example=about(
             good="Покупка: товар и адрес",
             bad="Покупка, решено 19.12.2026",

@@ -165,4 +165,4 @@ def _part(lines: list[str], start: int, end: int) -> Part:
         rows = table("\n".join(line for line in shown if _is_row(line))) or []
         bare = [[re.sub(r"^\*\*(.+)\*\*$", r"\1", cell) for cell in row] for row in rows]
         return Part(head=bare[0], rows=bare[1:])
-    return Part(text=[line.replace("\\#", "#") for line in lines[start:end] if line.strip()])
+    return Part(text=[line for line in lines[start:end] if line.strip()])
