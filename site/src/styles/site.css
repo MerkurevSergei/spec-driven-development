@@ -61,6 +61,18 @@ th:first-child, td:first-child { min-width: 2.5rem; }
 .flow { list-style: none; padding: 0; margin: 0 0 2.5rem; display: flex; flex-wrap: wrap; gap: .25rem .75rem; color: var(--sl-color-gray-3); }
 .flow li { margin: 0 !important; } .flow li + li::before { content: '→'; margin-inline-end: .75rem; color: var(--sl-color-gray-4); }
 .flow .here { color: var(--sl-color-white); font-weight: 600; }
+/* the arrow of a group stands on the row of its heading, the list goes below */
+.menu, .menu ul { list-style: none; padding: 0; margin: 0; } .menu > li { position: relative; overflow-wrap: anywhere; } .menu > li + li { margin-top: .5rem; }
+.menu a { display: block; padding: .3em .5rem; border-radius: .25rem; line-height: 1.4; text-decoration: none; color: var(--sl-color-gray-2); }
+.menu a:hover { color: var(--sl-color-white); background: var(--sl-color-gray-6); }
+.menu .heading { font-size: var(--sl-text-lg); font-weight: 600; color: var(--sl-color-white); margin-inline-end: 2.25rem; }
+.menu [aria-current=page], .menu [aria-current=page]:hover { font-weight: 600; color: var(--sl-color-text-invert); background: var(--sl-color-text-accent); }
+.menu summary { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: grid; place-items: center; width: 2rem; height: 2.25rem; border-radius: .25rem; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; } .menu summary:hover { background: var(--sl-color-gray-6); }
+.menu summary svg { transition: transform .2s ease-in-out; } .menu [open] > summary svg { transform: rotate(90deg); }
+.menu ul li { margin-inline-start: .5rem; border-inline-start: 1px solid var(--sl-color-hairline-light); padding-inline-start: .5rem; } .menu ul a { display: flex; gap: .25em; align-items: baseline; }
+@media (min-width: 50rem) { .menu .heading { font-size: var(--sl-text-base); } .menu ul a { font-size: var(--sl-text-sm); } .menu summary { height: 2rem; } }
+@media (prefers-reduced-motion: reduce) { .menu summary svg { transition: none; } }
 .sidebar-content .sl-badge { background: transparent; border: 0; color: inherit; opacity: .7; font-family: var(--sl-font); }
 .note code, .why code { font-family: var(--sl-font-mono); font-size: .9em; background: none; padding: 0; }
 .groups { margin-top: 2rem !important; }

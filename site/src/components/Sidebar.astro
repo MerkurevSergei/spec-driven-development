@@ -1,0 +1,33 @@
+---
+// The menu: the heading of a group is a link to its first page, and the arrow next to it only opens and closes the list.
+import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
+import { Badge, Icon } from '@astrojs/starlight/components';
+import { T } from '../data/words.mjs';
+const { sidebar, locale } = Astro.locals.starlightRoute;
+const t = (T as any)[locale === 'ru' ? 'ru' : 'en'];
+const groups = (sidebar as any[]).map(({ entries: [root, ...pages], collapsed }) => {
+  const here = [root, ...pages].some((page) => page.isCurrent);
+  return { root, pages, here, open: here || !collapsed };
+});
+---
+<SidebarPersister>
+  <ul class="menu">
+    {groups.map(({ root, pages, here, open }, i) => (
+      <li>
+        <a class="heading" href={root.href} aria-current={root.isCurrent ? 'page' : undefined}>{root.label}</a>
+        <details open={open}>
+          <summary><Icon name="right-caret" size="1.25rem" /><span class="sr-only">{t.pagesOf(root.label)}</span></summary>
+          {/* Starlight remembers which lists were open. The list with this page is always open, so it has no index. */}
+          <sl-sidebar-restore data-index={here ? undefined : i}></sl-sidebar-restore>
+          <ul>
+            {pages.map((page: any) => (
+              <li><a href={page.href} aria-current={page.isCurrent ? 'page' : undefined}><span>{page.label}</span>{page.badge && <Badge variant={page.badge.variant} text={page.badge.text} />}</a></li>
+            ))}
+          </ul>
+        </details>
+      </li>
+    ))}
+  </ul>
+</SidebarPersister>
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
