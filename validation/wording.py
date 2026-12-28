@@ -95,9 +95,10 @@ FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | 
 OPTIONAL_TYPE = re.compile(
     r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\" *)\?(?= *(?:[|\]),=]|$))"
 )
+STEP_COLUMN = f"| {STEP_HEAD[0]} |"  # a proposed change can have a step without «**Вход:**»
 INNER_QUOTE = re.compile(r"«[^«»]*»")
 LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
-ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&%])")  # not a part of an address
+ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&])")  # not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
 HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
 
@@ -159,7 +160,8 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
 
     stubs: «???» is a question too. It is for the texts where nobody looks for `no-stubs`.
     """
-    screen = "записать как `код`" if is_algorithm else "взять в «ёлочки»"  # there «quotes» are for names
+    has_steps = is_algorithm or STEP_COLUMN in text  # there «quotes» are for names
+    screen = "записать как `код`" if has_steps else "взять в «ёлочки»"
     what = f"вопрос в тексте, записать ответ утверждением, а текст экрана {screen}"
     report = Report()
     for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
@@ -171,7 +173,11 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
                 continue
             starts = [end.start() + 1 for end in re.finditer(r"[.!?|]\s", bare[: mark.start()])]
             asked = line[starts[-1] if starts else 0 : mark.start()].strip(" #|>*_\\-")
-            report.error("no-questions", f"{what}: {asked[-60:]}?")
+            if not asked:  # a cell «?»: only the whole line says where it is
+                shown = line.strip()[:60]
+            else:
+                shown = f"{asked}?" if len(asked) < 60 else f"{asked[:60]}…"
+            report.error("no-questions", f"{what}: {shown}")
     return report
 
 

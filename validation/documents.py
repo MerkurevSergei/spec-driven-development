@@ -70,7 +70,7 @@ def open_documents(paths: Sequence[Path]) -> Documents:
         if path.is_file() and path.relative_to(root).as_posix() not in chosen:
             raise SettingsError(f"{given}: документы из папки «{PROPOSED}» проверяются только всей папкой")
     # a section for all the proposed changes stays when the last of them is done
-    settings = read_settings(root, [*texts, *changes, f"{PROPOSED}/"])
+    settings = read_settings(root, [*texts, *changes, f"{PROPOSED}/*.md"])
     return Documents(texts, chosen, settings, proposed)
 
 

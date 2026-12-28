@@ -243,9 +243,14 @@ class OfDocuments(unittest.TestCase):
         self.assertIn("«Слова» [known-types] (на этот документ ссылаются", out)
 
     def test_a_section_for_proposed_changes_stays_without_them(self) -> None:
-        self.write("rules.ini", "[предлагаемые-изменения/*]\nno-questions = off\n")
-        for step in (check_main, cases_main, generation_main):
-            self.assertEqual(self.run_step(step)[0], 0)
+        for section in ("предлагаемые-изменения/*", "предлагаемые-изменения/*.md"):
+            self.write("rules.ini", f"[{section}]\nno-questions = off\n")
+            for step in (check_main, cases_main, generation_main):
+                with self.subTest(section=section, step=step.__module__):
+                    self.assertEqual(self.run_step(step)[0], 0)
+        for section in ("предлагаемые-изменения", "предлагаемые-изменения/"):  # these would do nothing
+            self.write("rules.ini", f"[{section}]\nno-questions = off\n")
+            self.assertIn("может быть, «предлагаемые-изменения/*.md»?", self.run_step(check_main)[1])
 
     def test_wrong_paths(self) -> None:
         self.assertIn("нет такой папки или документа", self.run_step(check_main, "Нет.md")[1])

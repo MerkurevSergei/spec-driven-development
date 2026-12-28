@@ -165,7 +165,9 @@ class Wording(unittest.TestCase):
             ("| Срочная | Булево? |", False),
             ("Показать «Удалить заказ «Лампа»?».", False),
             ("Показать «Удалить?» Кто показывает?", True),
-            ("Вызвать [закрытие](Заказ.md#Закрыть(Срок:%20Дата?)).", False),
+            ("Вызвать [закрытие](Заказ.md#Закрыть(Вес:%20Число(5,%202),%20Срок:%20Дата?)).", False),
+            ("Открыть /orders?page=1.", False),
+            ("Комиссия ?%.", True),
             ("Открыть https://example.com/orders?$top=5.", False),
             ("Открыть https://example.com/orders?", True),
             ("```Код``` стоит в строке.\nКто платит?", True),
@@ -187,6 +189,8 @@ class Wording(unittest.TestCase):
         self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])
         self.assertEqual(self.asked("| Зона | «Центр» входит в зону? | да |"), ["«Центр» входит в зону?"])
         self.assertEqual(self.asked("Склад закрыт. «Срочная» нужна?"), ["«Срочная» нужна?"])
+        self.assertEqual(self.asked("| Вес | Вес посылки | ? |"), ["| Вес | Вес посылки | ? |"])
+        self.assertEqual(self.asked(f"Нужен ли {'склад ' * 20}?"), [f"Нужен ли {'склад ' * 20}"[:60] + "…"])
 
     def asked(self, text: str, is_algorithm: bool = False, stubs: bool = False) -> list[str]:
         found = wording.check_questions(text, is_algorithm, stubs).errors
@@ -205,6 +209,8 @@ class Wording(unittest.TestCase):
             self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"), []
         )
         self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
+        (note,) = wording.check_questions(f"{step}| Добавить | Просьба | Нужна? | да |").errors
+        self.assertIn("как `код`", note.text)
 
     def test_data_of_an_algorithm_is_not_a_question(self) -> None:
         for old, new, asked in (
@@ -347,8 +353,12 @@ class CommandLine(unittest.TestCase):
     def test_questions_in_objects_and_in_proposed_changes(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
         change = "предлагаемые-изменения/срок.md"
-        files["Задача.md"] = files["Задача.md"].replace("| Модуль | `", "| Модуль | Какой? `")
+        files["Задача.md"] = files["Задача.md"].replace("| Модуль | `", "| Модуль | Какой??? `")
         files[change] = "# Срок\n\nTODO ???\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
+        version = "предлагаемые-изменения/Отправка.md"
+        files[version] = SHIPMENT.replace("| 1 | Чайник, Тверская, 5 |", "| 1 | Can you help? |").replace(
+            SUM, "Нужна?"
+        )
         code, out = self.run_on(files)
         self.assertEqual(code, 0)
         found = [line for line in out.split("\n") if "[no-questions]" in line]
@@ -356,13 +366,15 @@ class CommandLine(unittest.TestCase):
             [line.partition(":")[0] + line.rpartition(":")[2] for line in found],
             [
                 "Задача.md Какой? [no-questions]",
+                f"{version} Нужна? [no-questions]",
                 f"{change} TODO? [no-questions]",
                 f"{change} Нужен ли срок? [no-questions]",
             ],
         )
-        self.assertEqual([line for line in out.split("\n") if change in line], found[1:])
-        self.assertIn("3 documents: 0 errors", out)
+        self.assertEqual([line for line in out.split("\n") if change in line], found[2:])
+        self.assertIn("4 documents: 0 errors", out)
         self.assertNotIn("Пропущено", out)
+        del files[version]
         for section in (change, "предлагаемые-изменения/*"):
             code, out = self.run_on({**files, "rules.ini": f"[{section}]\nno-questions = off\n"})
             self.assertEqual(code, 0)
