@@ -14,7 +14,11 @@ from pathlib import Path
 FILE = Path(__file__).with_name("rules.json")
 SITE = "https://merkurevsergei.github.io/spec-driven-development/ru"
 LEVELS = {"error": "Ошибка", "question": "Вопрос", "unchecked": "Без проверки"}
-KINDS = {"object": "Объект", "algorithm": "Алгоритм", "text": "Обычный текст"}
+KINDS = {
+    "object": "Сущность, внешний объект",
+    "algorithm": "Алгоритм",
+    "text": "Обычный текст",
+}
 
 
 @dataclass(frozen=True)

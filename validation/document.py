@@ -50,8 +50,8 @@ from validation.spec import (
 PROPOSED = "предлагаемые-изменения"  # documents of changes that are not in force yet
 INTEGRATIONS = "Интеграции"  # the only folder of external objects
 
-OBJECT, EXTERNAL_OBJECT = "Объект", "Внешний объект"
-KINDS = [OBJECT, EXTERNAL_OBJECT]
+ENTITY, EXTERNAL_OBJECT = "Сущность", "Внешний объект"
+KINDS = [ENTITY, EXTERNAL_OBJECT]
 PROPERTIES = ["Вид", "Модуль", "Хранение"]
 EXTERNAL_PROPERTIES = ["Вид", "Модуль"]
 
@@ -355,6 +355,9 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
         properties[name] = value
     if "Вид" not in properties:
         where.error("known-kind", f"нет свойства «Вид»: бывают {', '.join(KINDS)}")
+    elif properties["Вид"] == "Объект":
+        text = f"вида «Объект» больше нет: вместо «Вид | Объект» — «Вид | {ENTITY}»"
+        where.error("known-kind", text)
     elif properties["Вид"] not in KINDS:
         where.error("known-kind", f"вид «{properties['Вид']}» неизвестен: бывают {', '.join(KINDS)}")
     if "Модуль" not in properties:

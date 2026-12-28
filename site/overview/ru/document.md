@@ -2,7 +2,7 @@
 
 Один документ описывает один объект. Примеры объектов: заказ, алгоритм выбора службы доставки, термин «Район».
 
-## Пример
+## Пример: документ сущности
 
 ```markdown
 # Заказ
@@ -42,19 +42,24 @@
 
 | Свойство | Значение |
 |---|---|
-| Вид | Объект |
+| Вид | Сущность |
 | Модуль | `код/заказ.py` |
 ```
 
 Пример документа с каждым разделом — [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md).
 
-## Другие документы
+## Виды объектов
 
-| Документ | Назначение |
+| Вид объекта | Назначение |
 |---|---|
-| Внешний объект | Система за пределами проекта, например почтовый сервер. Описаны только методы, которые вызывает код |
-| [Алгоритм](algorithms.md) | Способ найти значение, записанный предложениями |
-| Предлагаемое изменение | Правка, над которой уже работают, но которой ещё нет в коде |
+| Сущность | Описание данных и поведения объекта предметной области |
+| [Внешний объект](https://merkurevsergei.github.io/spec-driven-development/ru/model/external-objects/) | Описание методов внешней системы, которые вызывает проект |
+| [Алгоритм](algorithms.md) | Определение значения по входным данным |
+| [Термин](https://merkurevsergei.github.io/spec-driven-development/ru/model/definitions/) | Определение понятия предметной области |
+
+Строку `Вид` содержат только документы сущности и внешнего объекта.
+
+Предлагаемое изменение описывают в отдельном документе, пока изменения нет в коде.
 
 ## Точные требования
 
@@ -62,7 +67,7 @@
 |---|---|
 | Заголовок, имя файла, назначение | [Начало документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) |
 | Состав и порядок разделов, подразделы | [Разделы](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) |
-| Данные объекта | [Реквизиты и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/format/fields/) |
+| Данные сущности | [Реквизиты и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/format/fields/) |
 | Таблица и примеры метода | [Методы](https://merkurevsergei.github.io/spec-driven-development/ru/format/methods/) |
 | Вложенные типы и списки значений | [Типы и перечисления](https://merkurevsergei.github.io/spec-driven-development/ru/format/nested-types/) |
 | Свойства и вид документа | [Техническое соответствие](https://merkurevsergei.github.io/spec-driven-development/ru/format/technical/) |

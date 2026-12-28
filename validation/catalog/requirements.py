@@ -44,7 +44,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 
 | Kind | What the document describes |
 |---|---|
-| `Объект` (object) | An object of the project: its data and its behavior |
+| `Сущность` (entity) | The data and the behavior of an object of the subject area |
 | `Внешний объект` (external object) | A system whose behavior the specification does not describe: a mail server, a payment gateway, a log |
 """,
         "ru": """
@@ -52,7 +52,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 
 | Вид | Что описывает документ |
 |---|---|
-| `Объект` | Данные и поведение объекта проекта |
+| `Сущность` | Данные и поведение объекта предметной области |
 | `Внешний объект` | Систему, поведение которой спецификация не описывает: почтовый сервер, платёжный шлюз, журнал |
 """,
     },
@@ -60,14 +60,14 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
         "en": """
 | Property | Value | When it is needed |
 |---|---|---|
-| `Вид` (kind) | `Объект` (object) or `Внешний объект` (external object) | Always |
+| `Вид` (kind) | `Сущность` (entity) or `Внешний объект` (external object) | Always |
 | `Модуль` (module) | The code file with the class of the object | Always |
 | `Хранение` (storage) | Where and how the object is stored | Only for an object that is stored |
 """,
         "ru": """
 | Свойство | Значение | Обязательность |
 |---|---|---|
-| `Вид` | `Объект` или `Внешний объект` | Обязательно |
+| `Вид` | `Сущность` или `Внешний объект` | Обязательно |
 | `Модуль` | Файл кода с классом объекта | Обязательно |
 | `Хранение` | Где и как хранится объект | Только у объекта, который хранится |
 """,
@@ -92,7 +92,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
     },
     "required-sections": {
         "en": """
-| Section | Object | External object |
+| Section | Entity | External object |
 |---|---|---|
 | `Реквизиты и инварианты` (fields and invariants) | Always, with the subsection `Реквизиты` (fields) | Not allowed |
 | `Методы` (methods) | If there is behavior | Always |
@@ -100,7 +100,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Техническое соответствие` (technical part) | Always | Always |
 """,
         "ru": """
-| Раздел | Объект | Внешний объект |
+| Раздел | Сущность | Внешний объект |
 |---|---|---|
 | `Реквизиты и инварианты` | Обязателен вместе с подразделом `Реквизиты` | Не допускается |
 | `Методы` | Если есть поведение | Обязателен |

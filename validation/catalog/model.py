@@ -30,6 +30,7 @@ WHERE = {
     "algorithm": ("algorithm",),
     "action": ("algorithm",),
     "object": ("object",),
+    "external": ("object",),
 }
 
 

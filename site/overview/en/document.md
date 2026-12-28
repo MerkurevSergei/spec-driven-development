@@ -4,7 +4,7 @@ One document describes one object. Examples of objects: an order, an algorithm t
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.
 
-## Example
+## Example: the document of an entity
 
 An order is created with the status “Новый” (new). The method “Оплатить” (pay) makes it “Оплачен” (paid) and refuses a second payment.
 
@@ -46,19 +46,24 @@ An order is created with the status “Новый” (new). The method “Опл
 
 | Свойство | Значение |
 |---|---|
-| Вид | Объект |
+| Вид | Сущность |
 | Модуль | `код/заказ.py` |
 ```
 
 A document with every section: [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md) (task).
 
-## Other documents
+## Kinds of objects
 
-| Document | Purpose |
+| Kind of object | Purpose |
 |---|---|
-| External object | A system outside the project, such as a mail server. It names only the methods that the code calls |
-| [Algorithm](algorithms.md) | A way to find a value, written in sentences |
-| Proposed change | A change that is in work but is not in the code yet |
+| Entity | Describes the data and the behavior of an object of the subject area |
+| [External object](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) | Describes the methods of an outside system that the project calls |
+| [Algorithm](algorithms.md) | Finds a value from the input data |
+| [Term](https://merkurevsergei.github.io/spec-driven-development/model/definitions/) | Defines a concept of the subject area |
+
+Only the documents of an entity and of an external object have the row `Вид` (kind).
+
+A proposed change is described in a separate document until the change is in the code.
 
 ## Exact requirements
 
@@ -66,7 +71,7 @@ A document with every section: [Задача.md](https://github.com/MerkurevSerg
 |---|---|
 | Title, file name, purpose | [Beginning of the document](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) |
 | List of sections, their order, and subsections | [Sections](https://merkurevsergei.github.io/spec-driven-development/format/sections/) |
-| Data of the object | [Fields and invariants](https://merkurevsergei.github.io/spec-driven-development/format/fields/) |
+| Data of the entity | [Fields and invariants](https://merkurevsergei.github.io/spec-driven-development/format/fields/) |
 | Table and examples of a method | [Methods](https://merkurevsergei.github.io/spec-driven-development/format/methods/) |
 | Nested types and lists of values | [Types and enumerations](https://merkurevsergei.github.io/spec-driven-development/format/nested-types/) |
 | Properties and kind of the document | [Technical part](https://merkurevsergei.github.io/spec-driven-development/format/technical/) |
