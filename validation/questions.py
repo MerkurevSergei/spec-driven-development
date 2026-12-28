@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 
 from validation.names import FUNCTIONS, Scope, linked, type_in
-from validation.report import Place, Report
+from validation.report import Place
 from validation.spec import (
     And,
     Assign,
@@ -14,6 +15,7 @@ from validation.spec import (
     Call,
     Compare,
     Do,
+    Enumeration,
     Field,
     ForEach,
     Invariant,
@@ -27,6 +29,7 @@ from validation.spec import (
     Object,
     Or,
     Refusal,
+    Row,
     Specification,
     changed_by,
     names_in,
@@ -37,41 +40,156 @@ from validation.spec import (
 ON_CREATION = "ПриСоздании"
 SPECIAL = {ON_CREATION, "ПередУдалением", "ПриОбновлении", "ПриЗапуске"}
 STATE_NAME = re.compile("статус|состояни|стади|этап", re.IGNORECASE)
+OPPOSITE = {"=": "≠", "≠": "=", "<": "≥", "≥": "<", ">": "≤", "≤": ">", "∈": "∉", "∉": "∈"}
+MIRRORED = {"<": ">", ">": "<", "≤": "≥", "≥": "≤"}
 LIST_SIZE = 3  # two lists of two values, such as «Да» and «Нет», are equal by chance
 
 
 def ask(objects: Specification, places: dict[str, Place]) -> None:
     """places: the name of an object → its document. A document with something lost is not asked: see the errors."""
     lost = {name for name, place in places.items() if any(note.lost for note in place.report.errors)}
+    calls = _Calls(objects)
     for one in objects.values():
         if not one.external and not any(
             name in lost or objects[name].unread for name in linked(one, objects)
         ):
-            _Questions(one, objects, places[one.name]).ask()
+            _Questions(one, calls, places[one.name]).ask()
     _ask_equal_lists(objects, places)
 
 
 def _ask_equal_lists(objects: Specification, places: dict[str, Place]) -> None:
-    """The states of two objects can have the same names and still change apart."""
-    first: dict[frozenset[str], str] = {}
+    """The same values are often a scale: «Низкий, Средний, Высокий». A copy also has the same descriptions or a
+    longer name: «Валюта» and «ВалютаОплаты». The states of two objects are alike and still change apart."""
+    first: list[tuple[Object, Enumeration]] = []
     for one in objects.values():
-        states = {field.type.target for field in one.fields if field.type.target and _is_state(field, one)}
-        for enumeration in one.enumerations.values():
-            values = frozenset(enumeration.values)
-            if len(values) < LIST_SIZE or enumeration.name in states:
+        states = {field.type.target for field in one.fields if _is_state(field, one)}
+        for new in one.enumerations.values():
+            if len(new.values) < LIST_SIZE or new.name in states:
                 continue
-            if values in first:
-                text = f"те же значения, что у «{first[values]}»: оставить один список и ссылаться на него?"
-                places[one.name].at(enumeration.name).question("one-list-once", text)
-            first.setdefault(values, enumeration.name)
+            for owner, old in first:
+                same_words = old.about == new.about or old.name in new.name or new.name in old.name
+                if set(old.values) == set(new.values) and same_words:
+                    text = f"те же значения у «{old.name}» в «{owner.name}»: оставить один список?"
+                    places[one.name].at(new.name).question("one-list-once", text)
+                    break
+            first.append((one, new))
+
+
+@dataclass(frozen=True)
+class _Touched:
+    """A call that changes another object. fields: where the caller keeps it, empty for a parameter."""
+
+    object: str
+    method: str
+    fields: frozenset[str]
+
+    def may_be(self, other: _Touched) -> bool:
+        apart = self.fields and other.fields and not self.fields & other.fields
+        return self.object == other.object and not apart
+
+
+class _Calls:
+    """What the methods do to other objects. Every method is looked at once."""
+
+    def __init__(self, objects: Specification):
+        self.objects = objects
+        self.types = {name: type_in(one, objects) for name, one in objects.items()}
+        self._known: dict[tuple[str, str, str], bool] = {}
+
+    def in_order(
+        self,
+        one: Object,
+        actions: Sequence[Node],
+        scope: Scope,
+        items: Node | None = None,
+        again: bool = True,
+    ) -> Iterator[tuple[Node, tuple[Object, Method] | None, set[str]]]:
+        """Actions with the method that they call and the names that show its object. The body of a loop goes
+        twice: its call can refuse for the second element, when the first one is already changed."""
+        for action in actions:
+            if isinstance(action, ForEach):
+                kind = self.types[one.name](action.items, scope)
+                body = [*action.actions] * (2 if again else 1)
+                inner = scope | {action.name: kind.item if kind else None}
+                yield from self.in_order(one, body, inner, items or action.items, again=False)
+                continue
+            called = self.called(one, action.call, scope) if isinstance(action, Do) else None
+            seen = names_in(items)
+            if called and isinstance(action, Do):
+                own = [row.condition for row in called[1].rows if isinstance(row.answer, Refusal)]
+                seen |= names_in(action.call.owner).union(*map(names_in, [] if action.call.owner else own))
+            yield action, called, seen
+
+    def called(self, one: Object, call: Call, scope: Scope) -> tuple[Object, Method] | None:
+        target: Object | None = one
+        if call.owner is not None:
+            owner = self.types[one.name](call.owner, scope)
+            target = self.objects.get(owner.target or "") if owner else None
+        method = target.methods.get(call.method) if target else None
+        return (target, method) if target and method else None
+
+    def can_refuse(self, caller: Object, one: Object, method: Method) -> bool:
+        """A row with `Ошибка`, a call that can refuse or, in another object, a changed field with a limit or an
+        invariant: rules of the own object are checked after the whole method."""
+        if one.external:
+            return False
+        if any(isinstance(row.answer, Refusal) for row in method.rows):
+            return True
+        limited = {field.name for field in one.fields if field.constraints}
+        limited = limited.union(*(names_in(invariant.condition) for invariant in one.invariants))
+        nodes = [action for row in method.rows for action in row.actions]
+        if one is not caller and limited & changed_by(nodes, one):
+            return True
+        return self._any_call("refuse", one, method, lambda *called: self.can_refuse(one, *called))
+
+    def changes(self, one: Object, method: Method) -> bool:
+        """The method changes an object or calls an external one."""
+        nodes = [part for row in method.rows for action in row.actions for part in walk(action)]
+        if one.external or any(isinstance(part, Assign) for part in nodes):
+            return True
+        return self._any_call("change", one, method, self.changes)
+
+    def _any_call(
+        self, what: str, one: Object, method: Method, test: Callable[[Object, Method], bool]
+    ) -> bool:
+        key = (what, one.name, method.name)
+        if key not in self._known:
+            self._known[key] = False  # a method that calls itself adds nothing new
+            self._known[key] = any(
+                called and test(*called)
+                for row in method.rows
+                for _, called, _ in self.in_order(one, row.actions, _parameters(method))
+            )
+        return self._known[key]
+
+    def touched(
+        self, one: Object, actions: Sequence[Node], scope: Scope, seen: frozenset[str] = frozenset()
+    ) -> list[_Touched]:
+        """Other objects that the actions change, own methods included."""
+        found: list[_Touched] = []
+        for _, called, names in self.in_order(one, actions, scope):
+            if called and called[0] is not one and self.changes(*called):
+                fields = frozenset(name for name in names if one.field(name))
+                found.append(_Touched(called[0].name, called[1].name, fields))
+            elif called and called[0] is one and called[1].name not in seen:
+                for row in called[1].rows:
+                    found += self.touched(one, row.actions, _parameters(called[1]), seen | {called[1].name})
+        return found
 
 
 class _Questions:
-    def __init__(self, one: Object, objects: Specification, place: Place):
+    def __init__(self, one: Object, calls: _Calls, place: Place):
         self.object = one
-        self.objects = objects
+        self.objects = calls.objects
+        self.calls = calls
         self.place = place
-        self.type_of = type_in(one, objects)
+        self.type_of = calls.types[one.name]
+        self._values = {
+            Name(value)
+            for any_ in self.objects.values()
+            for e in any_.enumerations.values()
+            for value in e.values
+        }
         self.optional = {field.name for field in one.fields if field.type.optional}
 
     def ask(self) -> None:
@@ -79,36 +197,40 @@ class _Questions:
             where = self.place.at(f"Реквизиты: {field.name}")
             for constraint in field.constraints:
                 self._stays_true(constraint.condition, where)
+        rules = [invariant.condition for invariant in self.object.invariants]
         for invariant in self.object.invariants:
             where = self.place.at(f"Инварианты: {invariant.rule}")
             self._stays_true(invariant.condition, where)
             self._own_fields(invariant, where)
-            self._empty_values([invariant.condition], self.optional, where)
+            self._empty_values([invariant.condition], [], self.optional, where)
         for method in self.object.methods.values():
             where = self.place.at(method.title)
             if method.unread:
                 continue
             optional = self.optional | {one.name for one in method.parameters if one.type.optional}
-            self._empty_values([row.condition for row in method.rows], optional, where)
-            self._bad_arguments(method, where)
+            self._empty_values([row.condition for row in method.rows], rules, optional, where)
             if method.kind == "шаги":
                 self._undone(method, where)
             else:
+                self._bad_arguments(method, where)
                 self._refusals_are_first(method, where)
         for field in self.object.fields:
             if _is_state(field, self.object):
                 _LifeCycle(self.object, field, self.place).ask()
 
     # --- always true
-    def _stays_true(self, condition: Node | None, where: Place) -> None:
+    def _stays_true(self, condition: Node | None, where: Place, denied: bool = False) -> None:
         """`Дата ≤ Сейчас` stays true as time goes, `Дата ≥ Сейчас` breaks by itself."""
-        for part in walk(condition):
-            if isinstance(part, Compare) and _has_now(part):
-                past, now = (part.left, part.right) if part.sign in "<≤" else (part.right, part.left)
-                if part.sign in "=≠∈∉" or not _has_now(now) or _has_now(past):
-                    where.question(
-                        "invariant-own-fields", "условие с «Сейчас» нарушится само, когда пройдёт время"
-                    )
+        if isinstance(condition, Compare):
+            sign = OPPOSITE[condition.sign] if denied else condition.sign
+            past, now = condition.left, condition.right
+            if sign in "≥>":
+                past, now = now, past
+            if _has_now(condition) and (sign in "=≠∈∉" or not _has_now(now) or _has_now(past)):
+                where.question("true-as-time-goes", "условие с «Сейчас» нарушится само, когда пройдёт время")
+        elif condition is not None:
+            for part in parts_of(condition):
+                self._stays_true(part, where, denied != isinstance(condition, Not))
 
     def _own_fields(self, invariant: Invariant, where: Place) -> None:
         for part in walk(invariant.condition):
@@ -119,29 +241,35 @@ class _Questions:
                     where.question("invariant-own-fields", text)
 
     # --- decisions
-    def _empty_values(self, conditions: Sequence[Node | None], optional: set[str], where: Place) -> None:
-        compared, covered = [], set()
-        for part in (part for condition in conditions for part in walk(condition)):
-            if isinstance(part, Compare):
-                sides = [part.left, part.right]
-                names = [side.name for side in sides if isinstance(side, Name) and side.name in optional]
-                if part.sign in "<>≤≥":
-                    compared += names
-                elif Literal(None) in sides:
-                    covered.update(names)
+    def _empty_values(
+        self,
+        conditions: Sequence[Node | None],
+        rules: Sequence[Node | None],
+        optional: set[str],
+        where: Place,
+    ) -> None:
+        """rules: invariants. One of them can say when the field is not empty."""
+        compared = [name for part in _comparisons(conditions, "<>≤≥") for name in _roots(part)]
+        covered = {
+            name
+            for part in _comparisons([*conditions, *rules], "=≠")
+            if Literal(None) in (part.left, part.right)
+            for name in _roots(part)
+        }
         for name in dict.fromkeys(compared):
-            if name not in covered:
+            if name in optional - covered:
                 text = f"«{name}» бывает пустым, и сравнение тогда ложно: что делать без него?"
                 where.question("empty-value-is-covered", text)
 
     def _bad_arguments(self, method: Method, where: Place) -> None:
-        tested = set().union(*(names_in(row.condition) for row in method.rows))
+        conditions = [row.condition for row in method.rows]
+        nodes = [node for row in method.rows for node in (*row.actions, row.answer) if node]
         for parameter in method.parameters:
-            if parameter.type.kind != "Число" or parameter.name in tested:
+            name = Name(parameter.name)
+            if parameter.type.kind != "Число" or any(_from_below(c, name) for c in _comparisons(conditions)):
                 continue
-            nodes = [node for row in method.rows for node in row.actions]
-            if any(self._takes_any(node, Name(parameter.name)) for node in nodes):
-                text = f"параметр «{parameter.name}»: что ответить на ноль и отрицательное число?"
+            if any(self._takes_any(node, name) for node in nodes):
+                text = f"параметр «{parameter.name}»: что ответить на отрицательное число?"
                 where.question("bad-argument-refused", text)
 
     def _takes_any(self, node: Node, parameter: Name) -> bool:
@@ -166,64 +294,57 @@ class _Questions:
         for row in method.rows:
             looked = checked | names_in(row.condition)
             changed = False
-            for action, called, source in self._in_order(row.actions, _parameters(method)):
-                if (
-                    called
-                    and changed
-                    and _can_refuse(self.object, *called, self.objects)
-                    and not source & looked
-                ):
+            fields: set[str] = set()
+            for action, called, source in self.calls.in_order(self.object, row.actions, _parameters(method)):
+                # «Оплатить(); Отгрузить()»: the first own method prepares what the second one checks
+                prepared = called and called[0] is self.object and source & fields
+                refuses = called and changed and self.calls.can_refuse(self.object, *called)
+                if called and refuses and not prepared and not source & looked:
                     text = (
-                        f"«{called[1].name}» может ответить «Ошибка», а сделанное до него останется: первым?"
+                        f"«{called[1].name}» может ответить «Ошибка», а сделанное до него останется: "
+                        "поставить вызов раньше, отказать строкой выше или записать шагами с отменой?"
                     )
                     where.at(row.rule).question("refusing-call-first", text)
-                changed |= isinstance(action, Assign) or bool(called and _changes(*called, self.objects))
+                changed |= isinstance(action, Assign) or bool(called and self.calls.changes(*called))
+                fields |= changed_by([action], self.object)
             if isinstance(row.answer, Refusal):
                 checked |= names_in(row.condition)
 
-    def _in_order(
-        self, actions: Sequence[Node], scope: Scope, source: frozenset[str] = frozenset()
-    ) -> Iterator[tuple[Node, tuple[Object, Method] | None, set[str]]]:
-        """Actions with the method that they call and the names that show its object. A loop goes twice."""
-        for action in actions:
-            if isinstance(action, ForEach):
-                items = self.type_of(action.items, scope)
-                inner = scope | {action.name: items.item if items else None}
-                names = source | names_in(action.items)
-                yield from self._in_order([*action.actions, *action.actions], inner, names)
-                continue
-            called = self._called(action.call, scope) if isinstance(action, Do) else None
-            seen = set(source)
-            if called and isinstance(action, Do):
-                own = [row.condition for row in called[1].rows if isinstance(row.answer, Refusal)]
-                seen |= names_in(action.call.owner).union(*map(names_in, [] if action.call.owner else own))
-            yield action, called, seen
-
-    def _called(self, call: Call, scope: Scope) -> tuple[Object, Method] | None:
-        one: Object | None = self.object
-        if call.owner is not None:
-            owner = self.type_of(call.owner, scope)
-            one = self.objects.get(owner.target or "") if owner else None
-        method = one.methods.get(call.method) if one else None
-        return (one, method) if one and method else None
-
     def _undone(self, method: Method, where: Place) -> None:
+        scope = _parameters(method)
         for row in method.rows[:-1]:
-            left = changed_by(row.actions, self.object) - changed_by(row.compensation, self.object)
-            own = [field.name for field in self.object.fields if field.name in left]
             at_row = where.at(row.rule)
-            calls = [
-                f"{called[0].name}.{called[1].name}"
-                for action, called, _ in self._in_order(row.actions, _parameters(method))
-                if called and called[0] is not self.object and _changes(*called, self.objects)
-            ]
-            if calls and not any(isinstance(p, Call) and p.owner for n in row.compensation for p in walk(n)):
-                text = f"«{calls[0]}» не отменяется: отменить другим вызовом или сделать этот шаг последним?"
-                at_row.question("step-undoes-its-changes", text)
-            for name in own:
+            left = changed_by(row.actions, self.object) - changed_by(row.compensation, self.object)
+            for name in (field.name for field in self.object.fields if field.name in left):
                 at_row.question(
                     "step-undoes-its-changes", f"«{name}» меняется, а «Компенсация» его не возвращает"
                 )
+            for name in self._not_returned(method, row):
+                at_row.question(
+                    "step-undoes-its-changes",
+                    f"«{name}» получает в «Компенсации» новое значение: вернуть `Прежнее({name})`?",
+                )
+            undone = self.calls.touched(self.object, row.compensation, scope)
+            asked = set()
+            for call in self.calls.touched(self.object, row.actions, scope):
+                if (call.object, call.fields) not in asked and not any(map(call.may_be, undone)):
+                    asked.add((call.object, call.fields))
+                    text = f"«{call.object}.{call.method}» не отменяется: отменить другим вызовом или сделать этот шаг последним?"
+                    at_row.question("step-undoes-its-changes", text)
+
+    def _not_returned(self, method: Method, row: Row) -> list[str]:
+        """Fields that the compensation sets to a constant. It is the old value only when a condition says so."""
+        known = _comparisons([one.condition for one in method.rows[: method.rows.index(row) + 1]], "=")
+        changed = changed_by(row.actions, self.object)
+        return [
+            action.target.name
+            for action in row.compensation
+            if isinstance(action, Assign)
+            and isinstance(action.target, Name)
+            and action.target.name in changed
+            and (isinstance(action.value, Literal) or action.value in self._values)
+            and not any({one.left, one.right} == {action.target, action.value} for one in known)
+        ]
 
 
 def _parameters(method: Method) -> Scope:
@@ -234,69 +355,54 @@ def _has_now(node: Node) -> bool:
     return any(isinstance(part, Now) for part in walk(node))
 
 
-def _can_refuse(
-    caller: Object, one: Object, method: Method, objects: Specification, seen: frozenset[str] = frozenset()
-) -> bool:
-    """A row with `Ошибка`, a call that can refuse or, in another object, a changed field with a limit or an
-    invariant: rules of the own object are checked after the whole method."""
-    key = f"{one.name}.{method.name}"
-    if one.external or key in seen:
+def _comparisons(conditions: Sequence[Node | None], signs: str = "=≠<>≤≥∈∉") -> list[Compare]:
+    parts = (part for condition in conditions for part in walk(condition))
+    return [part for part in parts if isinstance(part, Compare) and part.sign in signs]
+
+
+def _roots(comparison: Compare) -> list[str]:
+    """`Счёт.Остаток < Сумма` → Счёт, Сумма."""
+    names = []
+    for side in (comparison.left, comparison.right):
+        while isinstance(side, Attribute):
+            side = side.owner
+        names += [side.name] if isinstance(side, Name) else []
+    return names
+
+
+def _from_below(comparison: Compare, parameter: Name) -> bool:
+    """The comparison tells a negative number from the others: `N < 1`, `N > 0`, but not `N > Остаток`."""
+    sign, other = comparison.sign, comparison.right
+    if comparison.right == parameter:
+        sign, other = MIRRORED.get(sign, sign), comparison.left
+    elif comparison.left != parameter:
         return False
-    if any(isinstance(row.answer, Refusal) for row in method.rows):
-        return True
-    limited = {field.name for field in one.fields if field.constraints}
-    limited = limited.union(*(names_in(invariant.condition) for invariant in one.invariants))
-    if one is not caller and limited & changed_by(
-        (action for row in method.rows for action in row.actions), one
-    ):
-        return True
-    return any(_can_refuse(one, *called, objects, seen | {key}) for called in _calls(one, method, objects))
-
-
-def _changes(one: Object, method: Method, objects: Specification, seen: frozenset[str] = frozenset()) -> bool:
-    """The method changes an object or calls an external one."""
-    key = f"{one.name}.{method.name}"
-    if one.external:
-        return True
-    if key in seen:
-        return False
-    if any(
-        isinstance(part, Assign) for row in method.rows for action in row.actions for part in walk(action)
-    ):
-        return True
-    return any(_changes(*called, objects, seen | {key}) for called in _calls(one, method, objects))
-
-
-def _calls(one: Object, method: Method, objects: Specification) -> Iterator[tuple[Object, Method]]:
-    questions = _Questions(one, objects, Place(Report()))
-    for row in method.rows:
-        for _, called, _ in questions._in_order(row.actions, _parameters(method)):
-            if called:
-                yield called
+    low = isinstance(other, Literal) and isinstance(other.value, (int, float)) and other.value <= 1
+    return sign in "<≤∈∉" or (sign in ">≥" and low)
 
 
 # ---------------------------------------------------------------- life cycle
 
 
-def _assigned(field: Field, method: Method) -> Iterator[tuple[int, Node]]:
-    """Numbers of the rows that set the field and the values. A compensation returns the old state."""
+def _assigned(field: Field, method: Method) -> dict[int, Node]:
+    """Number of a row → the value that the field has after it. A compensation only returns the old state."""
+    found = {}
     for index, row in enumerate(method.rows):
         for action in row.actions:
             for part in walk(action):
                 if isinstance(part, Assign) and part.target == Name(field.name):
-                    yield index, part.value
+                    found[index] = part.value
+    return found
 
 
 def _is_state(field: Field, one: Object) -> bool:
-    """The methods set it to values from its list, and it is named a status or some condition reads it."""
+    """It is named a status, and the methods set it only to values from its list."""
     chosen = one.enumerations.get(field.type.target or "")
-    if chosen is None:
+    if chosen is None or not STATE_NAME.search(field.name):
         return False
-    values = [value for method in one.methods.values() for _, value in _assigned(field, method)]
-    if not values or not all(isinstance(value, Name) and value.name in chosen.values for value in values):
-        return False
-    conditions = [row.condition for method in one.methods.values() for row in method.rows]
-    return bool(STATE_NAME.search(field.name)) or any(field.name in names_in(c) for c in conditions)
+    known = {Name(value) for value in chosen.values} | ({Literal(None)} if field.type.optional else set())
+    values = [value for method in one.methods.values() for value in _assigned(field, method).values()]
+    return bool(values) and all(value in known for value in values)
 
 
 class _LifeCycle:
@@ -318,7 +424,9 @@ class _LifeCycle:
             where.question("first-state", f"в каком состоянии новый объект «{self.object.name}»?")
         ways: set[tuple[Node, Node]] = set()
         for method in self.object.methods.values():
-            for index, value in _assigned(self.field, method) if method.name != ON_CREATION else ():
+            for index, value in _assigned(self.field, method).items():
+                if method.name == ON_CREATION:
+                    continue
                 before = [state for state in self.states if self._reaches(method, index, state)]
                 ways |= {(state, value) for state in before if state != value}
                 if method.name not in SPECIAL and method.kind == "решения" and len(before) > 1:
@@ -340,27 +448,36 @@ class _LifeCycle:
     def _first(self) -> list[Node]:
         """States of a new object: from `ПриСоздании()` and, when it can leave the field alone, the default one."""
         creation = self.object.methods.get(ON_CREATION)
-        rows = dict(_assigned(self.field, creation)) if creation else {}
+        rows = _assigned(self.field, creation) if creation else {}
         if creation and len(rows) == len(creation.rows):
             return [*rows.values()]
         default = self.field.type.default or (Literal(None) if self.field.type.optional else None)
         return [*rows.values(), *([default] if default else [])]
 
     def _ask_start(self, method: Method, index: int, before: list[Node]) -> None:
-        row = method.rows[index]
-        named = self._signs(row.condition) & {"=", "∈"}
+        """A list of states is an answer when it really stops the other ones: `Статус = Новый или …` does not."""
+        row, above = method.rows[index], method.rows[:index]
+        named = self._signs(row.condition) & {"=", "∈"} and any(
+            self._holds(row.condition, state) is False for state in self.states
+        )
         refused = any(
-            isinstance(above.answer, Refusal) and self._signs(above.condition) & {"≠", "∉"}
-            for above in method.rows[:index]
+            isinstance(other.answer, Refusal)
+            and self._signs(other.condition) & {"≠", "∉"}
+            and any(self._holds(other.condition, state) is True for state in self.states)
+            for other in above
         )
         if not (named or refused):
             states = ", ".join(f"«{state.name}»" if isinstance(state, Name) else "null" for state in before)
             where = self.place.at(method.title).at(row.rule)
-            where.question("state-change-names-its-start", f"подходит {states}: назвать нужные в условии?")
+            text = f"сработает и для {states}: назвать в условии нужные состояния?"
+            where.question("state-change-names-its-start", text)
 
     def _signs(self, condition: Node | None) -> set[str]:
-        compared = (part for part in walk(condition) if isinstance(part, Compare))
-        return {part.sign for part in compared if Name(self.field.name) in (part.left, part.right)}
+        return {
+            part.sign
+            for part in _comparisons([condition])
+            if Name(self.field.name) in (part.left, part.right)
+        }
 
     def _reaches(self, method: Method, index: int, state: Node) -> bool:
         """Can the row work for an object in this state. A step does not end the method, a row of decisions does."""
@@ -387,6 +504,7 @@ class _LifeCycle:
             if field == Name(self.field.name):
                 if condition.sign in "=≠" and other in self.states:
                     return (other == state) == (condition.sign == "=")
-                if condition.sign in "∈∉" and isinstance(other, ListOf):
+                known = isinstance(other, ListOf) and all(item in self.states for item in other.items)
+                if condition.sign in "∈∉" and isinstance(other, ListOf) and (known or state in other.items):
                     return (state in other.items) == (condition.sign == "∈")
         return None

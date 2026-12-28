@@ -282,8 +282,9 @@ def actions_of(method: Method) -> Iterator[Node | None]:
         yield from (*row.actions, *row.compensation, row.answer)
 
 
-def changed_by(nodes: Iterable[Node | None], one: Object, seen: frozenset[str] = frozenset()) -> set[str]:
+def changed_by(nodes: Iterable[Node | None], one: Object, seen: set[str] | None = None) -> set[str]:
     """Fields that the actions can change, together with the own methods that they call."""
+    seen = set() if seen is None else seen
     changed: set[str] = set()
     for part in (part for node in nodes for part in walk(node)):
         if isinstance(part, Assign):
@@ -292,5 +293,6 @@ def changed_by(nodes: Iterable[Node | None], one: Object, seen: frozenset[str] =
                 target = target.owner
             changed |= {target.name} if isinstance(target, Name) else set()
         elif isinstance(part, Call) and part.owner is None and part.method in {*one.methods} - seen:
-            changed |= changed_by(actions_of(one.methods[part.method]), one, seen | {part.method})
+            seen.add(part.method)
+            changed |= changed_by(actions_of(one.methods[part.method]), one, seen)
     return changed

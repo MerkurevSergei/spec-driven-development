@@ -323,10 +323,7 @@ class Interpreter:
             raise NeverEnds(f"{where}: {text}", "rule-ends")
         previous, self.previous = self.previous, None  # a nested method has its own "before the step"
         outer = id(instance) not in self.running  # a call of an own method is a part of the outer one
-        before = {
-            key: value if isinstance(value, Instance) else copy.deepcopy(value)
-            for key, value in instance.values.items()
-        }
+        before = {key: _same_objects(value) for key, value in instance.values.items()}
         self.running.append(id(instance))
         try:
             run = self._decide if method.kind == "решения" else self._run_steps
@@ -410,6 +407,15 @@ class Interpreter:
         else:
             text = f"присваивание в «{name}» у значения, которое не объект"
             raise SpecError(text, "known-fields")
+
+
+def _same_objects(value: Any) -> Any:
+    """A copy of lists and records that still names the same objects: a refusal does not undo what they did."""
+    if isinstance(value, list):
+        return [_same_objects(item) for item in value]
+    if isinstance(value, dict):
+        return {name: _same_objects(part) for name, part in value.items()}
+    return value
 
 
 def constants_in(node: Node | None) -> list[Any]:
