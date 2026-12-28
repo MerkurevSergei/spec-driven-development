@@ -42,7 +42,7 @@ DOCUMENT = """# Заказ
 
 | Свойство | Значение |
 |---|---|
-| Вид | Объект |
+| Вид | Сущность |
 | Модуль | `код/заказ.py` |
 """
 DECISIONS = "| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n"
@@ -68,6 +68,11 @@ class Names(unittest.TestCase):
             "Оплатить(Деньги: Число(5))",
             "| Оплата | Деньги = Сумма | Статус := Оплачен | — |\n| Мало | — | — | Ошибка «Мало» |",
         )
+
+    def test_former_kind_names_the_new_one(self) -> None:
+        text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
+        with self.assertRaisesRegex(SpecError, "вида «Объект» больше нет.*«Вид [|] Сущность»"):
+            accepted(text.replace("| Вид | Сущность |", "| Вид | Объект |"))
 
     def test_parameter_named_as_a_field(self) -> None:
         self.refuses(

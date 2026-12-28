@@ -13,7 +13,7 @@ The generator creates the tests of the rules. It computes the expected result fr
 | Step table | One run with all steps. One run for each step that can be skipped. One run with a failure at each step that has something to undo before it |
 | Example | The same as for a row, but the input comes from the example |
 | Constraint or invariant | For each method that can break it, an input on which it would break. The test expects the error and unchanged fields. If there is no such input, there is no test |
-| External object | It has no tests of its own. In the tests of other objects a record of calls stands in its place |
+| External object | It has no tests of its own. In the tests of entities a record of calls stands in its place |
 
 ## Choice of input data
 

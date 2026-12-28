@@ -154,7 +154,7 @@ ENGLISH = {
     "Свойство": "Property",
     "Значение": "Value",
     "Вид": "Kind",
-    "Объект": "Object",
+    "Сущность": "Entity",
     "Модуль": "Module",
     "`код/задача.py`": "`code/task.py`",
     "Имя": "Name",

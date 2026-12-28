@@ -196,10 +196,10 @@ CHECKS = [
             good=MODULE + "\n",
             bad="",
             shown=(
-                Part(head=["Свойство", "Значение"], rows=[["Вид", "Объект"]]),
+                Part(head=["Свойство", "Значение"], rows=[["Вид", "Сущность"]]),
                 Part(
                     head=["Свойство", "Значение"],
-                    rows=[["Вид", "Объект"], ["Модуль", "`код/задача.py`"]],
+                    rows=[["Вид", "Сущность"], ["Модуль", "`код/задача.py`"]],
                 ),
             ),
         ),
@@ -475,7 +475,7 @@ CHECKS = [
             "Вид определяет обязательные разделы документа.",
         ),
         example=change(
-            good="| Вид | Объект |",
+            good="| Вид | Сущность |",
             bad="| Вид | Справочник |",
             underline="Справочник",
         ),
@@ -518,6 +518,7 @@ CHECKS = [
             bad_file="Журнал.md",
             shown=(lines("Журнал.md"), lines("Интеграции/Журнал.md")),
         ),
+        where="external",
     ),
     Check(
         "external-has-method",
@@ -531,6 +532,7 @@ CHECKS = [
             file=OUTSIDE,
             shown=(lines("## Методы"), lines("## Методы\n### Записать(Текст: Строка(200))")),
         ),
+        where="external",
     ),
     Check(
         "external-only-headers",
@@ -553,6 +555,7 @@ CHECKS = [
                 lines("### Записать(Текст: Строка(200))"),
             ),
         ),
+        where="external",
     ),
     Check(
         "external-properties",
@@ -575,6 +578,7 @@ CHECKS = [
                 Part(head=["Свойство", "Значение"], rows=[["Вид", "Внешний объект"]]),
             ),
         ),
+        where="external",
     ),
     Check(
         "external-module-folder",
@@ -594,6 +598,7 @@ CHECKS = [
             file=OUTSIDE,
         ),
         checked=False,
+        where="external",
     ),
     Check(
         "no-work-status",

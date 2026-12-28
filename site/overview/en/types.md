@@ -95,7 +95,7 @@ The terms of domain-driven design (DDD) and their counterparts:
 
 | Term in DDD | Counterpart in the standard |
 |---|---|
-| Aggregate | The document of an object. Only the object changes its fields, the others call its methods |
+| Aggregate | The document of an entity. Only the entity changes its fields, the others call its methods |
 | Nested entity, value object | A nested type |
 | Reference to another aggregate | `Ссылка."Заказ"`: it reads a field and calls a method, but does not assign |
 | Consistency between aggregates | A step table: compensation instead of a shared transaction. A refusal of another object does not start it yet ([#91](https://github.com/MerkurevSergei/spec-driven-development/issues/91)) |

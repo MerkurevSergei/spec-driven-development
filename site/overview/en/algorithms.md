@@ -4,7 +4,7 @@ The notation of an algorithm depends on its kind. Each kind has its typical erro
 
 ## Kinds of algorithms
 
-| Kind | Purpose | Typical error | Notation in an object | Notation in the document “Алгоритм” (algorithm) |
+| Kind | Purpose | Typical error | Notation in the document of an entity | Notation in the document “Алгоритм” (algorithm) |
 |---|---|---|---|---|
 | Calculation | Compute a value by a formula | Division by zero, a number that does not fit its size | The answer of a method: `Цена * Количество` (price times quantity) | The row «Сложить цену и доставку.» (add the price and the delivery) |
 | [Choice by conditions](https://merkurevsergei.github.io/spec-driven-development/behavior/conditions/) | Choose a result by conditions | A case is not described, and the last row runs for it | A decision table: the first row with a true condition runs | Several rows of one column: the value of the last row that has run stays |
@@ -25,7 +25,7 @@ Not working yet: the standard has no common diagram of a process and no time lim
 
 | Condition | Where to describe it |
 |---|---|
-| The rule changes the data of an object or answers by its fields | A method of the object: it is written in expressions, and tests are generated |
+| The rule changes the data of an entity or answers by its fields | A method of the entity: it is written in expressions, and tests are generated |
 | The rule finds a value by its input, and words describe it better: how to choose a delivery service, how to build a title | The document “Алгоритм”: it is written in sentences, and the scripts check the words, the cases and the worked example. No tests come from it |
 
 ## Parts of the document “Алгоритм”
