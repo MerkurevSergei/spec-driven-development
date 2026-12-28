@@ -1,6 +1,7 @@
 ---
 import { find } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
+import Run from './Run.astro';
 import Snippet from './Snippet.astro';
 import Steps from './Steps.astro';
 const { id, lang = 'en' } = Astro.props;
@@ -27,4 +28,5 @@ const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10)
       {c.foundBy ? <p class="said"><span>{t.output(t.steps[c.foundBy])}</span> <span lang="ru" set:html={code(said)} /></p> : <p class="said"><span>{t.silent}</span></p>}</figure>
     <figure class="good"><figcaption><span aria-hidden="true">✓</span> {t.good}</figcaption><Snippet part={c.good} lang={lang} widths={widths} /></figure>
   </div>
+  {c.run && <Run id={id} lang={lang} />}
 </div>

@@ -43,15 +43,27 @@ th:first-child, td:first-child { min-width: 2.5rem; }
 .said code { background: none; padding: 0; font: inherit; font-weight: 600; }
 .said { margin-top: .625rem !important; font-family: var(--sl-font-mono); font-size: .8125rem; line-height: 1.6; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
 .said span:first-child { font-family: var(--sl-font); color: var(--sl-color-gray-3); margin-inline-end: .5rem; }
+live-check { display: block; margin-top: 1rem; }
+live-check .start { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; } live-check .size, live-check .hint { font-size: .8125rem; line-height: 1.5; color: var(--sl-color-gray-3); }
+live-check button { min-height: 2.75rem; padding: 0 1rem; font: inherit; font-size: .9375rem; font-weight: 600; color: var(--sl-color-text-accent); background: transparent; border: 1px solid var(--sl-color-gray-4); border-radius: .5rem; cursor: pointer; }
+live-check button:hover { background: var(--sl-color-gray-6); } live-check .start:has([aria-expanded=true]) .size { display: none; }
+live-check .editor { display: grid; gap: .75rem; margin-top: 1rem; } live-check .editor > * { margin: 0; }
+live-check .field { display: grid; gap: .25rem; font-size: .8125rem; font-weight: 600; color: var(--sl-color-gray-2); }
+live-check textarea, live-check input[type=text] { width: 100%; padding: .625rem .875rem; font-family: var(--sl-font-mono); font-size: .8125rem; font-weight: 400; line-height: 1.6; color: var(--sl-color-white); background: transparent; border: 1px solid var(--sl-color-gray-4); border-radius: .5rem; }
+live-check textarea { display: block; max-height: 26rem; resize: vertical; overflow-wrap: anywhere; }
+@media (pointer: coarse) { live-check textarea, live-check input[type=text] { font-size: 1rem; } } /* a smaller text makes the phone zoom in */
+live-check .result { min-height: 1.5rem; font-size: .9375rem; line-height: 1.6; overflow-wrap: anywhere; } live-check .result p + p { margin-top: .375rem; }
+live-check .clean { font-weight: 600; color: var(--good); } live-check .label { font-size: .8125rem; font-weight: 600; color: var(--sl-color-gray-2); }
+live-check .result .label { margin-top: .875rem; }
 .filter { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: 1.75rem !important; }
 .filter > label { flex: 1 1 16rem; max-width: 24rem; margin: 0; }
 .filter input[type=search] { width: 100%; min-height: 2.75rem; padding: 0 .875rem; font: inherit; font-size: 1rem; color: var(--sl-color-white); background: transparent; border: 1px solid var(--sl-color-gray-4); border-radius: .5rem; }
-.filter fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
-.filter fieldset label { margin: 0; position: relative; }
-.filter fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.filter fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: .5rem; font-size: .9375rem; color: var(--sl-color-gray-2); }
-.filter fieldset input:checked + span { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-weight: 600; }
-.filter :focus-visible, .filter fieldset input:focus-visible + span { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+.filter fieldset, live-check fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
+.filter fieldset label, live-check fieldset label { margin: 0; position: relative; }
+.filter fieldset input, live-check fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.filter fieldset span, live-check fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: .5rem; font-size: .9375rem; color: var(--sl-color-gray-2); }
+.filter fieldset input:checked + span, live-check fieldset input:checked + span { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-weight: 600; }
+.filter :focus-visible, .filter fieldset input:focus-visible + span, live-check :focus-visible, live-check fieldset input:focus-visible + span { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
 .filter output { font-size: .875rem; color: var(--sl-color-gray-3); }
 .home section { display: grid; gap: 1.25rem 3rem; padding: 2.25rem 0; border-top: 1px solid var(--rule); margin: 0 !important; }
 @media (min-width: 50rem) { .home section { grid-template-columns: 5fr 7fr; } }
