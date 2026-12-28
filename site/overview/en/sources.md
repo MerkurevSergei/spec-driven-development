@@ -75,7 +75,7 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 
 ## Programs for the run button
 
-The button “Run the check” uses ready programs and a dictionary.
+The window with the button ▶ on the card of a rule uses ready programs and a dictionary.
 
 | Program | Used part | License |
 |---|---|---|

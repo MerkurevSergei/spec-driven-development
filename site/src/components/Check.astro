@@ -7,10 +7,8 @@ import Steps from './Steps.astro';
 const { id, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const c = find(id) as any;
-// the script repeats the text it complains about; the example already shows it
-const shown = [...(c.bad.text ?? []), ...(c.bad.rows ?? []).flat()].filter((t: string) => t.length > 8);
-let said = c.message.replace(/^\d+\.\d+ [^:]+: /, '');
-for (const t of shown) if (said.endsWith(': ' + t) || said.endsWith('? ' + t)) said = said.slice(0, -t.length - 1).replace(/:$/, '');
+// the window shows both examples; on the English page their translation is only in the pair
+const pair = !c.run || lang === 'en';
 const code = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
 // both tables of a pair share column widths, so the eye finds the difference
 const all = [c.bad, c.good].flatMap((p: any) => p.head.length ? [p.head, ...p.rows] : []);
@@ -23,10 +21,10 @@ const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10)
   <div class="meta"><span class={`level ${c.level}`}>{t[c.level]}</span>{' '}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} lang={lang} /></div>
   <p class="note" set:html={code(c[lang].note)} />
   {c[lang].requirement && <div class="must"><p class="label">{t.must}</p><slot /></div>}
-  <div class="pair">
+  {pair && <div class="pair">
     <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.bad}</figcaption><Snippet part={c.bad} mark={c.mark} lang={lang} widths={widths} />
-      {c.foundBy ? <p class="said"><span>{t.output(t.steps[c.foundBy])}</span> <span lang="ru" set:html={code(said)} /></p> : <p class="said"><span>{t.silent}</span></p>}</figure>
+      {!c.run && <p class="said">{t.silent}</p>}</figure>
     <figure class="good"><figcaption><span aria-hidden="true">✓</span> {t.good}</figcaption><Snippet part={c.good} lang={lang} widths={widths} /></figure>
-  </div>
+  </div>}
   {c.run && <Run id={id} lang={lang} />}
 </div>
