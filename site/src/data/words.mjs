@@ -4,7 +4,7 @@ const rulesRu = (n) => `${n} ${plural(n, ['правило', 'правила', '
 export const T = {
   en: {
     all: 'All groups', overview: 'Overview', start: 'Start', guide: 'Start with the page [“Document structure”](overview/document/). The origin of the rules is on the page [“Sources”](overview/sources/).',
-    error: 'Error', question: 'Question', unchecked: 'No check yet', silent: 'There is no automatic check yet. A person checks this rule.', bad: 'Bad', good: 'Good', output: (step) => `Message of the step “${step}”`, breaks: (t) => `Breaks the rule “${t}”`,
+    error: 'Error', question: 'Question', unchecked: 'No check yet', silent: 'There is no automatic check yet. A person checks this rule.', must: 'Requirement', bad: 'Bad', good: 'Good', output: (step) => `Message of the step “${step}”`, breaks: (t) => `Breaks the rule “${t}”`,
     see: (n, g) => `See ${n} rules in ${g} groups`, count: (n, g, no) => `${n} rules in ${g} groups.${no ? ` ${no} of them have no check yet.` : ''}`,
     find: 'Find a rule', filter: 'Filter rules', level: 'Level', fAll: 'All', fErrors: 'Errors', fQuestions: 'Questions', fUnchecked: 'No check yet', none: 'No rules found. Change the search.', shown: '# shown',
     flowLabel: 'Order of the steps', flow: ['Specification', 'Check', 'Cases', 'Tests', 'CI'],
@@ -19,7 +19,7 @@ export const T = {
   },
   ru: {
     all: 'Все группы', overview: 'Обзор', start: 'Начало', guide: 'Начните со страницы [«Структура документа»](overview/document/). Происхождение правил описано на странице [«Источники»](overview/sources/).',
-    error: 'Ошибка', question: 'Вопрос', unchecked: 'Без проверки', silent: 'Автоматической проверки пока нет. Правило проверяет человек.', bad: 'Плохо', good: 'Хорошо', output: (step) => `Сообщение этапа «${step}»`, breaks: (t) => `Нарушено правило «${t}»`,
+    error: 'Ошибка', question: 'Вопрос', unchecked: 'Без проверки', silent: 'Автоматической проверки пока нет. Правило проверяет человек.', must: 'Требование', bad: 'Плохо', good: 'Хорошо', output: (step) => `Сообщение этапа «${step}»`, breaks: (t) => `Нарушено правило «${t}»`,
     see: (n, g) => `${rulesRu(n)} в ${groupsRu(g)}`, count: (n, g, no) => `Здесь ${rulesRu(n)} в ${groupsRu(g)}.${no ? ` Без проверки пока ${no}.` : ''}`,
     find: 'Найти правило', filter: 'Отбор правил', level: 'Замечание', fAll: 'Все', fErrors: 'Ошибки', fQuestions: 'Вопросы', fUnchecked: 'Без проверки', none: 'Правила не найдены. Измените запрос.', shown: 'Найдено: #',
     flowLabel: 'Порядок этапов', flow: ['Спецификация', 'Проверка', 'Случаи', 'Тесты', 'CI'],

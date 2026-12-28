@@ -14,6 +14,7 @@ from typing import Any
 from validation.catalog import algorithm, object, wording
 from validation.catalog.english import ENGLISH
 from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
+from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
 from validation.settings import CHECK, KNOWN, OFF, TESTS
 
@@ -52,7 +53,10 @@ def build() -> dict[str, Any]:
 
 def _rule(script: str, check: Check) -> dict[str, Any]:
     where = check.where or USUAL_PLACE[script]
-    return {**as_json(check), "where": where, "kinds": WHERE[where]}
+    page = {**as_json(check), "where": where, "kinds": WHERE[where]}
+    for language, text in REQUIREMENTS.get(check.id, {}).items():
+        page[language]["requirement"] = text.strip()
+    return page
 
 
 def _titles(en: Words, ru: Words) -> dict[str, dict[str, str]]:

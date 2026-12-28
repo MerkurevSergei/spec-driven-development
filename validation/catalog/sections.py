@@ -302,8 +302,8 @@ SECTIONS = [
                 "proposed-changes",
                 en=("Proposed changes", "Can the change be moved to the document?"),
                 ru=("Предлагаемые изменения", "Можно ли перенести изменение в документ?"),
-                rules="change-names-its-place change-action change-target-exists moved-rows-are-removed"
-                " empty-change-is-removed",
+                rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
+                " moved-rows-are-removed empty-change-is-removed new-version-file",
             ),
         ],
     ),

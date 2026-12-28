@@ -19,6 +19,10 @@
 .level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); } .level.unchecked { color: var(--sl-color-gray-3); }
 .check .where { color: var(--sl-color-gray-2); }
 .note { margin-top: .5rem !important; max-width: 65ch; }
+.must { margin-top: 1rem; overflow-x: auto; }
+.must p, .must table { margin: 0; line-height: 1.6; } .must p { max-width: 65ch; } .must > * + * { margin-top: .625rem !important; }
+.must .label { font-size: .8125rem; font-weight: 600; color: var(--sl-color-gray-2); } .must .label + * { margin-top: .25rem !important; }
+.must code { font-family: var(--sl-font-mono); font-size: .875em; background: none; padding: 0; } .must a { color: var(--sl-color-text-accent); }
 .pair { display: grid; gap: 1.25rem 2rem; margin-top: 1rem; }
 @media (min-width: 60rem) { .pair:not(:has(table)) { grid-template-columns: 1fr 1fr; } }
 figure { margin: 0; min-width: 0; }

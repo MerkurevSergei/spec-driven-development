@@ -120,9 +120,12 @@ CHECKS = [
         "decision-columns",
         en=(
             "The columns of a method table follow the standard",
-            "The columns: rule, condition, actions, answer.",
+            "The script recognizes a table by the names and the order of its columns.",
         ),
-        ru=("Колонки таблицы метода соответствуют стандарту", "Колонки: правило, условие, действия, ответ."),
+        ru=(
+            "Колонки таблицы метода соответствуют стандарту",
+            "Скрипт определяет таблицу по названиям и порядку колонок.",
+        ),
         example=change(
             good=CLOSE_HEAD,
             bad=CLOSE_HEAD.replace("Условие", "Когда"),

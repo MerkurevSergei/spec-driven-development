@@ -1,0 +1,348 @@
+"""The full text of a requirement, when the title and the note of a rule do not hold it: lists, columns, definitions.
+
+A card shows it between the note and the examples. It is Markdown without headings. Each list is written once, here:
+the overview tells a story and links to the rules.
+"""
+
+from __future__ import annotations
+
+REQUIREMENTS: dict[str, dict[str, str]] = {
+    # --- parts of a document
+    "title-matches-file": {
+        "en": """
+One document describes one object: its data and its behavior. The number of classes in the code does not matter.
+
+| Place | Name for the object “Заказ” (order) |
+|---|---|
+| Heading of the document | `# Заказ` |
+| File | `Заказ.md` |
+| Class in the code | `Заказ` |
+| Names of the tests | They start with `Заказ` |
+""",
+        "ru": """
+Один документ описывает один объект: его данные и его поведение. Количество классов в коде не имеет значения.
+
+| Место | Имя для объекта «Заказ» |
+|---|---|
+| Заголовок документа | `# Заказ` |
+| Файл | `Заказ.md` |
+| Класс в коде | `Заказ` |
+| Имена тестов | Начинаются с `Заказ` |
+""",
+    },
+    "object-once": {
+        "en": """
+The specification is all `.md` files in its folder and in the subfolders. Files in `предлагаемые-изменения/` (proposed changes) are not a part of it.
+""",
+        "ru": """
+Спецификация — это все файлы `.md` в её папке и во вложенных папках. Файлы из папки `предлагаемые-изменения/` в неё не входят.
+""",
+    },
+    "known-kind": {
+        "en": """
+The kind is written in the row `Вид` (kind) of the section “Техническое соответствие” (technical part).
+
+| Kind | What the document describes |
+|---|---|
+| `Объект` (object) | An object of the project: its data and its behavior |
+| `Внешний объект` (external object) | A system whose behavior the specification does not describe: a mail server, a payment gateway, a log |
+""",
+        "ru": """
+Вид записывают в строке `Вид` раздела «Техническое соответствие».
+
+| Вид | Что описывает документ |
+|---|---|
+| `Объект` | Объект проекта: его данные и поведение |
+| `Внешний объект` | Систему, поведение которой спецификация не описывает: почтовый сервер, платёжный шлюз, журнал |
+""",
+    },
+    "known-properties": {
+        "en": """
+| Property | Value | When it is needed |
+|---|---|---|
+| `Вид` (kind) | `Объект` (object) or `Внешний объект` (external object) | Always |
+| `Модуль` (module) | The code file with the class of the object | Always |
+| `Хранение` (storage) | Where and how the object is stored | Only for an object that is stored |
+""",
+        "ru": """
+| Свойство | Значение | Когда нужно |
+|---|---|---|
+| `Вид` | `Объект` или `Внешний объект` | Всегда |
+| `Модуль` | Файл кода с классом объекта | Всегда |
+| `Хранение` | Где и как хранится объект | Только у объекта, который хранится |
+""",
+    },
+    "known-sections": {
+        "en": """
+| Section | What it holds |
+|---|---|
+| `Реквизиты и инварианты` (fields and invariants) | The data of the object and the rules that the data must follow. `Реквизит` is a field of the object |
+| `Методы` (methods) | The behavior of the object |
+| `Типы и перечисления` (types and enums) | Enums and nested types of this object |
+| `Техническое соответствие` (technical part) | Kind, module, storage |
+""",
+        "ru": """
+| Раздел | Что содержит |
+|---|---|
+| `Реквизиты и инварианты` | Данные объекта и правила, которым они должны соответствовать. Реквизит — это поле объекта |
+| `Методы` | Поведение объекта |
+| `Типы и перечисления` | Перечисления и вложенные типы этого объекта |
+| `Техническое соответствие` | Вид, модуль, хранение |
+""",
+    },
+    "required-sections": {
+        "en": """
+| Section | Object | External object |
+|---|---|---|
+| `Реквизиты и инварианты` (fields and invariants) | Always, with the subsection `Реквизиты` (fields) | Not allowed |
+| `Методы` (methods) | If there is behavior | Always |
+| `Типы и перечисления` (types and enums) | If there are any | If there are any, only enums for parameters and answers |
+| `Техническое соответствие` (technical part) | Always | Always |
+""",
+        "ru": """
+| Раздел | Объект | Внешний объект |
+|---|---|---|
+| `Реквизиты и инварианты` | Всегда, вместе с подразделом `Реквизиты` | Не допускается |
+| `Методы` | Если есть поведение | Всегда |
+| `Типы и перечисления` | Если есть | Если есть, только перечисления для параметров и ответов |
+| `Техническое соответствие` | Всегда | Всегда |
+""",
+    },
+    # --- headings
+    "heading-levels": {
+        "en": """
+| Heading | Part | Where it ends |
+|---|---|---|
+| `#` | Document | At the end of the file |
+| `##` | Section | Before the next `##` |
+| `###` | Subsection | Before the next `###` or `##` |
+| `####` | Item | Before the next `####`, `###` or `##` |
+""",
+        "ru": """
+| Заголовок | Часть | Где заканчивается |
+|---|---|---|
+| `#` | Документ | В конце файла |
+| `##` | Раздел | Перед следующим `##` |
+| `###` | Подраздел | Перед следующим `###` или `##` |
+| `####` | Пункт | Перед следующим `####`, `###` или `##` |
+""",
+    },
+    "known-subsections": {
+        "en": """
+| Section | Subsections |
+|---|---|
+| `Реквизиты и инварианты` (fields and invariants) | `Реквизиты` (fields), `Инварианты` (invariants) |
+| `Методы` (methods) | One for each method, with the header of the method |
+| `Типы и перечисления` (types and enums) | One for each type, with the name of the type |
+| `Техническое соответствие` (technical part) | None |
+""",
+        "ru": """
+| Раздел | Подразделы |
+|---|---|
+| `Реквизиты и инварианты` | `Реквизиты`, `Инварианты` |
+| `Методы` | По одному на каждый метод, с заголовком метода |
+| `Типы и перечисления` | По одному на каждый тип, с именем типа |
+| `Техническое соответствие` | Нет |
+""",
+    },
+    "one-table-per-part": {
+        "en": """
+A part has either one table or smaller parts. Besides them only a comment is allowed.
+""",
+        "ru": """
+Часть содержит либо одну таблицу, либо вложенные части. Кроме них допустимо только пояснение.
+""",
+    },
+    "tables-in-items": {
+        "en": """
+| Method | Where its tables stand |
+|---|---|
+| Without examples | One table right under the header of the method |
+| With examples | The item `Решения` (decisions) or `Шаги` (steps), then the item `Примеры` (examples) |
+""",
+        "ru": """
+| Метод | Где находятся таблицы |
+|---|---|
+| Без примеров | Одна таблица сразу под заголовком метода |
+| С примерами | Пункт `Решения` или `Шаги`, затем пункт `Примеры` |
+""",
+    },
+    "nested-type-items": {
+        "en": """
+The item `Реквизиты` (fields) is required, the item `Инварианты` (invariants) stands after it, if there are any.
+""",
+        "ru": """
+Пункт `Реквизиты` обязателен. Если у типа есть инварианты, после него идёт пункт `Инварианты`.
+""",
+    },
+    # --- tables
+    "text-in-tables": {
+        "en": """
+A comment is a line that starts with `\\#`. The generator skips comments, so a comment has no rules.
+""",
+        "ru": """
+Пояснение — это строка, которая начинается с `\\#`. Генератор пропускает пояснения, поэтому правила в них не записывают.
+""",
+    },
+    "field-columns": {
+        "en": """
+| Table | Columns | In English |
+|---|---|---|
+| Fields | `Имя \\| Описание \\| Тип \\| Ограничение` | Name, description, type, constraint |
+| Invariants | `Правило \\| Условие \\| Ошибка` | Rule, condition, error |
+| Enum | `Имя \\| Описание`, then the columns of properties | Name, description |
+| Technical part | `Свойство \\| Значение` | Property, value |
+""",
+        "ru": """
+| Таблица | Колонки |
+|---|---|
+| Реквизиты | `Имя \\| Описание \\| Тип \\| Ограничение` |
+| Инварианты | `Правило \\| Условие \\| Ошибка` |
+| Перечисление | `Имя \\| Описание`, за ними колонки свойств |
+| Техническое соответствие | `Свойство \\| Значение` |
+""",
+    },
+    "decision-columns": {
+        "en": """
+| Table | Columns | In English |
+|---|---|---|
+| Decisions | `Правило \\| Условие \\| Действия \\| Ответ` | Rule, condition, actions, answer |
+| Steps | `Правило \\| Шаг \\| Условие \\| Действия \\| Компенсация` | Rule, step, condition, actions, compensation |
+| Examples | `Правило \\| Реквизиты \\| Параметры` | Rule, fields, parameters |
+""",
+        "ru": """
+| Таблица | Колонки |
+|---|---|
+| Решения | `Правило \\| Условие \\| Действия \\| Ответ` |
+| Шаги | `Правило \\| Шаг \\| Условие \\| Действия \\| Компенсация` |
+| Примеры | `Правило \\| Реквизиты \\| Параметры` |
+""",
+    },
+    "full-rows": {
+        "en": """
+If there is no value, the cell holds a dash: `—`.
+""",
+        "ru": """
+Если значения нет, в ячейке ставят тире: `—`.
+""",
+    },
+    # --- external objects and the code
+    "external-folder": {
+        "en": """
+The folder is called `Интеграции/` (integrations) and is inside the folder of the specification.
+""",
+        "ru": """
+Папка называется `Интеграции/` и находится внутри папки спецификации.
+""",
+    },
+    "external-only-headers": {
+        "en": """
+The document of an external object names only the methods that the code calls, without tables.
+""",
+        "ru": """
+Документ внешнего объекта называет только те методы, которые вызывает код, и не содержит их таблиц.
+""",
+    },
+    "code-in-technical-part": {
+        "en": """
+Names of files, classes and database tables stand only in the section `Техническое соответствие` (technical part).
+""",
+        "ru": """
+Имена файлов, классов и таблиц базы данных указывают только в разделе `Техническое соответствие`.
+""",
+    },
+    # --- links
+    "link-file-exists": {
+        "en": """
+A link looks like this: `[Clear name](path.md#Heading)`. The path starts from the folder of the document with the link.
+""",
+        "ru": """
+Ссылку записывают так: `[Понятное имя](путь.md#Заголовок)`. Путь считают от папки документа, в котором стоит ссылка.
+""",
+    },
+    "link-heading-exists": {
+        "en": """
+The heading stands after `#` as it is in the document. A space in it is written as `%20`.
+""",
+        "ru": """
+Заголовок записывают после `#` так же, как в документе. Пробел в нём заменяют на `%20`.
+""",
+    },
+    # --- proposed changes
+    "no-work-status": {
+        "en": """
+CI shows the state of the work: a passed check means that the code agrees with the specification, a failed one means that the work is not finished. Ideas for the future are kept outside the specification.
+""",
+        "ru": """
+Состояние работы показывает CI: при успешной проверке код соответствует спецификации, при ошибке работа не закончена. Идеи на будущее хранят вне спецификации.
+""",
+    },
+    "change-file-place": {
+        "en": """
+A proposed change describes work that starts now. One change is one file: `предлагаемые-изменения/<topic>.md` (proposed changes). No tests are created from it.
+""",
+        "ru": """
+Предлагаемое изменение описывает работу, которую начинают сразу. Одно изменение — один файл: `предлагаемые-изменения/<тема>.md`. Тесты по нему не создаются.
+""",
+    },
+    "change-names-its-place": {
+        "en": """
+The file has one section for each changed part. The heading of the section is a link to that part: `### [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).
+""",
+        "ru": """
+Для каждой изменяемой части в файле есть отдельный раздел. Его заголовок — ссылка на эту часть: `### [Заказ: Оплатить()](../Заказ.md#Оплатить())`.
+""",
+    },
+    "change-action": {
+        "en": """
+The table has the columns of the changed table. The column `Изменение` (change) stands before them.
+
+| Kind of change | Content of the row |
+|---|---|
+| `Добавить` (add) | A new row |
+| `Изменить` (change) | The whole new version of the row |
+| `Удалить` (delete) | The row to delete |
+""",
+        "ru": """
+Таблица содержит колонки изменяемой таблицы. Перед ними стоит колонка `Изменение`.
+
+| Вид изменения | Содержание строки |
+|---|---|
+| `Добавить` | Новая строка |
+| `Изменить` | Полная новая редакция строки |
+| `Удалить` | Удаляемая строка |
+""",
+    },
+    "moved-rows-are-removed": {
+        "en": """
+When the change is done, the row is moved into the document and deleted from the file of the change.
+""",
+        "ru": """
+Когда изменение выполнено, строку переносят в документ и удаляют из файла изменения.
+""",
+    },
+    "empty-change-is-removed": {
+        "en": """
+A file without rows is deleted.
+""",
+        "ru": """
+Файл, в котором не осталось строк, удаляют.
+""",
+    },
+    "new-version-file": {
+        "en": """
+This way is used when the whole document changes. The new version is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change).
+
+If the name of the document changes too, first a separate commit renames the document and all links to it.
+
+Not working yet: test generation stops when it meets such a file ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
+""",
+        "ru": """
+Так поступают, если документ меняется полностью. Новая редакция называется `<имя документа>.предлагаемое-изменение.md` и записана в обычном формате, без колонки `Изменение`.
+
+Если меняется и имя документа, сначала отдельным коммитом переименовывают документ и все ссылки на него.
+
+Пока не работает: рядом с таким файлом генерация останавливается ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
+""",
+    },
+}

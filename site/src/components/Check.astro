@@ -21,6 +21,7 @@ const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10)
 <div class="check not-content">
   <div class="meta"><span class={`level ${c.level}`}>{t[c.level]}</span>{' '}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} lang={lang} /></div>
   <p class="note" set:html={code(c[lang].note)} />
+  {c[lang].requirement && <div class="must"><p class="label">{t.must}</p><slot /></div>}
   <div class="pair">
     <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.bad}</figcaption><Snippet part={c.bad} mark={c.mark} lang={lang} widths={widths} />
       {c.foundBy ? <p class="said"><span>{t.output(t.steps[c.foundBy])}</span> <span lang="ru" set:html={code(said)} /></p> : <p class="said"><span>{t.silent}</span></p>}</figure>
