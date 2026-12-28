@@ -26,7 +26,7 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
   type Remark = { level: string; text: string };
   type Answer = { key?: number; stage?: string; failed?: boolean; own: Remark[] };
   // rules in JavaScript run here at once, the others need Python
-  const inPage = import.meta.glob<(text: string, file: string) => string[]>('../../../validation/js/*.mjs', { eager: true, import: 'default' });
+  const inPage = import.meta.glob<(text: string, file: string) => string[]>('../../../validation/js/rules/*.mjs', { eager: true, import: 'default' });
   // one Python for all the cards of the page: it starts with the first run
   let worker: Worker | undefined, stage = 'python', key = 0;
   const waiting = new Map<number, (answer: Answer) => void>(), loading = new Set<() => void>();
@@ -58,7 +58,7 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
       // the text under the editor gives it the height
       const reflect = () => { mirror.textContent = `${area.value}\n`; };
       const clean = () => say('clean', `✓ ${words.clean}`);
-      const check = inPage[`../../../validation/js/${this.dataset.id}.mjs`];
+      const check = inPage[`../../../validation/js/rules/${this.dataset.id}.mjs`];
       let timer = 0;
       let last = 0;
       const run = () => {

@@ -10,7 +10,7 @@ REQUIREMENTS: dict[str, dict[str, str]] = {
     # --- parts of a document
     "title-matches-file": {
         "en": """
-One document describes one object: its data and its behavior. The number of classes in the code does not matter.
+One document describes one object: its data and its behavior.
 
 | Place | Name for the object “Заказ” (order) |
 |---|---|
@@ -20,7 +20,7 @@ One document describes one object: its data and its behavior. The number of clas
 | Names of the tests | They start with `Заказ` |
 """,
         "ru": """
-Один документ описывает один объект: его данные и его поведение. Количество классов в коде не имеет значения.
+Один документ описывает один объект: его данные и его поведение.
 
 | Место | Имя для объекта «Заказ» |
 |---|---|

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
+from validation import javascript
 from validation.expressions import (
     check_simple,
     is_empty,
@@ -93,6 +94,8 @@ def read(texts: dict[str, str]) -> Parsed:
     places = {file: Place(Report()) for file in texts}
     for file, text in texts.items():
         found, place = read_document(text, file, places[file]), places[file]
+        for note in javascript.check(text, file):
+            place.error(note.id, note.text)
         _check_folder(found, file, place)
         if found.name in objects:
             place.lost("object-once", f"объект «{found.name}» описан дважды: {files[found.name]} и {file}")
@@ -134,8 +137,6 @@ def accept(parsed: Parsed, silent: Mapping[str, frozenset[str]]) -> Specificatio
 
 def _check_folder(found: Object, file: str, place: Place) -> None:
     parts = file.split("/")
-    if found.name != Path(file).stem:
-        place.error("title-matches-file", f"заголовок «{found.name}» не совпадает с именем файла")
     in_integrations = parts[0] == INTEGRATIONS and len(parts) > 1
     if found.external and not in_integrations:
         place.error("external-folder", f"документ внешнего объекта лежит в папке «{INTEGRATIONS}/»")

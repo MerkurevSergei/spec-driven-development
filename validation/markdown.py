@@ -80,9 +80,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 f"текст вне таблицы «{line.strip()}» — "
                 "правило пишется строкой таблицы, пояснение — комментарием «\\# …»",
             )
-    if title is None:
-        place.lost("title-matches-file", "нет заголовка документа")
-    elif not has_purpose:
+    if title is not None and not has_purpose:
         place.error("purpose-line", "после заголовка ожидается комментарий о назначении (строка «\\# …»)")
     for section in sections:
         for rows in section.tables:
