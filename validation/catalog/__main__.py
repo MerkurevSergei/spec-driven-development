@@ -63,7 +63,7 @@ def _rule(script: str, check: Check) -> dict[str, Any]:
 
 
 def _titles(en: Words, ru: Words) -> dict[str, dict[str, str]]:
-    return {"en": {"title": en[0], "ask": en[1]}, "ru": {"title": ru[0], "ask": ru[1]}}
+    return {"en": {"title": en[0], "purpose": en[1]}, "ru": {"title": ru[0], "purpose": ru[1]}}
 
 
 def known_rules(catalog: dict[str, Any]) -> str:

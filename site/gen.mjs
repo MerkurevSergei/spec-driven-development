@@ -50,8 +50,8 @@ for (const lang of ['en', 'ru']) {
         const check = must ? `<Check id="${c.id}" lang="${lang}">\n\n${must.replaceAll(home, '/spec-driven-development/')}\n\n</Check>` : `<Check id="${c.id}" lang="${lang}" />`;
         return `## ${escape(c[lang].title)}\n\n${check}`;
       });
-      page(`${root}${section.id}/${group.id}`, { title: group[lang].title, description: `${title}: ${group[lang].ask}` }, ['Check'],
-        [group[lang].ask, ...checks].join('\n\n'));
+      page(`${root}${section.id}/${group.id}`, { title: group[lang].title, description: `${title}: ${group[lang].purpose}` }, ['Check'],
+        [group[lang].purpose, ...checks].join('\n\n'));
     }
   }
 }

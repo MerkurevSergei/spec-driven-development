@@ -16,7 +16,7 @@ const list = (sections as any[]).map((s) => {
   <ol class="flow" aria-label={t.flowLabel}>{t.flow.map((f: string, i: number) => <li class={i > 0 && i < 4 ? 'here' : undefined}>{f}</li>)}</ol>
   {list.map((s) => (
     <section>
-      <div><h2><a href={s.href}>{s.title}</a></h2><p>{s.ask}</p><p class="count"><a href={s.href}>{t.see(s.n, s.groups)}</a></p></div>
+      <div><h2><a href={s.href}>{s.title}</a></h2><p>{s.purpose}</p><p class="count"><a href={s.href}>{t.see(s.n, s.groups)}</a></p></div>
       <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.breaks(s.sample.title)}</figcaption><Snippet part={s.sample.bad} mark={s.sample.mark} lang={lang} /><p class="why" set:html={code(s.sample.note)} /></figure>
     </section>
   ))}
