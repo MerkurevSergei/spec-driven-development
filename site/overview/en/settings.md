@@ -67,7 +67,7 @@ A step takes a document if at least one of its rules reaches the step. If there 
 |---|---|
 | A rule is off, but cases cannot be picked without this place: for example, a type is unknown | “Check” says nothing, “Cases” and “Tests” stop and name the place |
 | The rule `reachable-row` is off | A row without an input has no test |
-| A rule of “Wording” or “Algorithm” | It works only in “Check”: `cases` and `tests` mean the same as `check` |
+| The rule is not about an object, or its remark is a question | It works only in “Check”: `cases` and `tests` mean the same as `check` |
 | A typo in the name of a rule, in a word or in the path of a document | The command ends with an error |
 | A new version brings a new rule | The line `all` decides for it |
 

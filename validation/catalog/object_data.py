@@ -403,11 +403,11 @@ CHECKS = [
         "invariant-own-fields",
         en=(
             "An invariant is about the fields of its object",
-            "The task changes without the case, and the rule breaks. `Срок ≥ Сейчас` breaks by itself too.",
+            "The priority of the task changes, and the case does not know it. `Срок ≥ Сейчас` breaks by itself too: time goes.",
         ),
         ru=(
             "Инвариант зависит только от своих полей",
-            "Задача изменится без «Дела», и правило нарушится. `Срок ≥ Сейчас` тоже нарушится сам.",
+            "Приоритет задачи изменится, а дело об этом не узнает. `Срок ≥ Сейчас` тоже нарушится сам: время идёт.",
         ),
         example=change(
             good="| Важность ≤ Предел |",

@@ -1,24 +1,23 @@
 ---
 import { T } from '../data/words.mjs';
-import { count, find, scripts as all, stepsOf } from '../data/catalog.mjs';
+import { find, rulesOf, sections } from '../data/catalog.mjs';
 import Snippet from './Snippet.astro';
-import Steps from './Steps.astro';
 const { lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + (lang === 'ru' ? '/ru' : '');
-const pick = (s: string, id: string) => { const c = find(s, id) as any; return { ...c, ...c[lang] }; };
-const scripts = [
-  { id: 'wording', sample: pick('wording', 'closed-list') },
-  { id: 'algorithm', sample: pick('algorithm', 'result-follows-conditions') },
-  { id: 'object', sample: pick('object', 'known-fields') },
-].map((s) => ({ ...s, name: t.names[s.id], what: t.what[s.id], n: count(s.id).length }));
+const code = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+const samples = { words: 'measure-has-limit', model: 'invariant-own-fields', behavior: 'refusal-changes-nothing', values: 'known-fields', examples: 'result-follows-conditions', notation: 'full-rows' };
+const list = (sections as any[]).map((s) => {
+  const sample = find((samples as any)[s.id]) as any;
+  return { ...s[lang], href: `${base}/${s.id}/`, n: rulesOf(s).length, groups: s.groups.length, sample: { ...sample, ...sample[lang] } };
+});
 ---
 <div class="home not-content">
   <ol class="flow" aria-label={t.flowLabel}>{t.flow.map((f: string, i: number) => <li class={i > 0 && i < 4 ? 'here' : undefined}>{f}</li>)}</ol>
-  {scripts.map((s) => (
+  {list.map((s) => (
     <section>
-      <div><h2><a href={`${base}/${s.id}/`}>{s.name}</a></h2><p>{s.what}</p><Steps steps={stepsOf(s.id)} lang={lang} /><p class="count"><a href={`${base}/${s.id}/`}>{t.see(s.n, (all as any)[s.id].length)}</a></p></div>
-      <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.breaks(s.sample.title)}</figcaption><Snippet part={s.sample.bad} mark={s.sample.mark} lang={lang} /><p class="why">{s.sample.note}</p></figure>
+      <div><h2><a href={s.href}>{s.title}</a></h2><p>{s.ask}</p><p class="count"><a href={s.href}>{t.see(s.n, s.groups)}</a></p></div>
+      <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.breaks(s.sample.title)}</figcaption><Snippet part={s.sample.bad} mark={s.sample.mark} lang={lang} /><p class="why" set:html={code(s.sample.note)} /></figure>
     </section>
   ))}
 </div>

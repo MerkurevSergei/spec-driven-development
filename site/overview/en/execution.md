@@ -6,7 +6,7 @@ The generator runs the specification itself, and so it knows what result to expe
 
 1. Rows are checked from top to bottom. The first row with a true condition works.
 2. In this row the actions run from left to right, then the answer is computed.
-3. If a called method answers `Ошибка` (error), the row stops and the method answers with the same error. The actions that are done stay done.
+3. If a called method answers `Ошибка` (error), the row stops and the method answers with the same error. The actions that are done stay done, so a call that can refuse [goes first](https://merkurevsergei.github.io/spec-driven-development/behavior/failure-and-undo/).
 4. After the method, limits and invariants are checked.
 
 ## Step table
@@ -32,7 +32,7 @@ Not working yet: if a step answers `Ошибка` instead of failing, the earlie
 There is no need to write a row “if this breaks, answer with an error”. It is needed in two cases:
 
 - this place needs its own error text: the row works first;
-- the method calls an external object before the error: such a call is not undone, so the row with the error stands before it.
+- the method changes another object or calls an external one before the error: this is not undone, so the row with the error stands above. In a decision table the step “Cases” finds a forgotten row: see the rule [“A refusal changes nothing”](https://merkurevsergei.github.io/spec-driven-development/behavior/failure-and-undo/).
 
 Not working yet: if the method itself answers `Ошибка`, limits are not checked after it ([#88](https://github.com/MerkurevSergei/spec-driven-development/issues/88)).
 

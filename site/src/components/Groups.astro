@@ -1,13 +1,13 @@
 ---
-import { scripts } from '../data/catalog.mjs';
+import { sections } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
 import GithubSlugger from 'github-slugger';
-const { script, lang = 'en' } = Astro.props;
+const { section, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const list = (scripts as any)[script].map((g: any) => {
+const list = (sections as any[]).find((s) => s.id === section).groups.map((g: any) => {
   const slug = new GithubSlugger();
-  return { ...g, ...g[lang], href: `${base}${lang === 'ru' ? '/ru' : ''}/${script}/${g.id}/`, checks: g.checks.map((c: any) => ({ id: c.id, level: c.level, found: c.foundBy, ...c[lang], hash: slug.slug(c[lang].title) })) };
+  return { ...g, ...g[lang], href: `${base}${lang === 'ru' ? '/ru' : ''}/${section}/${g.id}/`, checks: g.checks.map((c: any) => ({ id: c.id, level: c.level, kinds: c.kinds, ...c[lang], hash: slug.slug(c[lang].title) })) };
 });
 ---
 <div class="groups not-content">
@@ -15,7 +15,7 @@ const list = (scripts as any)[script].map((g: any) => {
     <section>
       <div><h2><a href={g.href}>{g.title}</a></h2><p>{g.ask}</p></div>
       <ul>{g.checks.map((c: any) => (
-        <li data-level={c.level} data-found={c.found} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}><a href={`${g.href}#${c.hash}`}>{c.title}</a><span class={`level ${c.level}`}>{t[c.level]}</span></li>
+        <li data-level={c.level} data-kinds={c.kinds.join(' ')} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}><a href={`${g.href}#${c.hash}`}>{c.title}</a><span class={`level ${c.level}`}>{t[c.level]}</span></li>
       ))}</ul>
     </section>
   ))}
