@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from validation.catalog.fixtures import TASK
-from validation.catalog.model import Check, Group, Part
+from validation.catalog.model import Check, Part
 from validation.catalog.object_example import (
     CASE,
     FIELDS,
@@ -34,372 +34,438 @@ CASE_TYPES = "## Типы и перечисления\n\n### ВидДела\n\n\
 CASE_WITH_TYPES = CASE.replace(TECHNICAL_HEAD, CASE_TYPES + TECHNICAL_HEAD)
 CASE_FIELD = "| Текст | Что записано | Строка(100) | — |\n"
 STATUS_POINTS = TASK.replace(
-    "| Имя | Описание |\n|---|---|\n| Открыта | Ещё не сделана |\n| Закрыта | Сделана |",
-    "| Имя | Описание | Баллы: Число(3) |\n|---|---|---|\n| Открыта | Ещё не сделана | 0 |\n| Закрыта | Сделана | 5 |",
+    "| Имя | Описание |\n|---|---|\n| Открыта | Ещё не сделана |\n| Закрыта | Сделана, конечное состояние |",
+    "| Имя | Описание | Баллы: Число(3) |\n|---|---|---|\n| Открыта | Ещё не сделана | 0 |\n| Закрыта | Сделана, конечное состояние | 5 |",
 )
+CASE_WITH_LIMIT = CASE.replace(
+    CASE_FIELD,
+    '| Предмет | О чём запись | [Ссылка."Задача"](Задача.md) | — |\n'
+    "| Важность | Чем больше, тем важнее | Число(1) = 3 | — |\n"
+    "| Предел | Самая высокая важность записи | Число(1) = 5 | — |\n",
+).replace(
+    TECHNICAL_HEAD,
+    """### Инварианты
+
+| Правило | Условие | Ошибка |
+|---|---|---|
+| ВажностьВПределах | Важность ≤ Предел | «Запись слишком важная» |
+
+"""
+    + TECHNICAL_HEAD,
+)
+CURRENCIES = [["Рубль", "Россия"], ["Доллар", "США"], ["Евро", "Еврозона"]]
+CURRENCY = """### Валюта
+
+\\# В чём считают деньги.
+
+| Имя | Описание |
+|---|---|
+| Рубль | Россия |
+| Доллар | США |
+| Евро | Еврозона |
+
+"""
+WITH_CURRENCY = TASK.replace(TECHNICAL_HEAD, CURRENCY + TECHNICAL_HEAD)
 
 
-GROUPS = [
-    Group(
-        "fields-and-types",
-        en=("Fields and types", "What does the object store?"),
-        ru=("Поля и типы", "Что хранит объект?"),
-        checks=[
-            Check(
-                "capital-names",
-                en=(
-                    "Names start with a capital letter",
-                    "Letters and digits, no spaces. The same name is used in the code.",
-                ),
-                ru=(
-                    "Имена начинаются с заглавной буквы",
-                    "Буквы и цифры без пробелов. То же имя стоит в коде.",
-                ),
-                example=change(
-                    good="| Срочная | Срочную",
-                    bad="| срочная | Срочную",
-                    underline="срочная",
-                ),
-            ),
-            Check(
-                "no-repeated-names",
-                en=("A name is used once", "Two fields called “Title”: which one does the rule change?"),
-                ru=("Имя встречается один раз", "Два поля «Название»: какое из них меняет правило?"),
-                example=change(
-                    good="| Адрес | Куда",
-                    bad="| Название | Куда",
-                    underline="Название",
-                ),
-            ),
-            Check(
-                "known-types",
-                en=(
-                    "Only known types are used",
-                    "Text, number, boolean, date, link and list. “Logical” is not in the list.",
-                ),
-                ru=(
-                    "Типы только известные",
-                    "Строка, число, булево, дата, ссылка и список. «Логического» среди них нет.",
-                ),
-                example=change(
-                    good="Булево = Ложь",
-                    bad="Логическое = Ложь",
-                    underline="Логическое",
-                ),
-            ),
-            Check(
-                "sized-number",
-                en=("A number has a size", "How many digits? The size decides what the code must store."),
-                ru=("У числа есть размер", "Сколько цифр? От размера зависит, что должен хранить код."),
-                example=change(
-                    good="Число(1) = 3",
-                    bad="Число = 3",
-                    underline="Число",
-                ),
-            ),
-            Check(
-                "link-target-exists",
-                en=("A linked type exists", "There is no document “Fax”."),
-                ru=("Тип по ссылке существует", "Документа «Факс» нет."),
-                example=change(
-                    good='[Ссылка."Почта"](Интеграции/Почта.md)',
-                    bad='[Ссылка."Факс"](Интеграции/Факс.md)',
-                    underline='Ссылка."Факс"',
-                ),
-            ),
-            Check(
-                "type-purpose",
-                en=("A type starts with its purpose", "One comment line under the name of the type."),
-                ru=("Тип начинается с назначения", "Одна строка под названием типа."),
-                example=change(
-                    good="\\# Стадии задачи.\n\n",
-                    bad="",
-                    shown=(
-                        Part(["### СтатусЗадачи"], ["Имя", "Описание"], [["Открыта", "Ещё не сделана"]]),
-                        Part(
-                            ["### СтатусЗадачи", "# Стадии задачи."],
-                            ["Имя", "Описание"],
-                            [["Открыта", "Ещё не сделана"]],
-                        ),
-                    ),
-                ),
-            ),
-            Check(
-                "field-columns",
-                en=("Tables of data have fixed columns", "For fields: name, description, type, limit."),
-                ru=("У таблиц данных постоянные колонки", "У реквизитов: имя, описание, тип, ограничение."),
-                example=change(
-                    good="| Имя | Описание | Тип | Ограничение |",
-                    bad="| Имя | Описание | Тип | Предел |",
-                    underline="Предел",
-                    shown=(
-                        Part(head=["Имя", "Описание", "Тип", "Предел"]),
-                        Part(head=["Имя", "Описание", "Тип", "Ограничение"]),
-                    ),
-                ),
-            ),
-            Check(
-                "one-type-one-document",
-                en=(
-                    "A type is defined in one document",
-                    "The document Задача.md already has this type. Link to it.",
-                ),
-                ru=(
-                    "Тип определён в одном документе",
-                    "В Задача.md такой тип уже есть. Поставьте на него ссылку.",
-                ),
-                example=change(
-                    good="### ВидДела",
-                    bad="### СтатусЗадачи",
-                    underline="СтатусЗадачи",
-                    base=CASE_WITH_TYPES,
-                ),
-            ),
-        ],
+CHECKS = [
+    Check(
+        "capital-names",
+        en=(
+            "Names start with a capital letter",
+            "Letters and digits, no spaces. The same name is used in the code.",
+        ),
+        ru=(
+            "Имена начинаются с заглавной буквы",
+            "Буквы и цифры без пробелов. То же имя стоит в коде.",
+        ),
+        example=change(
+            good="| Срочная | Срочную",
+            bad="| срочная | Срочную",
+            underline="срочная",
+        ),
     ),
-    Group(
-        "types-and-values",
-        en=("Types and values", "Does every value fit its type?"),
-        ru=("Типы и значения", "Подходит ли каждое значение своему типу?"),
-        checks=[
-            Check(
-                "nested-type-items",
-                en=(
-                    "A nested type has the item “Fields”",
-                    "Its table stands in an item, as in the object itself.",
-                ),
-                ru=(
-                    "У вложенного типа есть пункт «Реквизиты»",
-                    "Его таблица стоит в пункте, как и у самого объекта.",
-                ),
-                example=change(
-                    good=PART,
-                    bad="### Часть\n\n\\# Кусок задачи.\n\n"
-                    + FIELDS
-                    + "\n|---|---|---|---|\n| Готово | Сколько сделано | Число(3) | — |\n\n",
-                    underline="| Имя | Описание | Тип | Ограничение |",
-                    base=WITH_PART,
-                    shown=(lines("### Часть\n" + FIELDS), lines("### Часть\n#### Реквизиты\n" + FIELDS)),
-                ),
-            ),
-            Check(
-                "nested-names-exist",
-                en=("Names inside a nested type exist", "The part has “Total”, not “Size”."),
-                ru=("Имена внутри вложенного типа существуют", "У части есть «Всего», а не «Размер»."),
-                example=change(
-                    good="Готово ≤ Всего", bad="Готово ≤ Размер", underline="Размер", base=WITH_PART
-                ),
-                checked=False,
-            ),
-            Check(
-                "nested-type-owner",
-                en=(
-                    "Only the owner refers to its nested type",
-                    "A part of a task means nothing without the task.",
-                ),
-                ru=("На вложенный тип ссылается только хозяин", "Часть задачи без задачи ничего не значит."),
-                example=change(
-                    good='[Ссылка."Задача"?](Задача.md)',
-                    bad='[Ссылка."Часть"?](Задача.md#Часть)',
-                    underline='[Ссылка."Часть"?](Задача.md#Часть)',
-                    base=add(
-                        CASE_FIELD, '| Предмет | О чём запись | [Ссылка."Задача"?](Задача.md) | — |\n', CASE
-                    ),
-                    others=(("Задача.md", WITH_PART),),
-                ),
-                checked=False,
-            ),
-            Check(
-                "number-fits-size",
-                en=("A number fits its size", "Число(2) holds two digits."),
-                ru=("Число помещается в свой размер", "Число(2) — это две цифры."),
-                example=change(
-                    good="Число(2) = 50",
-                    bad="Число(2) = 500",
-                    underline="500",
-                    base=add(CASE_FIELD, "| Оценка | Сколько баллов | Число(2) = 50 | — |\n", CASE),
-                ),
-                checked=False,
-            ),
-            Check(
-                "value-fits-field",
-                en=("A field gets a value of its type", "The closing date is a day, not a number."),
-                ru=("Поле получает значение своего типа", "Дата закрытия — это день, а не число."),
-                example=change(
-                    good="ДатаЗакрытия := Сейчас |",
-                    bad="ДатаЗакрытия := 5 |",
-                    underline="ДатаЗакрытия := 5",
-                ),
-                checked=False,
-            ),
-            Check(
-                "answer-fits-header",
-                en=(
-                    "The answer has the promised type",
-                    "The header promises a number, and the row gives text.",
-                ),
-                ru=("Ответ того типа, который обещан", "Заголовок обещает число, а строка даёт текст."),
-                example=change(
-                    good="| База | N = 0 | — | 1 |", bad="| База | N = 0 | — | «один» |", underline="«один»"
-                ),
-                checked=False,
-            ),
-            Check(
-                "example-keeps-limits",
-                en=("An example keeps the limits of the object", "The priority is 5 at most."),
-                ru=("Пример не нарушает ограничения объекта", "Приоритет не бывает больше 5."),
-                example=change(
-                    good="| Шаг | {Приоритет: 5} | {N: 5} |",
-                    bad="| Шаг | {Приоритет: 9} | {N: 5} |",
-                    underline="{Приоритет: 9}",
-                    base=TASK.replace("| Шаг | — | {N: 5} |", "| Шаг | {Приоритет: 5} | {N: 5} |"),
-                ),
-            ),
-        ],
+    Check(
+        "no-repeated-names",
+        en=("A name is used once", "Two fields called “Title”: which one does the rule change?"),
+        ru=("Имя встречается один раз", "Два поля «Название»: какое из них меняет правило?"),
+        example=change(
+            good="| Адрес | Куда",
+            bad="| Название | Куда",
+            underline="Название",
+        ),
     ),
-    Group(
-        "value-lists",
-        en=("Lists of values", "Is every list of values clear?"),
-        ru=("Списки значений", "Понятен ли каждый список значений?"),
-        checks=[
-            Check(
-                "one-type-one-heading",
-                en=(
-                    "A type is defined once in the document",
-                    "The second list silently replaces the first one.",
-                ),
-                ru=("Тип определён в документе один раз", "Второй список молча заменит первый."),
-                example=change(
-                    good="### СтатусПисьма",
-                    bad="### СтатусЗадачи",
-                    underline="СтатусЗадачи",
-                    base=WITH_LETTER,
-                    shown=(
-                        lines(
-                            "### СтатусЗадачи\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
-                        ),
-                        lines(
-                            "### СтатусПисьма\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
-                        ),
-                    ),
-                ),
-                checked=False,
-            ),
-            Check(
-                "list-property-type",
-                en=("A property of a list value fits its type", "The column promises a number."),
-                ru=("Свойство значения подходит под свой тип", "Колонка обещает число."),
-                example=change(
-                    good="| Закрыта | Сделана | 5 |",
-                    bad="| Закрыта | Сделана | много |",
-                    underline="много",
-                    base=STATUS_POINTS,
-                ),
-                checked=False,
-            ),
-            Check(
-                "list-property-name",
-                en=("A property is not named Тип", "The word is taken: the table of fields has this column."),
-                ru=("Свойство не называется «Тип»", "Слово занято: такая колонка есть в таблице реквизитов."),
-                example=change(
-                    good="Баллы: Число(3)", bad="Тип: Число(3)", underline="Тип: Число(3)", base=STATUS_POINTS
-                ),
-                checked=False,
-            ),
-        ],
+    Check(
+        "known-types",
+        en=(
+            "Only known types are used",
+            "Text, number, boolean, date, link and list. “Logical” is not in the list.",
+        ),
+        ru=(
+            "Типы только известные",
+            "Строка, число, булево, дата, ссылка и список. «Логического» среди них нет.",
+        ),
+        example=change(
+            good="Булево = Ложь",
+            bad="Логическое = Ложь",
+            underline="Логическое",
+        ),
     ),
-    Group(
-        "limits",
-        en=("Limits and defaults", "Which values are allowed?"),
-        ru=("Ограничения", "Какие значения разрешены?"),
-        checks=[
-            Check(
-                "constraint-starts-with-comparison",
-                en=("A constraint starts with a comparison", "The field name is already in the row."),
-                ru=("Ограничение начинается со сравнения", "Имя поля уже стоит в этой строке."),
-                example=change(
-                    good="Длина ≥ 1",
-                    bad="Название ≥ 1",
-                    underline="Название ≥ 1",
+    Check(
+        "sized-number",
+        en=("A number has a size", "How many digits? The size decides what the code must store."),
+        ru=("У числа есть размер", "Сколько цифр? От размера зависит, что должен хранить код."),
+        example=change(
+            good="Число(1) = 3",
+            bad="Число = 3",
+            underline="Число",
+        ),
+    ),
+    Check(
+        "link-target-exists",
+        en=("A linked type exists", "There is no document “Fax”."),
+        ru=("Тип по ссылке существует", "Документа «Факс» нет."),
+        example=change(
+            good='[Ссылка."Почта"](Интеграции/Почта.md)',
+            bad='[Ссылка."Факс"](Интеграции/Факс.md)',
+            underline='Ссылка."Факс"',
+        ),
+    ),
+    Check(
+        "type-purpose",
+        en=("A type starts with its purpose", "One comment line under the name of the type."),
+        ru=("Тип начинается с назначения", "Одна строка под названием типа."),
+        example=change(
+            good="\\# Стадии задачи.\n\n",
+            bad="",
+            shown=(
+                Part(["### СтатусЗадачи"], ["Имя", "Описание"], [["Открыта", "Ещё не сделана"]]),
+                Part(
+                    ["### СтатусЗадачи", "# Стадии задачи."],
+                    ["Имя", "Описание"],
+                    [["Открыта", "Ещё не сделана"]],
                 ),
             ),
-            Check(
-                "constraint-one-field",
-                en=("A constraint is about one field", "A rule about two fields is an invariant."),
-                ru=("Ограничение говорит об одном поле", "Правило о двух полях — это инвариант."),
-                example=change(
-                    good="≤ 5 «Приоритет уже наивысший»",
-                    bad="≤ Срочная",
-                    underline="≤ Срочная",
+        ),
+    ),
+    Check(
+        "field-columns",
+        en=("Tables of data have fixed columns", "For fields: name, description, type, limit."),
+        ru=("У таблиц данных постоянные колонки", "У реквизитов: имя, описание, тип, ограничение."),
+        example=change(
+            good="| Имя | Описание | Тип | Ограничение |",
+            bad="| Имя | Описание | Тип | Предел |",
+            underline="Предел",
+            shown=(
+                Part(head=["Имя", "Описание", "Тип", "Предел"]),
+                Part(head=["Имя", "Описание", "Тип", "Ограничение"]),
+            ),
+        ),
+    ),
+    Check(
+        "one-type-one-document",
+        en=(
+            "A type is defined in one document",
+            "The document Задача.md already has this type. Link to it.",
+        ),
+        ru=(
+            "Тип определён в одном документе",
+            "В Задача.md такой тип уже есть. Поставьте на него ссылку.",
+        ),
+        example=change(
+            good="### ВидДела",
+            bad="### СтатусЗадачи",
+            underline="СтатусЗадачи",
+            base=CASE_WITH_TYPES,
+        ),
+    ),
+    Check(
+        "nested-type-items",
+        en=(
+            "A nested type has the item “Fields”",
+            "Its table stands in an item, as in the object itself.",
+        ),
+        ru=(
+            "У вложенного типа есть пункт «Реквизиты»",
+            "Его таблица стоит в пункте, как и у самого объекта.",
+        ),
+        example=change(
+            good=PART,
+            bad="### Часть\n\n\\# Кусок задачи.\n\n"
+            + FIELDS
+            + "\n|---|---|---|---|\n| Готово | Сколько сделано | Число(3) | — |\n\n",
+            underline="| Имя | Описание | Тип | Ограничение |",
+            base=WITH_PART,
+            shown=(lines("### Часть\n" + FIELDS), lines("### Часть\n#### Реквизиты\n" + FIELDS)),
+        ),
+    ),
+    Check(
+        "nested-names-exist",
+        en=("Names inside a nested type exist", "The part has “Total”, not “Size”."),
+        ru=("Имена внутри вложенного типа существуют", "У части есть «Всего», а не «Размер»."),
+        example=change(good="Готово ≤ Всего", bad="Готово ≤ Размер", underline="Размер", base=WITH_PART),
+        checked=False,
+    ),
+    Check(
+        "nested-type-owner",
+        en=(
+            "Only the owner refers to its nested type",
+            "A part of a task means nothing without the task.",
+        ),
+        ru=("На вложенный тип ссылается только хозяин", "Часть задачи без задачи ничего не значит."),
+        example=change(
+            good='[Ссылка."Задача"?](Задача.md)',
+            bad='[Ссылка."Часть"?](Задача.md#Часть)',
+            underline='[Ссылка."Часть"?](Задача.md#Часть)',
+            base=add(CASE_FIELD, '| Предмет | О чём запись | [Ссылка."Задача"?](Задача.md) | — |\n', CASE),
+            others=(("Задача.md", WITH_PART),),
+        ),
+        checked=False,
+    ),
+    Check(
+        "number-fits-size",
+        en=("A number fits its size", "Число(2) holds two digits."),
+        ru=("Число помещается в свой размер", "Число(2) — это две цифры."),
+        example=change(
+            good="Число(2) = 50",
+            bad="Число(2) = 500",
+            underline="500",
+            base=add(CASE_FIELD, "| Оценка | Сколько баллов | Число(2) = 50 | — |\n", CASE),
+        ),
+        checked=False,
+    ),
+    Check(
+        "value-fits-field",
+        en=("A field gets a value of its type", "The closing date is a day, not a number."),
+        ru=("Поле получает значение своего типа", "Дата закрытия — это день, а не число."),
+        example=change(
+            good="ДатаЗакрытия := Сейчас |",
+            bad="ДатаЗакрытия := 5 |",
+            underline="ДатаЗакрытия := 5",
+        ),
+        checked=False,
+    ),
+    Check(
+        "answer-fits-header",
+        en=(
+            "The answer has the promised type",
+            "The header promises a number, and the row gives text.",
+        ),
+        ru=("Ответ того типа, который обещан", "Заголовок обещает число, а строка даёт текст."),
+        example=change(
+            good="| База | N = 0 | — | 1 |", bad="| База | N = 0 | — | «один» |", underline="«один»"
+        ),
+        checked=False,
+    ),
+    Check(
+        "example-keeps-limits",
+        en=("An example keeps the limits of the object", "The priority is 5 at most."),
+        ru=("Пример не нарушает ограничения объекта", "Приоритет не бывает больше 5."),
+        example=change(
+            good="| Шаг | {Приоритет: 5} | {N: 5} |",
+            bad="| Шаг | {Приоритет: 9} | {N: 5} |",
+            underline="{Приоритет: 9}",
+            base=TASK.replace("| Шаг | — | {N: 5} |", "| Шаг | {Приоритет: 5} | {N: 5} |"),
+        ),
+    ),
+    Check(
+        "one-type-one-heading",
+        en=(
+            "A type is defined once in the document",
+            "The second list silently replaces the first one.",
+        ),
+        ru=("Тип определён в документе один раз", "Второй список молча заменит первый."),
+        example=change(
+            good="### СтатусПисьма",
+            bad="### СтатусЗадачи",
+            underline="СтатусЗадачи",
+            base=WITH_LETTER,
+            shown=(
+                lines(
+                    "### СтатусЗадачи\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
+                ),
+                lines(
+                    "### СтатусПисьма\n| Отправлено | Письмо ушло |\n### СтатусЗадачи\n| Открыта | Ещё не сделана |"
                 ),
             ),
-            Check(
-                "default-is-allowed",
-                en=("The default value is allowed", "The default 7 breaks the constraint of the same row."),
-                ru=("Значение по умолчанию разрешено", "Число 7 нарушает ограничение в той же строке."),
-                example=change(
-                    good="Число(1) = 3",
-                    bad="Число(1) = 7",
-                    underline="= 7",
-                ),
+        ),
+        checked=False,
+    ),
+    Check(
+        "list-property-type",
+        en=("A property of a list value fits its type", "The column promises a number."),
+        ru=("Свойство значения подходит под свой тип", "Колонка обещает число."),
+        example=change(
+            good="| Закрыта | Сделана, конечное состояние | 5 |",
+            bad="| Закрыта | Сделана, конечное состояние | много |",
+            underline="много",
+            base=STATUS_POINTS,
+        ),
+        checked=False,
+    ),
+    Check(
+        "list-property-name",
+        en=("A property is not named Тип", "The word is taken: the table of fields has this column."),
+        ru=("Свойство не называется «Тип»", "Слово занято: такая колонка есть в таблице реквизитов."),
+        example=change(
+            good="Баллы: Число(3)", bad="Тип: Число(3)", underline="Тип: Число(3)", base=STATUS_POINTS
+        ),
+        checked=False,
+    ),
+    Check(
+        "constraint-starts-with-comparison",
+        en=("A constraint starts with a comparison", "The field name is already in the row."),
+        ru=("Ограничение начинается со сравнения", "Имя поля уже стоит в этой строке."),
+        example=change(
+            good="Длина ≥ 1",
+            bad="Название ≥ 1",
+            underline="Название ≥ 1",
+        ),
+    ),
+    Check(
+        "constraint-one-field",
+        en=("A constraint is about one field", "A rule about two fields is an invariant."),
+        ru=("Ограничение говорит об одном поле", "Правило о двух полях — это инвариант."),
+        example=change(
+            good="≤ 5 «Приоритет уже наивысший»",
+            bad="≤ Срочная",
+            underline="≤ Срочная",
+        ),
+    ),
+    Check(
+        "default-is-allowed",
+        en=("The default value is allowed", "The default 7 breaks the constraint of the same row."),
+        ru=("Значение по умолчанию разрешено", "Число 7 нарушает ограничение в той же строке."),
+        example=change(
+            good="Число(1) = 3",
+            bad="Число(1) = 7",
+            underline="= 7",
+        ),
+    ),
+    Check(
+        "invariant-error-text",
+        en=("An error text is in quotes", "Or a dash: then the name of the rule is the text."),
+        ru=("Текст ошибки стоит в кавычках", "Или тире: тогда текстом станет имя правила."),
+        example=change(
+            good=INVARIANT,
+            bad=INVARIANT[:-3] + "Дата лишняя |",
+            underline="Дата лишняя",
+        ),
+    ),
+    Check(
+        "limit-text-in-quotes",
+        en=(
+            "The text of a limit stands in quotes",
+            "Without quotes the text looks like a part of the condition.",
+        ),
+        ru=("Текст ограничения стоит в кавычках", "Без кавычек текст похож на продолжение условия."),
+        example=change(
+            good="≤ 5 «Приоритет уже наивысший»",
+            bad="≤ 5 Приоритет уже наивысший",
+            underline="Приоритет уже наивысший",
+        ),
+    ),
+    Check(
+        "no-limit-on-parameter",
+        en=("A parameter has no limit", "A wrong value is refused by a row of the method."),
+        ru=("У параметра нет ограничения", "Плохое значение отсекает строка метода."),
+        example=change(
+            good="### Факториал(N: Число(3)): Число(10)",
+            bad="### Факториал(N: Число(3) ≥ 0): Число(10)",
+            underline="≥ 0",
+        ),
+    ),
+    Check(
+        "default-from-own-list",
+        en=(
+            "A default value comes from its own list",
+            "“Sent” is a status of a letter, not of a task.",
+        ),
+        ru=("Значение по умолчанию из своего списка", "«Отправлено» — статус письма, а не задачи."),
+        example=change(
+            good="= Открыта | — |",
+            bad="= Отправлено | — |",
+            underline="Отправлено",
+            base=WITH_LETTER,
+        ),
+    ),
+    Check(
+        "defaults-keep-invariants",
+        en=("A new object keeps its invariants", "A new task is closed, but has no closing date."),
+        ru=("Новый объект не нарушает инварианты", "Новая задача закрыта, а даты закрытия нет."),
+        example=change(
+            good="= Открыта | — |",
+            bad="= Закрыта | — |",
+            underline="Закрыта",
+        ),
+    ),
+    Check(
+        "invariant-own-fields",
+        en=(
+            "An invariant is about the fields of its object",
+            "The task changes without the case, and the rule breaks. `Срок ≥ Сейчас` breaks by itself too.",
+        ),
+        ru=(
+            "Инвариант зависит только от своих полей",
+            "Задача изменится без «Дела», и правило нарушится. `Срок ≥ Сейчас` тоже нарушится сам.",
+        ),
+        example=change(
+            good="| Важность ≤ Предел |",
+            bad="| Важность ≤ Предмет.Приоритет |",
+            underline="Предмет.Приоритет",
+            base=CASE_WITH_LIMIT,
+        ),
+    ),
+    Check(
+        "one-list-once",
+        en=(
+            "A list of values is described once",
+            "A new value gets into one list and is forgotten in the other. Both fields refer to one list.",
+        ),
+        ru=(
+            "Список значений описан один раз",
+            "Новое значение добавят в один список и забудут в другом. Оба реквизита ссылаются на один список.",
+        ),
+        example=change(
+            good=CURRENCY,
+            bad=CURRENCY + CURRENCY.replace("### Валюта", "### ВалютаОплаты"),
+            underline="### ВалютаОплаты",
+            shown=(
+                Part(["### Валюта", "### ВалютаОплаты"], ["Имя", "Описание"], CURRENCIES),
+                Part(["### Валюта"], ["Имя", "Описание"], CURRENCIES),
             ),
-            Check(
-                "invariant-error-text",
-                en=("An error text is in quotes", "Or a dash: then the name of the rule is the text."),
-                ru=("Текст ошибки стоит в кавычках", "Или тире: тогда текстом станет имя правила."),
-                example=change(
-                    good=INVARIANT,
-                    bad=INVARIANT[:-3] + "Дата лишняя |",
-                    underline="Дата лишняя",
-                ),
-            ),
-            Check(
-                "limit-text-in-quotes",
-                en=(
-                    "The text of a limit stands in quotes",
-                    "Without quotes the text looks like a part of the condition.",
-                ),
-                ru=("Текст ограничения стоит в кавычках", "Без кавычек текст похож на продолжение условия."),
-                example=change(
-                    good="≤ 5 «Приоритет уже наивысший»",
-                    bad="≤ 5 Приоритет уже наивысший",
-                    underline="Приоритет уже наивысший",
-                ),
-            ),
-            Check(
-                "no-limit-on-parameter",
-                en=("A parameter has no limit", "A wrong value is refused by a row of the method."),
-                ru=("У параметра нет ограничения", "Плохое значение отсекает строка метода."),
-                example=change(
-                    good="### Факториал(N: Число(3)): Число(10)",
-                    bad="### Факториал(N: Число(3) ≥ 0): Число(10)",
-                    underline="≥ 0",
-                ),
-            ),
-            Check(
-                "default-from-own-list",
-                en=(
-                    "A default value comes from its own list",
-                    "“Sent” is a status of a letter, not of a task.",
-                ),
-                ru=("Значение по умолчанию из своего списка", "«Отправлено» — статус письма, а не задачи."),
-                example=change(
-                    good="= Открыта | — |",
-                    bad="= Отправлено | — |",
-                    underline="Отправлено",
-                    base=WITH_LETTER,
-                ),
-            ),
-            Check(
-                "defaults-keep-invariants",
-                en=("A new object keeps its invariants", "A new task is closed, but has no closing date."),
-                ru=("Новый объект не нарушает инварианты", "Новая задача закрыта, а даты закрытия нет."),
-                example=change(
-                    good="= Открыта | — |",
-                    bad="= Закрыта | — |",
-                    underline="Закрыта",
-                ),
-            ),
-        ],
+            base=WITH_CURRENCY,
+        ),
+    ),
+    Check(
+        "first-state",
+        en=("The first state is given", "Is a new task open? Nothing says so."),
+        ru=("Начальное состояние задано", "Новая задача открыта? Нигде не сказано."),
+        example=change(
+            good='[Ссылка."СтатусЗадачи"](#СтатусЗадачи) = Открыта',
+            bad='[Ссылка."СтатусЗадачи"](#СтатусЗадачи)',
+        ),
+    ),
+    Check(
+        "state-is-reachable",
+        en=(
+            "Every state can be reached",
+            "No method puts the task off: a row is forgotten or the state is not needed.",
+        ),
+        ru=(
+            "До каждого состояния можно дойти",
+            "Ни один метод не откладывает задачу: забыта строка или состояние лишнее.",
+        ),
+        example=change(
+            good="| Открыта | Ещё не сделана |\n",
+            bad="| Открыта | Ещё не сделана |\n| Отложена | К ней вернутся позже |\n",
+            underline="Отложена",
+        ),
+    ),
+    Check(
+        "last-state-is-named",
+        en=("The last state is named", "No row leads out of “Closed”: is it meant or forgotten?"),
+        ru=("Конечное состояние названо", "Из «Закрыта» не ведёт ни одна строка: так задумано или забыли?"),
+        example=change(good="| Сделана, конечное состояние |", bad="| Сделана |", underline="Сделана"),
     ),
 ]

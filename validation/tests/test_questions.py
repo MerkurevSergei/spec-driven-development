@@ -1,0 +1,266 @@
+"""Questions about an object: when they are asked and, more important, when they are not."""
+
+import unittest
+
+from cases.build import build
+from validation.document import accept
+from validation.document import read as read_texts
+from validation.spec import SpecError
+
+ORDER = """# Заказ
+
+\\# Покупка в магазине.
+
+## Реквизиты и инварианты
+
+### Реквизиты
+
+| Имя | Описание | Тип | Ограничение |
+|---|---|---|---|
+| Статус | Стадия | [Ссылка."СтатусЗаказа"](#СтатусЗаказа) = Новый | — |
+| Счёт | Кто платит | [Ссылка."Счёт"](Счёт.md) | — |
+| Счета | Кто платит вместе | Список.[Ссылка."Счёт"](Счёт.md) | — |
+| Почта | Служба отправки писем | [Ссылка."Почта"](Интеграции/Почта.md) | — |
+| Срок | Когда отдать | Дата? | — |
+| Сумма | Сколько стоит | Число(5) | ≥ 0 |
+
+## Методы
+
+{methods}
+
+## Типы и перечисления
+
+### СтатусЗаказа
+
+\\# Стадии заказа.
+
+| Имя | Описание |
+|---|---|
+| Новый | Оформлен |
+| Оплачен | Деньги пришли |
+| Отдан | У покупателя, конечное состояние |
+
+## Техническое соответствие
+
+| Свойство | Значение |
+|---|---|
+| Вид | Объект |
+| Модуль | `код/заказ.py` |
+"""
+ACCOUNT = """# Счёт
+
+\\# Деньги покупателя.
+
+## Реквизиты и инварианты
+
+### Реквизиты
+
+| Имя | Описание | Тип | Ограничение |
+|---|---|---|---|
+| Остаток | Сколько денег | Число(5) = 9 | ≥ 0 «Не хватает денег» |
+
+## Методы
+
+### Списать(Сколько: Число(5))
+
+| Правило | Условие | Действия | Ответ |
+|---|---|---|---|
+| Списание | — | Остаток := Остаток - Сколько | — |
+
+## Техническое соответствие
+
+| Свойство | Значение |
+|---|---|
+| Вид | Объект |
+| Модуль | `код/счёт.py` |
+"""
+MAIL = """# Почта
+
+\\# Отправка писем.
+
+## Методы
+
+### Отправить(Текст: Строка(200))
+
+## Техническое соответствие
+
+| Свойство | Значение |
+|---|---|
+| Вид | Внешний объект |
+| Модуль | `код/почта.py` |
+"""
+DECISIONS = "| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n"
+STEPS = "| Правило | Шаг | Условие | Действия | Компенсация |\n|---|---|---|---|---|\n"
+PAY = (
+    "### Оплатить()\n\n"
+    + DECISIONS
+    + "| Оплата | Статус = Новый | Статус := Оплачен | — |\n| Нет | — | — | — |"
+)
+GIVE = (
+    "### Отдать()\n\n"
+    + DECISIONS
+    + "| Выдача | Статус = Оплачен | Статус := Отдан | — |\n| Нет | — | — | — |"
+)
+
+
+def texts(*methods: str, **changes: str) -> dict[str, str]:
+    order = ORDER.format(methods="\n\n".join(methods))
+    for old, new in changes.items():
+        assert old in order, old
+        order = order.replace(old, new)
+    return {"Заказ.md": order, "Счёт.md": ACCOUNT, "Интеграции/Почта.md": MAIL}
+
+
+def decide(rows: str, title: str = "Сделать()") -> str:
+    return f"### {title}\n\n{DECISIONS}{rows}"
+
+
+class Questions(unittest.TestCase):
+    def asked(self, documents: dict[str, str]) -> list[str]:
+        report = read_texts(documents).reports["Заказ.md"]
+        self.assertEqual(report.errors, [])
+        return [note.id for note in report.questions]
+
+    def test_a_correct_order_is_not_asked(self) -> None:
+        self.assertEqual(self.asked(texts(PAY, GIVE)), [])
+
+    def test_life_cycle(self) -> None:
+        with_start = decide("| Начало | — | Статус := Новый | — |", "ПриСоздании()")
+        for name, methods, expected in (
+            ("a row lets two states in", [PAY, decide("| Всё | — | Статус := Отдан | — |")], True),
+            (
+                "the row above names what is allowed",
+                [
+                    PAY,
+                    decide(
+                        "| Рано | Статус ≠ Оплачен | — | Ошибка «Рано» |\n| Всё | — | Статус := Отдан | — |"
+                    ),
+                ],
+                False,
+            ),
+            (
+                "the row above lets one of three states out",
+                [
+                    PAY,
+                    decide("| Уже | Статус = Отдан | — | Ошибка «Уже» |\n| Всё | — | Статус := Отдан | — |"),
+                ],
+                True,
+            ),
+            (
+                "a condition about something else does not hold a state",
+                [
+                    PAY,
+                    decide(
+                        "| Уже | Статус ∉ [Оплачен] и Сумма > 0 | — | — |\n"
+                        "| Всё | Статус ∈ [Новый, Оплачен] | Статус := Отдан | — |\n| Нет | — | — | — |"
+                    ),
+                ],
+                False,
+            ),
+        ):
+            with self.subTest(name):
+                self.assertEqual("state-change-names-its-start" in self.asked(texts(*methods)), expected)
+        no_default = {"(#СтатусЗаказа) = Новый": "(#СтатусЗаказа)"}
+        self.assertEqual(self.asked(texts(PAY, GIVE, **no_default)), ["first-state"])
+        self.assertEqual(self.asked(texts(with_start, PAY, GIVE, **no_default)), [])
+        self.assertIn("state-is-reachable", self.asked(texts(PAY)))
+        self.assertEqual(
+            self.asked(texts(PAY, GIVE, **{", конечное состояние": ""})), ["last-state-is-named"]
+        )
+
+    def test_a_computed_value_is_not_a_state(self) -> None:
+        kind = decide("| Дорого | Сумма > 100 | Вид := Оплачен | — |\n| Нет | — | Вид := Новый | — |")
+        renamed = {"| Статус | Стадия |": "| Вид | Какой он |"}
+        self.assertEqual(self.asked(texts(kind, **renamed)), [])
+
+    def test_a_call_that_can_refuse(self) -> None:
+        for actions, expected in (
+            ("Сумма := 1; Счёт.Списать(1)", True),
+            ("Счёт.Списать(1); Сумма := 1", False),
+            ("Сумма := 1; Почта.Отправить(«Да»)", False),
+            ("Для каждого С из Счета: С.Списать(1)", True),
+        ):
+            with self.subTest(actions):
+                found = self.asked(texts(PAY, GIVE, decide(f"| Всё | — | {actions} | — |")))
+                self.assertEqual(found, ["refusing-call-first"] * expected)
+        guard = "| Мало | Счёт.Остаток < 1 | — | Ошибка «Мало денег» |\n"
+        guarded = decide(guard + "| Всё | — | Сумма := 1; Счёт.Списать(1) | — |")
+        self.assertEqual(self.asked(texts(PAY, GIVE, guarded)), [])
+
+    def test_undo(self) -> None:
+        for actions, undo, expected in (
+            ("Сумма := 1", "Сумма := Прежнее(Сумма)", 0),
+            ("Сумма := 1; Срок := null", "Сумма := Прежнее(Сумма)", 1),
+            ("Почта.Отправить(«Да»)", "—", 1),
+            ("Почта.Отправить(«Да»)", "Почта.Отправить(«Отмена»)", 0),
+        ):
+            with self.subTest(actions):
+                steps = f"### Сделать()\n\n{STEPS}| Раз | 1 | — | {actions} | {undo} |\n| Два | 2 | — | Сумма := 2 | — |"
+                found = self.asked(texts(PAY, GIVE, steps))
+                self.assertEqual(found, ["step-undoes-its-changes"] * expected)
+
+    def test_values(self) -> None:
+        for title, rows, expected in (
+            (
+                "Сделать()",
+                "| Поздно | Срок < Сейчас | — | — |\n| Нет | — | — | — |",
+                ["empty-value-is-covered"],
+            ),
+            ("Сделать()", "| Поздно | Срок ≠ null и Срок < Сейчас | — | — |\n| Нет | — | — | — |", []),
+            ("Сделать(Н: Число(3))", "| Всё | — | Сумма := Сумма + Н | — |", ["bad-argument-refused"]),
+            ("Сделать(Н: Число(3))", "| Всё | — | Сумма := Н | — |", []),  # the field has a limit
+            ("Сделать(Н: Число(3))", "| Всё | — | Счёт.Списать(Н) | — |", []),  # the account checks it
+        ):
+            with self.subTest(rows):
+                self.assertEqual(self.asked(texts(PAY, GIVE, decide(rows, title))), expected)
+
+    def test_invariants(self) -> None:
+        table = (
+            "### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Верно | {} | — |\n\n## Методы"
+        )
+        for condition, expected in (
+            ("Сумма ≤ Счёт.Остаток", ["invariant-own-fields"]),
+            ("Срок = null или Срок ≥ Сейчас", ["invariant-own-fields"]),
+            ("Срок = null или Срок ≤ Сейчас", []),
+            ("Срок ≤ Сейчас", ["empty-value-is-covered"]),
+        ):
+            with self.subTest(condition):
+                self.assertEqual(
+                    self.asked(texts(PAY, GIVE, **{"## Методы": table.format(condition)})), expected
+                )
+
+
+class Refusals(unittest.TestCase):
+    """The second step finds the input after which something is left."""
+
+    def left(self, rows: str) -> str:
+        documents = texts(PAY, GIVE, decide(rows))
+        try:
+            build(accept(read_texts(documents), dict.fromkeys(documents, frozenset[str]())))
+        except SpecError as error:
+            self.assertEqual(error.id, "refusal-changes-nothing")
+            return str(error)
+        return ""
+
+    def test_a_refusal_after_an_action(self) -> None:
+        for rows, says in (
+            ("| Всё | — | Почта.Отправить(«Да»); Сумма := Сумма - 1 | — |", "остаётся: Почта.Отправить"),
+            ("| Всё | — | Счёт.Списать(1); Сумма := Сумма - 1 | — |", "остаётся: Счёт"),
+            ("| Всё | — | Срок := Сейчас; Счёт.Списать(10) | — |", "остаётся: Срок"),
+            ("| Всё | — | Сумма := Сумма - 1; Срок := Сейчас | — |", ""),  # own fields come back
+            ("| Всё | — | Счёт.Списать(10); Срок := Сейчас | — |", ""),
+            (
+                (
+                    "| Мало | Сумма < 1 | — | Ошибка «Мало» |\n"
+                    "| Всё | — | Почта.Отправить(«Да»); Сумма := Сумма - 1 | — |"
+                ),
+                "",
+            ),
+            ("| Всё | — | Почта.Отправить(«Чужой») | Ошибка «Нельзя» |", ""),  # the row says it itself
+        ):
+            with self.subTest(rows):
+                self.assertRegex(self.left(rows), says or "^$")
+
+
+if __name__ == "__main__":
+    unittest.main()

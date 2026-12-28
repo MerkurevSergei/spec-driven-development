@@ -56,6 +56,11 @@ ROWS = re.compile(r"строк[аи]? (\d+(?:\.\d+)*)(?:–(\d+(?:\.\d+)*))?")
 ASSIGN = re.compile(r"записать (`[^`]+`|«нет»)\.?", re.IGNORECASE)
 EQUALS = re.compile(r"если (.+?) — `([^`]+)`", re.IGNORECASE)
 
+LOOKS_FOR = frozenset({"найти", "выбрать"})
+NOTHING = re.compile(r"\bнет\b|\bне (?:на[йш]|подо[шй]|выбра)|\bничего\b|\bотсутству")
+BEST = re.compile(r"\bсам(?:ый|ая|ое|ую|ого|ой)\b|\bближайш|\bс наи(?:мень|боль)ш|\bс (?:миним|максим)альн")
+EQUAL = re.compile(r"\bравн|\bодинаков|\bнесколько\b")
+
 PARTS = ("**Вход:**", "**Выход:**", "**Понятия:**", "**Результат:**")
 PARTS_ORDER = re.compile(r"Вход Выход (?:Понятия )?(?:Шаг Результат )+")
 INPUT_HEAD = ["Параметр", "Описание", "Обязателен"]
@@ -286,6 +291,7 @@ def check(
         for i, column in enumerate(step.columns, start=1):
             where = f"{step.number}.{i} {column.name}"
             _check_order(where, column, report)
+            _check_choice(where, column, found, report)
             _check_sources(where, column, found, filled, known or {}, report)
             ready = {*found.params, *(c.lower() for c in filled)}
             for action in column.actions:
@@ -405,6 +411,28 @@ def _check_order(where: str, column: Column, report: Report) -> None:
     actions = column.actions
     if all(a.condition for a in actions) and not actions[-1].is_otherwise and not _covers(actions):
         report.question("remaining-case", f"{where}: что делать, если ни одно условие не выполнено?")
+
+
+def _check_choice(where: str, column: Column, found: Algorithm, report: Report) -> None:
+    """A search can find nothing or several equal things. A call has its own rows for that."""
+    later = found.columns[found.columns.index(column) :]
+    covered = any(
+        NOTHING.search(action.condition.lower())
+        and (one is column or mentions(action.condition, column.name))
+        for one in later
+        for action in one.actions
+    )
+    texts = " ".join(action.text.lower() for action in column.actions)
+    for action in column.actions:
+        if CALL.search(action.act) or not LOOKS_FOR & set(words(action.act)[:1]):
+            continue
+        if not covered:
+            covered = True  # one question for a column
+            report.question(
+                "nothing-found-is-covered", f"{where}: что записать, если не нашлось? {action.text}"
+            )
+        if BEST.search(action.act.lower()) and not EQUAL.search(texts):
+            report.question("tie-is-broken", f"{where}: какое взять, если подходят два? {action.text}")
 
 
 def _is(word: str, *lemmas: str) -> bool:

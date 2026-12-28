@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-from validation.catalog.__main__ import SCRIPTS
+from validation.catalog.sections import SECTIONS
 
 OVERVIEW = Path(__file__).parents[2] / "site" / "overview"
 SITE = "https://merkurevsergei.github.io/spec-driven-development/"
@@ -24,7 +24,7 @@ class Overview(unittest.TestCase):
                 self.assertEqual(shape(page), shape(pages["en"][name]))
 
     def test_links_to_rules_lead_to_groups(self) -> None:
-        groups = {f"{script}/{group.id}/" for script, groups in SCRIPTS.items() for group in groups}
+        groups = {f"{section.id}/{group.id}/" for section in SECTIONS for group in section.groups}
         for page in OVERVIEW.glob("*/*.md"):
             root = SITE + ("ru/" if page.parent.name == "ru" else "")
             for link in re.findall(re.escape(SITE) + r"[^)]*", page.read_text(encoding="utf-8")):

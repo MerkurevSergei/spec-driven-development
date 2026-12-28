@@ -73,6 +73,12 @@ class Place:
         self.lost(id, text)
         raise Unread
 
+    def question(self, id: str, text: str) -> None:
+        """A sign of trouble: a person decides, the tests are written."""
+        note = Note(id, self.at(text).text)
+        if note not in self.report.questions:
+            self.report.questions.append(note)
+
     def _add(self, note: Note) -> None:
         if note not in self.report.errors:  # one wrong name can stand in a row twice
             self.report.errors.append(note)

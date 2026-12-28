@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
-from validation.report import Place
+from validation.report import Place, Report
 from validation.spec import (
     UNKNOWN,
     Arithmetic,
@@ -30,6 +31,7 @@ from validation.spec import (
     calculate,
     compare,
     names_in,
+    parts_of,
 )
 
 FUNCTIONS = {"Длина": 1, "Первый": 1, "КромеПервого": 1, "Последние": 2, "Отбор": 2, "Прежнее": 1}
@@ -41,6 +43,13 @@ def check_names(objects: Specification, places: dict[str, Place]) -> None:
     """places: the name of an object → its document."""
     for one in objects.values():
         _Document(one, objects, places[one.name]).check()
+
+
+def type_in(one: Object, objects: Specification) -> Callable[[Node, Scope], Type | None]:
+    """Gives the type of an expression in the document. scope: parameters and names of `Для каждого`."""
+    nowhere = Place(Report())  # check_names has already said what is wrong
+    document = _Document(one, objects, nowhere)
+    return lambda node, scope: document._expression(node, document._fields() | scope, nowhere)
 
 
 def linked(one: Object, objects: Specification) -> set[str]:
@@ -206,7 +215,7 @@ class _Document:
             return self._attribute(node, scope, where)
         if isinstance(node, Call):
             return self._call(node, scope, where)
-        parts = [self._expression(part, scope, where) for part in _parts(node)]
+        parts = [self._expression(part, scope, where) for part in parts_of(node)]
         is_list = isinstance(node, Arithmetic) and parts[0] is not None and parts[0].kind == "Список"
         return parts[0] if is_list else None
 
@@ -271,15 +280,6 @@ class _Document:
 
 def _known(kind: Type | None) -> Type | None:
     return None if kind is UNKNOWN else kind
-
-
-def _parts(node: Node) -> list[Node]:
-    """What stands right inside an expression."""
-    if isinstance(node, ListOf):
-        return list(node.items)
-    if isinstance(node, Record):
-        return list(node.fields.values())
-    return [part for part in vars(node).values() if isinstance(part, Node)]
 
 
 def _check_count(node: Call, expected: int, where: Place) -> bool:

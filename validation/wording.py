@@ -57,8 +57,22 @@ VAGUE = re.compile(
     r"|(?:достаточн|правильн|быстр|понятн|типичн|недостающ|похож|нужн|важн|удобн|подходящ)[а-я]{1,3})\b"
 )
 AMOUNT = re.compile(
-    r"\b(?:несколько|нескольких|много|мало|некотор[а-я]+|иногда|часто|редко|примерно|около)\b"
+    r"\b(?:несколько|нескольких|много|мало|некотор[а-я]+|иногда|часто|редко|примерно|около|регулярно|периодически)\b"
 )
+MEASURES = frozenset(
+    {"большой", "маленький", "крупный", "мелкий", "дорогой", "дешевый", "долгий", "короткий", "высокий"}
+    | {"низкий"}
+)
+NUMBER = r"\d[\d\s]*(?:[.,:]\d+)?\s*(?:[а-я%₽$€]+\s+){0,2}"  # with a unit: «1000 рублей», «9:00»
+RANGE = re.compile(rf"\b(?:от|с)\s+{NUMBER}до\s+\d[\d\s:]*|\bмежду\s+{NUMBER}и\s+\d[\d\s:]*")
+ENDS_ARE_NAMED = re.compile(r"\bвключ|\bисключ")
+PERCENT = re.compile(r"(\S*)\s+(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))\s*([^.,;:()]*)")
+COMPARED = frozenset({"больше", "меньше", "выше", "ниже", "превышает", "до", "от", "≥", "≤", ">", "<", "="})
+SOON = re.compile(
+    r"\b(?:своевременно|вовремя|вскоре|скоро|немедленно|сразу(?! после)|в ближайшее время"
+    r"|в кратчайшие сроки|как можно скорее)\b"
+)
+SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 ELSE = re.compile(r", иначе\b|\bв противном случае\b|\bв ином случае\b")
 HIDDEN_IF = re.compile(
     r"\bпри (?:отсутствии|наличии)\b|\bв остальных случаях\b|\bдо тех пор\b|\bкроме случаев\b"
@@ -98,6 +112,7 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
     if is_algorithm:  # elsewhere «quotes» are both a citation and a reference: a program cannot tell
         _check_quoted(name, text, rest, report)
     _check_concepts(name, text, rest, report)
+    _check_short_forms([*_texts(text), *(a.text for a in article.actions)], text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
     return report if is_algorithm else report.as_questions()
@@ -109,6 +124,7 @@ def check_notes(notes: Collection[str], rest: Documents) -> Report:
     for sentence in _sentences(text):
         report.add(_wording(sentence), after=f": {sentence[:60]}")
     _check_marks(text, report)
+    _check_short_forms(notes, text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
     return report.as_questions()
@@ -150,6 +166,14 @@ def _wording(text: str) -> Report:
         report.question("exact-amount", f"«{word}» — сколько именно?")
     for word in _found(SOFT, prose):
         report.question("no-vague-words", f"«{word}» — уточнить?")
+    for word in _found(SOON, prose):
+        report.question("exact-time", f"«{word}» — через какое время?")
+    for found in RANGE.finditer(prose):
+        if not ENDS_ARE_NAMED.search(prose):
+            report.question("range-ends", f"«{found[0].strip()}»: входят ли сами границы?")
+    for before, number, after in PERCENT.findall(prose):
+        if before not in COMPARED and not _is_base(after):
+            report.question("percent-of-what", f"«{number}» — от чего?")
     if DOUBLE_NOT.search(prose):
         report.question("no-double-negation", "двойное отрицание")
     for clause in re.split(r"[.,;:—()]", prose):
@@ -160,6 +184,8 @@ def _wording(text: str) -> Report:
             report.question("exact-reference", f"«{word}» — какой именно?")
         for word in _compared(words(clause), prose):
             report.question("full-comparison", f"«{word}» — чем что?")
+        for word in _unmeasured(words(clause), clause):
+            report.question("measure-has-limit", f"«{word}» — начиная с какого числа?")
     for verb, what in re.findall(r"\b([а-я]+) (что|чего)\b", prose):
         if some(verb, "INFN") or some(verb, "VERB"):
             report.error("no-pronouns", f"«{verb} {what}»: назвать предмет")
@@ -205,6 +231,29 @@ def _compared(tokens: list[str], prose: str) -> list[str]:
         for i, w in enumerate(tokens)
         if "COMP" in parses(w)[0].tags and not any(some(n, "NOUN", "gent") for n in tokens[i + 1 : i + 3])
     ]
+
+
+def _unmeasured(tokens: list[str], clause: str) -> list[str]:
+    """«если заказ большой»: a measure in a condition without a number. «Самый большой» needs none."""
+    if re.search(r"\d", clause) or "чем" in tokens or not {"если", "для", "при"} & set(tokens):
+        return []
+    return [
+        word
+        for before, word in zip(["", *tokens], tokens)
+        if parses(word)[0].lemma in MEASURES
+        and parses(word)[0].tags & {"ADJF", "ADJS"}
+        and not _is(before, {"самый"})
+    ]
+
+
+def _is_base(after: str) -> bool:
+    """«от суммы», «суммы заказа», «общей суммы»."""
+    for word in words(after):
+        if word == "от" or some(word, "NOUN", "gent"):
+            return True
+        if not some(word, "ADJF", "gent"):
+            return False
+    return False
 
 
 def _action(action: Action) -> Report:
@@ -353,6 +402,15 @@ def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> No
     for term in own:
         if sum(_count(each, term) for each in body) < 2:
             report.question("term-is-used", f"понятие «{term}» нигде не используется")
+
+
+def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, report: Report) -> None:
+    """A short form is explained once in the folder: «Пункт выдачи (ПВЗ)» or «**ПВЗ** — …»."""
+    everything = "\n".join([text, *rest.texts.values()])
+    for word in dict.fromkeys(SHORT_FORM.findall(QUOTED.sub(" ", " . ".join(sentences)))):
+        explained = rf"\({word}\)|\b{word}\*{{0,2}} (?:—|\()"
+        if not in_dictionary(word) and not re.search(explained, everything):
+            report.question("short-forms-explained", f"«{word}» — как читается полностью?")
 
 
 def _unquoted(text: str) -> str:

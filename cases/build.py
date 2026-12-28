@@ -11,6 +11,8 @@ from cases.interpreter import (
     Interpreter,
     MethodRefused,
     Names,
+    NeverEnds,
+    RuleBroken,
     StepFailed,
     located,
 )
@@ -29,8 +31,9 @@ from cases.model import (
     Refused,
     Value,
 )
-from cases.search import Input, Search, arguments_of, changed_by
+from cases.search import Input, Search, arguments_of
 from validation.spec import (
+    Call,
     Constraint,
     Invariant,
     Method,
@@ -38,7 +41,10 @@ from validation.spec import (
     Object,
     SpecError,
     Specification,
+    actions_of,
+    changed_by,
     names_in,
+    walk,
 )
 
 
@@ -124,6 +130,8 @@ class _MethodCases:
         with located(self.where):
             if self.method.kind == "решения":
                 self._decisions()
+                if "refusal-changes-nothing" not in self.silent:
+                    self._check_refusals()
             else:
                 self._steps()
             self._examples()
@@ -146,6 +154,39 @@ class _MethodCases:
             else:
                 text = f"для строки «{row.rule}» не подобрать состояние; добавьте таблицу Примеры"
                 self._not_reached(row.rule, text)
+
+    def _check_refusals(self) -> None:
+        """A row that answers an error says itself what stays. A rule or a called method refuses when the actions
+        before it are already done. Steps are not here: they have «Компенсация»."""
+        if not any(isinstance(part, Call) for node in actions_of(self.method) for part in walk(node)):
+            return
+        rules = [rule.condition for _, rule in _rules(self.object)]
+        for fields, parameters in self.search.inputs(
+            self.object, self.method, [*(row.condition for row in self.method.rows), *rules]
+        ):
+            run = _Watched(self.objects)
+            instance = run.create(self.object.name, fields)
+            before = _state(instance)
+            try:
+                run.call(instance, self.method.name, arguments_of(self.method, parameters))
+                continue
+            except NeverEnds:
+                continue
+            except MethodRefused as refusal:
+                if run.at_call is not None:
+                    after, calls = run.at_call
+                elif isinstance(refusal, RuleBroken):
+                    after, calls = _state(instance), len(run.journal)
+                else:
+                    continue
+                left = [name for name, value in after.items() if value != before[name]]
+                left += [f"{one}.{method}" for one, method, _ in run.journal[:calls]]
+                if left:
+                    raise SpecError(
+                        f"{self.where}: метод отвечает «{refusal}», а сделанное остаётся: {', '.join(left)}; "
+                        "поставьте выше строку, которая отвечает ошибкой до этих действий",
+                        "refusal-changes-nothing",
+                    ) from None
 
     def _steps(self) -> None:
         rows = self.method.rows
@@ -194,7 +235,7 @@ class _MethodCases:
 
     def _broken_rules(self) -> None:
         """For every rule about a field that the method changes: an input after which the rule would be broken."""
-        changed = changed_by(self.object, self.method)
+        changed = changed_by(actions_of(self.method), self.object)
         for name, rule in _rules(self.object):
             if names_in(rule.condition) & changed:
                 found = self.search.for_broken_rule(self.object, self.method, rule)
@@ -244,6 +285,23 @@ class _MethodCases:
                 calls,
             )
         )
+
+
+class _Watched(Interpreter):
+    """Remembers what was done when the method called another one: that one can refuse."""
+
+    outer: Instance
+    at_call: tuple[dict[str, Value], int] | None = None  # fields and the number of external calls
+
+    def call(self, instance: Instance, name: str, arguments: list[Any]) -> Any:
+        if self.depth == 0:
+            self.outer = instance
+        if self.depth != 1:
+            return super().call(instance, name, arguments)
+        self.at_call = (_state(self.outer), len(self.journal))
+        answer = super().call(instance, name, arguments)
+        self.at_call = None
+        return answer
 
 
 def _field_type(one: Object, name: str) -> Any:

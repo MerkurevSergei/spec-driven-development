@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from validation.algorithm import table
 from validation.catalog.fixtures import TASK
 from validation.catalog.model import Example, Part
 from validation.catalog.steps import Others
 
+DECISIONS = "| Правило | Условие | Действия | Ответ |"
 FIELDS = "| Имя | Описание | Тип | Ограничение |"
 
 # a second object, for the examples about two documents
@@ -83,6 +85,12 @@ def add(after: str, text: str, base: str = TASK) -> str:
     """The correct document with one more place."""
     assert after in base, after
     return base.replace(after, after + text, 1)
+
+
+def decisions(*rows: str) -> Part:
+    """An example that shows several rows of a table of decisions."""
+    head, *cells = table("\n".join([DECISIONS, "|---|---|---|---|", *rows])) or [[]]
+    return Part(head=head, rows=cells)
 
 
 def lines(text: str) -> Part:

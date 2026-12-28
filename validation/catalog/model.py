@@ -19,8 +19,17 @@ from validation.catalog.steps import (
 from validation.report import Note, Report
 from validation.settings import CASES, CHECK
 
-Words = tuple[str, str]  # title and note of a check, title and question of a group
+Words = tuple[str, str]  # title and note of a rule, title and question of a group or a section
 Run = Callable[[str], Report]
+# what a rule is about → the kinds of documents where it works
+WHERE = {
+    "any": ("text", "algorithm", "object"),
+    "prose": ("text", "algorithm"),
+    "text": ("text",),
+    "algorithm": ("algorithm",),
+    "action": ("algorithm",),
+    "object": ("object",),
+}
 
 
 @dataclass(frozen=True)
@@ -53,16 +62,7 @@ class Check:
     ru: Words
     example: Example
     checked: bool = True  # False: a rule of the standard that no script checks yet
-
-
-@dataclass(frozen=True)
-class Group:
-    """At most 8 checks: a longer list is hard to keep in mind."""
-
-    id: str
-    en: Words
-    ru: Words
-    checks: list[Check]
+    where: str = ""  # what the rule is about, a key of WHERE; empty: the usual place of its script
 
 
 class BadExample(Exception):
