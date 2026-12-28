@@ -13,7 +13,10 @@ from validation import javascript
 from validation.catalog.fixtures import DAY, GUIDES, TASK
 
 ROOT = Path(validation.__file__).parents[1]
-NOT_FIRST, OTHER = "первой строкой нужен заголовок «# Название»", "заголовок «{}» не совпадает с именем файла"
+NOT_FIRST, OTHER = (
+    "первой строкой нужен «# Заголовок документа»",
+    "заголовок «{}» не совпадает с именем файла",
+)
 TITLES = [  # a document, its path, what is wrong
     ("# Задача", "Задача.md", None),
     ("#  Задача  ", "Задача.md", None),
