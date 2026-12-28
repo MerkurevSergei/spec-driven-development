@@ -5,6 +5,9 @@ export const T = {
   en: {
     pagesOf: (title) => `Pages of “${title}”`, overview: 'Overview', guide: 'Start with the page [“Document format”](overview/document/). The origin of the rules is on the page [“Sources”](overview/sources/).',
     error: 'Error', question: 'Question', unchecked: 'No check yet', silent: 'There is no automatic check yet. A person checks this rule.', must: 'Requirement', bad: 'Bad', good: 'Good', output: (step) => `Message of the step “${step}”`, breaks: (t) => `Breaks the rule “${t}”`,
+    runOpen: 'Run the check', runClose: 'Close', runSize: 'The first run downloads Python and a dictionary, about 15 MB.', runExample: 'Example', runBad: 'Bad example', runGood: 'Good example',
+    runPath: 'Path of the document', runText: 'Fragment of the document', runHint: 'Change the text, and the check runs again. It is the same script as in CI. The text stays in your browser.',
+    runPython: 'Loading Python…', runDictionary: 'Loading the scripts and the dictionary…', runClean: 'The rule is not broken.', runOthers: 'Remarks of other rules', runFailed: 'The check did not start. Reload the page and try again.',
     see: (n, g) => `See ${n} rules in ${g} groups`, count: (n, g, no) => `${n} rules in ${g} groups.${no ? ` ${no} of them have no check yet.` : ''}`,
     find: 'Find a rule', filter: 'Filter rules', level: 'Level', fAll: 'All', fErrors: 'Errors', fQuestions: 'Questions', fUnchecked: 'No check yet', none: 'No rules found. Change the search or the filter.', shown: '# shown',
     flowLabel: 'Order of the steps', flow: ['Specification', 'Check', 'Cases', 'Tests', 'CI'],
@@ -20,6 +23,9 @@ export const T = {
   ru: {
     pagesOf: (title) => `Страницы раздела «${title}»`, overview: 'Обзор', guide: 'Начните со страницы [«Формат документа»](overview/document/). Происхождение правил описано на странице [«Источники»](overview/sources/).',
     error: 'Ошибка', question: 'Вопрос', unchecked: 'Без проверки', silent: 'Автоматической проверки пока нет. Правило проверяет человек.', must: 'Требование', bad: 'Плохо', good: 'Хорошо', output: (step) => `Сообщение этапа «${step}»`, breaks: (t) => `Нарушено правило «${t}»`,
+    runOpen: 'Запустить проверку', runClose: 'Закрыть', runSize: 'При первом запуске загрузятся Python и словарь, около 15 МБ.', runExample: 'Пример', runBad: 'Плохой пример', runGood: 'Хороший пример',
+    runPath: 'Путь к документу', runText: 'Фрагмент документа', runHint: 'Измените текст, и проверка запустится снова. Работает тот же скрипт, что и в CI. Текст остаётся в вашем браузере.',
+    runPython: 'Загружается Python…', runDictionary: 'Загружаются скрипты и словарь…', runClean: 'Правило не нарушено.', runOthers: 'Замечания других правил', runFailed: 'Не удалось запустить проверку. Обновите страницу и попробуйте ещё раз.',
     see: (n, g) => `${rulesRu(n)} в ${groupsRu(g)}`, count: (n, g, no) => `Здесь ${rulesRu(n)} в ${groupsRu(g)}.${no ? ` Без проверки пока ${no}.` : ''}`,
     find: 'Найти правило', filter: 'Отбор правил', level: 'Замечание', fAll: 'Все', fErrors: 'Ошибки', fQuestions: 'Вопросы', fUnchecked: 'Без проверки', none: 'Правила не найдены. Измените запрос или отбор.', shown: 'Найдено: #',
     flowLabel: 'Порядок этапов', flow: ['Спецификация', 'Проверка', 'Случаи', 'Тесты', 'CI'],

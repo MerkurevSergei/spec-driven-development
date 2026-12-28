@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import { OVERVIEW, KINDS, overview, rules, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 
+// the scripts run on the site too: `python -m validation.catalog.pack` puts them into this folder
+const python = 'public/python';
+if (!fs.existsSync(`${python}/scripts.zip`)) throw new Error(`run: python -m validation.catalog.pack site/${python}/scripts.zip`);
+for (const file of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) fs.cpSync(`node_modules/pyodide/${file}`, `${python}/pyodide/${file}`);
+fs.copyFileSync('src/browser/worker.mjs', `${python}/worker.mjs`);
+
 const docs = 'src/content/docs';
 const escape = (s) => s.replace(/[<>{}]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '{': '&#123;', '}': '&#125;' })[c]);
 

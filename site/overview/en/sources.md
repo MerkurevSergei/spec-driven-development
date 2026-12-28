@@ -72,3 +72,13 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 | [Harel et al. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | The introduction and sections 1–2 |
 | [Mroczek, Ligęza. A Note on BPMN Analysis](https://doi.org/10.15439/2014F185) | The whole paper |
 | [ISTQB Foundation Level Syllabus](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) | Boundary values and decision tables |
+
+## Programs for the run button
+
+The button “Run the check” uses ready programs and a dictionary.
+
+| Program | Used part | License |
+|---|---|---|
+| [Pyodide](https://github.com/pyodide/pyodide) | Python for the browser | MPL 2.0 |
+| [pymorphy3](https://github.com/no-plagiarism/pymorphy3) and [DAWG2-Python](https://github.com/pymorphy2-fork/DAWG-Python) | Forms of Russian words | MIT |
+| [OpenCorpora](https://opencorpora.org) | The dictionary of Russian | CC BY-SA |

@@ -79,7 +79,7 @@ def as_json(check: Check) -> dict[str, Any]:
         return [note for note in (*report.errors, *report.questions) if note.id == check.id]
 
     bad_file, others = example.bad_file or example.file, example.others
-    found_by, report, after = CHECK, _report(example, bad=True), _report(example, bad=False)
+    found_by, report, after = CHECK, script(example, example.bad, bad_file), script(example, example.good)
     if not about(report):
         found_by = CASES
         report, after = picking(example.bad, bad_file, others), picking(example.good, example.file, others)
@@ -91,15 +91,59 @@ def as_json(check: Check) -> dict[str, Any]:
         "foundBy": found_by,
         "level": "error" if found[0] in report.errors else "question",
         "message": found[0].text,
+        "run": _editor(example),
         **_page(check),
     }
 
 
-def _report(example: Example, *, bad: bool) -> Report:
-    text = example.bad if bad else example.good
-    if example.run:
-        return example.run(text)
-    return checking(text, (bad and example.bad_file) or example.file, example.others)
+def script(example: Example, text: str, file: str = "") -> Report:
+    """What the script of the example says about this text."""
+    return example.run(text) if example.run else checking(text, file or example.file, example.others)
+
+
+def _editor(example: Example) -> dict[str, str]:
+    """What a reader can change and check on the page. The path is there only when it is what is wrong."""
+    _, bad, good, _ = fragments(example)
+    paths = {"badFile": example.bad_file, "goodFile": example.file} if example.bad_file else {}
+    return {"bad": bad, "good": good, **paths}
+
+
+def fragments(example: Example) -> tuple[str, str, str, str]:
+    """The text before the place that differs, the place in both documents, the text after it.
+
+    The place is whole paragraphs and tables, with the one above when a document has nothing there.
+    """
+    if example.bad == example.good:
+        return "", example.bad, example.good, ""
+    bad, good = example.bad.split("\n"), example.good.split("\n")
+    start, end = _common(bad, good), _common(bad[::-1], good[::-1])
+    end = min(end, len(bad) - start, len(good) - start)
+    while end and bad[-end].strip():
+        end -= 1
+    start = _paragraph(bad, start)
+    if not all("".join(lines[start : len(lines) - end]).strip() for lines in (bad, good)):
+        while start and not bad[start - 1].strip():
+            start -= 1
+        start = _paragraph(bad, start)
+    before, after = bad[:start], bad[len(bad) - end :]
+    return (
+        "".join(f"{line}\n" for line in before),
+        "\n".join(bad[start : len(bad) - end]),
+        "\n".join(good[start : len(good) - end]),
+        "".join(f"\n{line}" for line in after),
+    )
+
+
+def _common(a: list[str], b: list[str]) -> int:
+    """How many first lines are the same."""
+    return next((n for n, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+
+
+def _paragraph(lines: list[str], at: int) -> int:
+    """The first line of the paragraph or the table that ends above this line."""
+    while at and lines[at - 1].strip():
+        at -= 1
+    return at
 
 
 def _unchecked(check: Check) -> dict[str, Any]:
@@ -109,7 +153,7 @@ def _unchecked(check: Check) -> dict[str, Any]:
     found = everything(example.bad, example.bad_file or example.file, example.others) - good
     if found:
         raise BadExample(f"{check.id}: a script already finds it, remove checked=False: {found}")
-    if _report(example, bad=False).errors:
+    if script(example, example.good).errors:
         raise BadExample(f"{check.id}: the good example has errors")
     return {"steps": [], "foundBy": "", "level": "unchecked", "message": "", **_page(check)}
 

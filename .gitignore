@@ -5,3 +5,4 @@ site/dist/
 site/.astro/
 site/src/content/docs/
 site/src/data/checks.json
+site/public/python/

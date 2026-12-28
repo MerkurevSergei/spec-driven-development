@@ -1,0 +1,82 @@
+---
+import { find } from '../data/catalog.mjs';
+import { T } from '../data/words.mjs';
+const { id, lang = 'en' } = Astro.props;
+const t = (T as any)[lang], { bad, good, badFile, goodFile } = (find(id) as any).run;
+const words = { open: t.runOpen, close: t.runClose, python: t.runPython, dictionary: t.runDictionary, clean: t.runClean, others: t.runOthers, failed: t.runFailed, error: t.error, question: t.question };
+---
+<live-check data-id={id} data-worker={`${import.meta.env.BASE_URL}/python/worker.mjs`} data-words={JSON.stringify(words)} hidden>
+  <p class="start"><button type="button" aria-expanded="false" aria-controls={`run-${id}`}>{t.runOpen}</button> <span class="size">{t.runSize}</span></p>
+  <div class="editor" id={`run-${id}`} hidden>
+    <fieldset><legend class="sr-only">{t.runExample}</legend>
+      <label><input type="radio" name={`run-${id}`} data-text={bad} data-file={badFile} checked /><span>{t.runBad}</span></label>
+      <label><input type="radio" name={`run-${id}`} data-text={good} data-file={goodFile} /><span>{t.runGood}</span></label>
+    </fieldset>
+    {badFile && <label class="field">{t.runPath}<input type="text" lang="ru" value={badFile} spellcheck="false" autocomplete="off" /></label>}
+    <label class="field">{t.runText}<textarea lang="ru" spellcheck="false" autocomplete="off" aria-describedby={`hint-${id}`} set:text={'\n' + bad} /></label>
+    <p class="hint" id={`hint-${id}`}>{t.runHint}</p>
+    <div class="result" role="status"></div>
+  </div>
+</live-check>
+<script>
+  type Remark = { level: string; text: string; id?: string };
+  type Answer = { key?: number; stage?: string; failed?: boolean; own: Remark[]; others: Remark[] };
+  // one Python for all the cards of the page: it starts with the first run
+  let worker: Worker | undefined, stage = 'python', key = 0;
+  const waiting = new Map<number, (answer: Answer) => void>(), loading = new Set<() => void>();
+  const failAll = () => { worker?.terminate(); worker = undefined; stage = 'python'; for (const done of [...waiting.values()]) done({ failed: true, own: [], others: [] }); waiting.clear(); };
+  const ask = (url: string, request: object, done: (answer: Answer) => void) => {
+    if (!worker) {
+      worker = new Worker(url, { type: 'module' });
+      worker.onerror = failAll;
+      worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+        if (data.stage) { stage = data.stage; loading.forEach((show) => show()); return; }
+        if (data.failed) return failAll();
+        stage = ''; waiting.get(data.key!)?.(data); waiting.delete(data.key!);
+      };
+    }
+    waiting.set(++key, done);
+    worker.postMessage({ key, ...request });
+  };
+  customElements.define('live-check', class extends HTMLElement {
+    connectedCallback() {
+      const words = JSON.parse(this.dataset.words!), $ = <E extends Element>(q: string) => this.querySelector<E>(q)!;
+      const button = $<HTMLButtonElement>('button'), editor = $<HTMLElement>('.editor'), area = $<HTMLTextAreaElement>('textarea'), path = $<HTMLInputElement>('input[type=text]'), result = $<HTMLElement>('.result');
+      const line = (text: string, level = '', id = '') => {
+        const p = document.createElement('p'), mark = document.createElement('span'), said = document.createElement('span');
+        if (level) { mark.className = `level ${level}`; mark.textContent = words[level]; said.lang = 'ru'; p.append(mark, ' '); }
+        said.textContent = id ? `${text} [${id}]` : text;
+        p.append(said);
+        return p;
+      };
+      const wait = () => { if (stage) result.replaceChildren(line(words[stage])); };
+      const grow = () => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; };
+      let last = 0, timer = 0;
+      const run = () => {
+        const mine = ++last;
+        loading.add(wait); wait();
+        ask(this.dataset.worker!, { id: this.dataset.id, text: area.value, file: path?.value ?? '' }, (answer) => {
+          loading.delete(wait);
+          if (mine !== last) return;
+          if (answer.failed) return result.replaceChildren(line(words.failed));
+          const own = answer.own.map((r) => line(r.text, r.level)), clean = line(`✓ ${words.clean}`);
+          clean.className = 'clean';
+          result.replaceChildren(...(own.length ? own : [clean]));
+          if (answer.others.length) { const title = line(words.others); title.className = 'label'; result.append(title, ...answer.others.map((r) => line(r.text, r.level, r.id))); }
+        });
+      };
+      button.addEventListener('click', () => {
+        const open = editor.hidden;
+        editor.hidden = !open; button.setAttribute('aria-expanded', String(open)); button.textContent = open ? words.close : words.open;
+        if (open) { grow(); run(); }
+      });
+      editor.addEventListener('input', ({ target }) => {
+        const { type, dataset } = target as HTMLInputElement;
+        if (type === 'radio') { area.value = dataset.text!; if (path) path.value = dataset.file!; }
+        grow(); clearTimeout(timer);
+        timer = window.setTimeout(run, type === 'radio' ? 0 : 400);
+      });
+      this.hidden = false;
+    }
+  });
+</script>
