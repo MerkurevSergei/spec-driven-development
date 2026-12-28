@@ -101,11 +101,28 @@ def script(example: Example, text: str, file: str = "") -> Report:
     return example.run(text) if example.run else checking(text, file or example.file, example.others)
 
 
-def _editor(example: Example) -> dict[str, str]:
+def _editor(example: Example) -> dict[str, Any]:
     """What a reader can change and check on the page. The path is there only when it is what is wrong."""
     _, bad, good, _ = fragments(example)
     paths = {"badFile": example.bad_file, "goodFile": example.file} if example.bad_file else {}
-    return {"bad": bad, "good": good, **paths}
+    return {"bad": bad, "good": good, "at": _place(bad, good, example.underline), **paths}
+
+
+def _place(bad: str, good: str, underline: str) -> int:
+    """Where the underlined words start in the fragment, -1 when they are not there.
+
+    They are looked for in the lines that only the bad example has, first as a whole cell.
+    """
+    start, usual = 0, good.split("\n")
+    changed, same = [], []
+    for line in bad.split("\n"):
+        (same if line in usual else changed).append((start, line))
+        start += len(line) + 1
+    for text in (f"| {underline} |", underline):
+        for at, line in changed + same:
+            if underline and text in line:
+                return at + line.index(text) + text.index(underline)
+    return -1
 
 
 def fragments(example: Example) -> tuple[str, str, str, str]:
@@ -125,6 +142,9 @@ def fragments(example: Example) -> tuple[str, str, str, str]:
         while start and not bad[start - 1].strip():
             start -= 1
         start = _paragraph(bad, start)
+    if example.underline not in "\n".join(bad[start : len(bad) - end]):  # the reader has to see it too
+        for at in [n for n, line in enumerate(bad) if example.underline in line][:1]:
+            start, end = min(start, at), min(end, len(bad) - at - 1)
     before, after = bad[:start], bad[len(bad) - end :]
     return (
         "".join(f"{line}\n" for line in before),

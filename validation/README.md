@@ -29,4 +29,4 @@ A project turns rules off, for all documents or for one, in `rules.ini` in the f
 
 Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`, and `catalog/sections.py` says where each rule stands: by the question that it answers, not by the script. The tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
 
-The button “Run the check” on the site runs these scripts in the browser with [Pyodide](https://pyodide.org). `catalog/live.py` checks one text, `catalog/pack.py` puts the scripts and the dictionary into one archive.
+The button ▶ on the card of a rule runs these scripts in the browser with [Pyodide](https://pyodide.org). `catalog/live.py` checks one text, `catalog/pack.py` puts the scripts and the dictionary into one archive.

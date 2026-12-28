@@ -21,13 +21,13 @@ print(len(json.loads(run("no-pronouns", "Сложить его с зоной."))
 
 
 class Live(unittest.TestCase):
-    def test_the_bad_fragment_breaks_the_rule_and_the_good_one_has_no_remarks(self) -> None:
+    def test_the_bad_fragment_breaks_the_rule_and_the_good_one_does_not(self) -> None:
         for id, example in EXAMPLES.items():
             with self.subTest(check=id):
                 before, bad, good, after = fragments(example)
                 self.assertEqual((before + bad + after, before + good + after), (example.bad, example.good))
                 self.assertTrue(json.loads(run(id, bad, example.bad_file))["own"])
-                self.assertEqual(json.loads(run(id, good)), {"own": [], "others": []})
+                self.assertEqual(json.loads(run(id, good)), {"own": []})
 
     def test_a_reader_can_leave_anything_in_the_editor(self) -> None:
         for id in EXAMPLES:
