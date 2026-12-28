@@ -80,12 +80,12 @@ CHECKS = [
     Check(
         "purpose-line",
         en=(
-            "The document starts with its purpose",
-            "One comment line under the title says what the object is for.",
+            "The document starts with the purpose of the object",
+            "The purpose is one line under the title.",
         ),
         ru=(
-            "Документ начинается с назначения",
-            "Одна строка под заголовком говорит, зачем нужен объект.",
+            "В начале документа указано назначение объекта",
+            "Назначение записывают одной строкой под заголовком.",
         ),
         example=change(
             good=PURPOSE + "\n\n",
@@ -104,8 +104,8 @@ CHECKS = [
     ),
     Check(
         "known-sections",
-        en=("Sections have fixed names", "The generator does not know a section called “Behaviour”."),
-        ru=("У разделов постоянные названия", "Раздела «Поведение» генератор не знает."),
+        en=("The names of sections follow the standard", "The standard has no section “Behaviour”."),
+        ru=("Названия разделов соответствуют стандарту", "Раздела «Поведение» в стандарте нет."),
         example=change(
             good="## Методы",
             bad="## Поведение",
@@ -114,8 +114,8 @@ CHECKS = [
     ),
     Check(
         "section-order",
-        en=("Sections go in a fixed order", "Data, methods, types, technical part."),
-        ru=("Разделы идут в одном порядке", "Данные, методы, типы, техническая часть."),
+        en=("The order of sections follows the standard", "The order: data, methods, types, technical part."),
+        ru=("Порядок разделов соответствует стандарту", "Порядок: данные, методы, типы, техническая часть."),
         example=Example(
             file="Задача.md",
             good=TASK,
@@ -137,10 +137,10 @@ CHECKS = [
     Check(
         "required-sections",
         en=(
-            "Required sections are present",
+            "The document has the required sections",
             "Without the technical part it is not known where the code is.",
         ),
-        ru=("Есть все обязательные разделы", "Без технической части неизвестно, где лежит код."),
+        ru=("Документ содержит обязательные разделы", "Без технической части неизвестно, где находится код."),
         example=change(
             good=TECHNICAL,
             bad="",
@@ -152,8 +152,8 @@ CHECKS = [
     ),
     Check(
         "module-is-named",
-        en=("The module is named", "The tests need the file with the class."),
-        ru=("Модуль назван", "Тестам нужен файл с классом."),
+        en=("The module is given", "The tests look for the class of the object in this file."),
+        ru=("Модуль указан", "В этом файле тесты ищут класс объекта."),
         example=change(
             good=MODULE + "\n",
             bad="",
@@ -168,8 +168,8 @@ CHECKS = [
     ),
     Check(
         "full-rows",
-        en=("A row has a cell for every column", "The description of “Closed” is missing."),
-        ru=("В строке есть клетка для каждой колонки", "У значения «Закрыта» пропало описание."),
+        en=("A row has a cell for every column", "The value “Closed” has no description."),
+        ru=("В строке заполнена каждая колонка", "У значения «Закрыта» нет описания."),
         example=change(
             good="| Закрыта | Сделана, конечное состояние |",
             bad="| Закрыта |",
@@ -180,9 +180,9 @@ CHECKS = [
         "object-once",
         en=(
             "An object is described once",
-            "Архив/Задача.md repeats the name of the document Задача.md.",
+            "The document Архив/Задача.md repeats the name of Задача.md.",
         ),
-        ru=("Объект описан один раз", "Архив/Задача.md повторяет имя документа Задача.md."),
+        ru=("Объект описан один раз", "Документ Архив/Задача.md повторяет имя документа Задача.md."),
         example=change(
             good="# Дело\n",
             bad="# Задача\n",
@@ -194,12 +194,12 @@ CHECKS = [
     Check(
         "text-in-tables",
         en=(
-            "No text outside the tables",
-            "Nobody runs a rule in a paragraph. An explanation starts with \\#.",
+            "The rules of an object are only in tables",
+            "A rule in a paragraph is not checked. An explanation starts with \\#.",
         ),
         ru=(
-            "Вне таблиц нет текста",
-            "Правило в абзаце никто не выполнит. Пояснение начинается с \\#.",
+            "Правила объекта записаны только в таблицах",
+            "Правило из абзаца не проверяется. Пояснение начинают с \\#.",
         ),
         example=change(
             good="### Закрыть()\n\n\\# Задачу закрывают один раз.\n",
@@ -211,10 +211,13 @@ CHECKS = [
     Check(
         "heading-levels",
         en=(
-            "Headings have four levels",
-            "A document, a section, a subsection, an item. There is no fifth level.",
+            "A document has at most four levels of headings",
+            "The levels: document, section, subsection, item.",
         ),
-        ru=("У заголовков четыре уровня", "Документ, раздел, подраздел, пункт. Пятого уровня нет."),
+        ru=(
+            "В документе не больше четырёх уровней заголовков",
+            "Уровни: документ, раздел, подраздел, пункт.",
+        ),
         example=change(
             good="#### Решения",
             bad="##### Решения",
@@ -223,8 +226,14 @@ CHECKS = [
     ),
     Check(
         "known-subsections",
-        en=("Subsections have fixed names", "The data section holds “Fields” and “Invariants”."),
-        ru=("У подразделов постоянные названия", "В разделе данных — «Реквизиты» и «Инварианты»."),
+        en=(
+            "The names of subsections follow the standard",
+            "The data section can have “Реквизиты” (fields) and “Инварианты” (invariants).",
+        ),
+        ru=(
+            "Названия подразделов соответствуют стандарту",
+            "В разделе данных допустимы «Реквизиты» и «Инварианты».",
+        ),
         example=change(
             good="### Инварианты",
             bad="### Правила",
@@ -233,8 +242,8 @@ CHECKS = [
     ),
     Check(
         "one-table-per-part",
-        en=("One part, one table", "The second table needs its own heading."),
-        ru=("В одной части одна таблица", "Второй таблице нужен свой заголовок."),
+        en=("Every part has one table", "A second table needs its own heading."),
+        ru=("В каждой части одна таблица", "Для второй таблицы нужен отдельный заголовок."),
         example=change(
             good=IMPORTANCE,
             bad=IMPORTANCE.replace("### Важность\n\n\\# Ступени важности.\n\n", ""),
@@ -252,8 +261,14 @@ CHECKS = [
     ),
     Check(
         "tables-in-items",
-        en=("A method with examples has two items", "“Decisions” or “Steps”, then “Examples”."),
-        ru=("У метода с примерами два пункта", "«Решения» или «Шаги», затем «Примеры»."),
+        en=(
+            "A method with examples has two items",
+            "The first item is “Решения” (decisions) or “Шаги” (steps), the second is “Примеры” (examples).",
+        ),
+        ru=(
+            "Метод с примерами разделён на два пункта",
+            "Первый пункт — «Решения» или «Шаги», второй — «Примеры».",
+        ),
         example=change(
             good="#### Решения\n\n",
             bad="",
@@ -271,10 +286,13 @@ CHECKS = [
     Check(
         "examples-table",
         en=(
-            "The item “Examples” holds examples",
-            "A second table of decisions here silently replaces the first one.",
+            "The item “Примеры” (examples) holds only examples",
+            "A second table of decisions replaces the first one without a warning.",
         ),
-        ru=("В пункте «Примеры» стоят примеры", "Вторая таблица решений здесь молча заменит первую."),
+        ru=(
+            "Пункт «Примеры» содержит только примеры",
+            "Вторая таблица решений заменит первую без предупреждения.",
+        ),
         example=change(
             good=EXAMPLES,
             bad="| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Другая | — | — | N |",
@@ -285,10 +303,10 @@ CHECKS = [
     Check(
         "code-in-technical-part",
         en=(
-            "Names of code stay in the technical part",
-            "The owner reads the description, not the database.",
+            "Names from the code are only in the technical part",
+            "The rest of the document is read without knowing the code.",
         ),
-        ru=("Имена кода только в технической части", "Описание читает владелец, а не база данных."),
+        ru=("Имена из кода указаны только в технической части", "Остальной документ читают без знания кода."),
         example=change(
             good="Чем больше, тем раньше браться",
             bad="Поле `task.priority`",
@@ -298,7 +316,7 @@ CHECKS = [
     ),
     Check(
         "no-repeated-rows",
-        en=("A rule is written once", "The same row already stands in the method “Close”."),
+        en=("A rule is written once", "The method “Close” already has the same row."),
         ru=("Правило записано один раз", "Такая же строка уже есть в методе «Закрыть»."),
         example=change(
             good=CLOSED,
@@ -310,8 +328,8 @@ CHECKS = [
     ),
     Check(
         "link-file-exists",
-        en=("The file of a link exists", "The document is in the folder Интеграции/."),
-        ru=("Файл по ссылке существует", "Документ лежит в папке Интеграции/."),
+        en=("The linked file exists", "The document is in the folder Интеграции/."),
+        ru=("Файл по ссылке существует", "Документ находится в папке Интеграции/."),
         example=change(
             good="(Интеграции/Почта.md)",
             bad="(Почта.md)",
@@ -325,8 +343,8 @@ CHECKS = [
     ),
     Check(
         "link-heading-exists",
-        en=("The heading of a link exists", "The document has no heading “Statuses”."),
-        ru=("Заголовок по ссылке существует", "Заголовка «Статусы» в документе нет."),
+        en=("The linked heading exists", "The document has no heading “Statuses”."),
+        ru=("Заголовок по ссылке существует", "В документе нет заголовка «Статусы»."),
         example=change(
             good="(#СтатусЗадачи)",
             bad="(#Статусы)",
@@ -341,12 +359,12 @@ CHECKS = [
     Check(
         "linked-heading-is-unique",
         en=(
-            "A linked heading is used once",
-            "Two headings are “Реквизиты”: of the task and of its part.",
+            "A linked heading is not repeated",
+            "The document has two headings “Реквизиты”: of the task and of its part.",
         ),
         ru=(
-            "Заголовок, на который ссылаются, один",
-            "Заголовков «Реквизиты» два: у задачи и у её части.",
+            "Заголовок, на который ведёт ссылка, не повторяется",
+            "В документе два заголовка «Реквизиты»: у задачи и у её части.",
         ),
         example=change(
             good="Кусок задачи.",
@@ -364,11 +382,11 @@ CHECKS = [
         "no-html-anchors",
         en=(
             "A link leads to a heading, not to an HTML anchor",
-            "Editors such as Obsidian do not see HTML.",
+            "Some editors, such as Obsidian, do not support HTML anchors.",
         ),
         ru=(
             "Ссылка ведёт на заголовок, а не на якорь HTML",
-            "Редакторы вроде Obsidian якорей HTML не видят.",
+            "Некоторые редакторы, например Obsidian, не поддерживают якоря HTML.",
         ),
         example=change(
             good="\\# Стадии задачи.",
@@ -379,8 +397,11 @@ CHECKS = [
     ),
     Check(
         "links-in-type-column",
-        en=("In a table of fields only the type has links", "A description is plain text."),
-        ru=("В таблице реквизитов ссылка только в типе", "Описание — обычный текст."),
+        en=("In a table of fields only the column “Тип” (type) has links", "A description is plain text."),
+        ru=(
+            "В таблице реквизитов ссылки стоят только в колонке «Тип»",
+            "Описание записывают обычным текстом.",
+        ),
         example=change(
             good="| Почта | Служба отправки писем |",
             bad="| Почта | Служба [отправки](Интеграции/Почта.md) писем |",
@@ -390,8 +411,14 @@ CHECKS = [
     ),
     Check(
         "no-links-to-changes",
-        en=("No links to proposed changes", "The file disappears when the change is done."),
-        ru=("Нет ссылок на предлагаемые изменения", "Файл исчезнет, когда изменение сделают."),
+        en=(
+            "A document does not link to proposed changes",
+            "The file of a change is deleted when the change is done.",
+        ),
+        ru=(
+            "Документ не ссылается на предлагаемые изменения",
+            "Файл изменения удаляют, когда изменение выполнено.",
+        ),
         example=change(
             good="\\# Стадии задачи.",
             bad="\\# Стадии задачи: [срок](предлагаемые-изменения/срок.md).",
@@ -402,10 +429,13 @@ CHECKS = [
     Check(
         "known-kind",
         en=(
-            "The kind of the document is known",
-            "An object or an external object. The rules depend on it.",
+            "The kind of the document is in the list of allowed kinds",
+            "Allowed: “Объект” (object) and “Внешний объект” (external object). The rules depend on the kind.",
         ),
-        ru=("Вид документа известен", "Объект или внешний объект. От вида зависят правила."),
+        ru=(
+            "Вид документа указан из списка допустимых",
+            "Допустимы «Объект» и «Внешний объект». От вида зависят правила.",
+        ),
         example=change(
             good="| Вид | Объект |",
             bad="| Вид | Справочник |",
@@ -414,26 +444,29 @@ CHECKS = [
     ),
     Check(
         "known-properties",
-        en=("Only known properties", "Kind, module, storage."),
-        ru=("Свойства только известные", "Вид, модуль, хранение."),
+        en=(
+            "The properties of the document are in the list of allowed ones",
+            "Allowed: kind, module and storage.",
+        ),
+        ru=("Свойства документа указаны из списка допустимых", "Допустимы вид, модуль и хранение."),
         example=change(good="| Модуль |", bad="| Файл |", underline="Файл"),
     ),
     Check(
         "module-exists",
-        en=("The file of the module exists", "The project has задача.py, not задачи.py."),
-        ru=("Файл модуля существует", "В проекте есть задача.py, а не задачи.py."),
+        en=("The module file exists", "The project has the file задача.py, not задачи.py."),
+        ru=("Файл модуля существует", "В проекте есть файл задача.py, файла задачи.py нет."),
         example=change(good="`код/задача.py`", bad="`код/задачи.py`", underline="`код/задачи.py`"),
         checked=False,
     ),
     Check(
         "external-folder",
         en=(
-            "External objects have their own folder",
-            "Интеграции/ shows what the project depends on.",
+            "External objects are in a separate folder",
+            "The folder Интеграции/ shows which systems the project depends on.",
         ),
         ru=(
-            "Внешние объекты лежат в своей папке",
-            "По папке Интеграции/ видно, от чего зависит проект.",
+            "Внешние объекты находятся в отдельной папке",
+            "Папка Интеграции/ показывает, от каких систем зависит проект.",
         ),
         example=change(
             good="# Журнал\n",
@@ -447,8 +480,8 @@ CHECKS = [
     ),
     Check(
         "external-has-method",
-        en=("An external object has a method", "Without a method nobody can call it."),
-        ru=("У внешнего объекта есть метод", "Без метода его нельзя вызвать."),
+        en=("An external object has a method", "Without a method the object cannot be called."),
+        ru=("У внешнего объекта есть метод", "Без метода к объекту нельзя обратиться."),
         example=change(
             good="### Записать(Текст: Строка(200))\n\n",
             bad="",
@@ -462,9 +495,12 @@ CHECKS = [
         "external-only-headers",
         en=(
             "A method of an external object is only a header",
-            "What happens inside is not ours to describe.",
+            "The specification does not describe how an external system works inside.",
         ),
-        ru=("У метода внешнего объекта только заголовок", "Что происходит внутри, описываем не мы."),
+        ru=(
+            "Метод внешнего объекта описан только заголовком",
+            "Внутреннюю работу внешней системы спецификация не описывает.",
+        ),
         example=change(
             good="### Записать(Текст: Строка(200))\n",
             bad="### Записать(Текст: Строка(200))\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Запись | Текст ≠ null | — | — |\n",
@@ -479,8 +515,8 @@ CHECKS = [
     ),
     Check(
         "external-properties",
-        en=("An external object is not stored", "The service keeps its data itself."),
-        ru=("У внешнего объекта нет хранения", "Свои данные служба хранит сама."),
+        en=("An external object has no storage property", "An external system keeps its data itself."),
+        ru=("Для внешнего объекта не указано хранение", "Внешняя система хранит свои данные сама."),
         example=change(
             good="| Вид | Внешний объект |\n",
             bad="| Вид | Внешний объект |\n| Хранение | таблица `журнал` |\n",
@@ -499,10 +535,13 @@ CHECKS = [
     Check(
         "external-module-folder",
         en=(
-            "The module has its own folder too",
-            "код/интеграции/ holds the code that talks to services.",
+            "The module of an external object is in a separate folder",
+            "The folder код/интеграции/ holds the code that talks to external systems.",
         ),
-        ru=("У модуля тоже своя папка", "В код/интеграции/ лежит код, который говорит со службами."),
+        ru=(
+            "Модуль внешнего объекта находится в отдельной папке",
+            "В папке код/интеграции/ находится код обмена с внешними системами.",
+        ),
         example=change(
             good="`код/интеграции/журнал.py`",
             bad="`код/журнал.py`",
@@ -515,10 +554,13 @@ CHECKS = [
     Check(
         "change-names-its-place",
         en=(
-            "The heading links to the changed part",
-            "Without the link nobody knows which document changes.",
+            "The heading of a change links to the changed part",
+            "Without the link it is not known which document changes.",
         ),
-        ru=("Заголовок ведёт на изменяемую часть", "Без ссылки неизвестно, какой документ меняется."),
+        ru=(
+            "Заголовок изменения содержит ссылку на изменяемую часть",
+            "Без ссылки неизвестно, какой документ меняется.",
+        ),
         example=change(
             good="## [Задача: Закрыть()](../Задача.md#Закрыть())",
             bad="## Закрыть()",
@@ -530,8 +572,11 @@ CHECKS = [
     ),
     Check(
         "change-action",
-        en=("A change adds, replaces or removes", "Three words: Добавить, Изменить, Удалить."),
-        ru=("Изменение добавляет, меняет или удаляет", "Три слова: Добавить, Изменить, Удалить."),
+        en=(
+            "Every row has a kind of change",
+            "Allowed: “Добавить” (add), “Изменить” (change) and “Удалить” (delete).",
+        ),
+        ru=("Для каждой строки указан вид изменения", "Допустимы «Добавить», «Изменить» и «Удалить»."),
         example=change(
             good="| Изменить |",
             bad="| Поправить |",
@@ -545,11 +590,11 @@ CHECKS = [
         "change-target-exists",
         en=(
             "The changed rule exists",
-            "The method “Close” has no rule “Opening”. A new rule needs Добавить.",
+            "The method “Close” has no rule “Opening”. A new rule needs “Добавить” (add).",
         ),
         ru=(
             "Изменяемое правило существует",
-            "Правила «Открытие» в методе «Закрыть» нет. Новому правилу нужно «Добавить».",
+            "В методе «Закрыть» нет правила «Открытие». Для нового правила указывают «Добавить».",
         ),
         example=change(
             good="| ЗакрытиеЗакрытой |",
@@ -563,12 +608,12 @@ CHECKS = [
     Check(
         "moved-rows-are-removed",
         en=(
-            "A moved row leaves the change",
-            "The document already has this text: the change is done.",
+            "A moved row is removed from the change",
+            "The document already has this text.",
         ),
         ru=(
-            "Перенесённая строка уходит из изменения",
-            "В документе уже стоит этот текст: изменение сделано.",
+            "Перенесённая строка удалена из изменения",
+            "В документе уже есть этот текст.",
         ),
         example=change(
             good="Ошибка «Задачу закрыли раньше»",
@@ -581,8 +626,8 @@ CHECKS = [
     ),
     Check(
         "empty-change-is-removed",
-        en=("An empty change is removed", "All its rows are in the document: the work is done."),
-        ru=("Пустое изменение удаляют", "Все строки уже в документе: работа закончена."),
+        en=("A finished change is deleted", "All its rows are already in the document."),
+        ru=("Выполненное изменение удалено", "Все его строки уже перенесены в документ."),
         example=change(
             good=CHANGE_ROW,
             bad="",

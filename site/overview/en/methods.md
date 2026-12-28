@@ -1,8 +1,8 @@
 # Methods and expressions
 
-A method describes what is visible from outside. The code decides how it works inside.
+A method describes the observable behavior of an object. The code decides how it works inside.
 
-## Heading
+## Method header
 
 `Name(Parameter: Type, Parameter: Type): Type`
 
@@ -14,7 +14,7 @@ A method describes what is visible from outside. The code decides how it works i
 
 ## Decision table
 
-For a method that picks one outcome.
+A decision table is for a method that chooses one result by conditions.
 
 | Правило | Условие | Действия | Ответ |
 |---|---|---|---|
@@ -25,7 +25,7 @@ A paid order answers with an error. Any other order becomes paid and gets today'
 
 ## Step table
 
-For a method that does several things in a row, and any of them can fail. The column “Компенсация” (undo) says how to undo this step if a later one fails.
+A step table is for a method that runs several actions in a row, and any of them can fail. The column “Компенсация” (compensation) says how to undo the step if a later one fails.
 
 | Правило | Шаг | Условие | Действия | Компенсация |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ Step 1 closes the task, step 2 sends a letter if the task is urgent.
 
 ## Examples
 
-For a row whose input the generator could not find by itself, such as a list of ten lines. An example gives only the input. The specification computes the expected result, so nobody can adjust it to the code.
+An example is needed when the generator cannot find the input for a row, such as a list of ten lines. An example gives only the input. The expected result is computed from the specification, not from the code.
 
 | Правило | Реквизиты | Параметры |
 |---|---|---|
@@ -48,18 +48,18 @@ Not working yet: an example cannot set the fields of another object ([#34](https
 
 ## Special methods
 
-The program itself calls them.
+The program itself calls special methods.
 
-| Name | When | What for |
+| Name | Moment of the call | Purpose |
 |---|---|---|
 | `ПриСоздании()` (on create) | The object is created but not saved yet | Initial values that `= value` in a type cannot express |
 | `ПередУдалением()` (before delete) | Before the object is deleted | Cancel related work or forbid the deletion with `Ошибка «текст»` |
 | `ПриОбновлении()` (on update) | The first start of a new version, for each stored object, before `ПриЗапуске()` | Move the data when a field is renamed, removed or changes its type |
-| `ПриЗапуске()` (on start) | The start of the program, for each stored object, before the first request | Bring the object back in order after a restart |
+| `ПриЗапуске()` (on start) | The start of the program, for each stored object, before the first request | Restore a consistent state of the object after a restart |
 
 ## The language of expressions
 
-One language for conditions, actions and answers. Nothing else is allowed.
+Conditions, actions and answers use one language. No other notation is allowed.
 
 | Notation | Meaning |
 |---|---|
@@ -89,11 +89,11 @@ One language for conditions, actions and answers. Nothing else is allowed.
 | `Ошибка «текст»` | Answer: a refusal with a text for the user |
 | `—` | No condition, no action or no answer |
 
-A condition cannot call methods, `Отбор` or `Последние`: the generator could not find an input for such a condition.
+A condition cannot call methods, `Отбор` or `Последние`: the generator cannot find an input for such a condition.
 
 ## Values
 
-| What | How it is written |
+| Value | Notation |
 |---|---|
 | Number | `10`, `10.5`. The decimal mark is a point, because a comma separates parameters |
 | String | `«text»` |
@@ -108,4 +108,4 @@ From first to last: `.`, then `*` and `/`, then `+` and `-`, then comparisons, t
 
 A name is searched in this order: `Э`, a parameter, a field, a value of an enum.
 
-Rules with examples: [decision](https://merkurevsergei.github.io/spec-driven-development/behavior/decision/), [steps](https://merkurevsergei.github.io/spec-driven-development/behavior/steps/), [failure and undo](https://merkurevsergei.github.io/spec-driven-development/behavior/failure-and-undo/), [special methods](https://merkurevsergei.github.io/spec-driven-development/behavior/special-methods/), [conditions and actions](https://merkurevsergei.github.io/spec-driven-development/notation/conditions-and-actions/), [signs in a cell](https://merkurevsergei.github.io/spec-driven-development/notation/signs/), [fields](https://merkurevsergei.github.io/spec-driven-development/values/fields/), [calls](https://merkurevsergei.github.io/spec-driven-development/values/calls/).
+Rules with examples: [choice by conditions](https://merkurevsergei.github.io/spec-driven-development/behavior/conditions/), [order of steps](https://merkurevsergei.github.io/spec-driven-development/behavior/steps/), [failures and compensation](https://merkurevsergei.github.io/spec-driven-development/behavior/failures/), [special methods](https://merkurevsergei.github.io/spec-driven-development/behavior/special-methods/), [notation of conditions and actions](https://merkurevsergei.github.io/spec-driven-development/format/expressions/), [signs and formats](https://merkurevsergei.github.io/spec-driven-development/format/signs/), [existence of fields and names](https://merkurevsergei.github.io/spec-driven-development/data/names/), [calls of algorithms and methods](https://merkurevsergei.github.io/spec-driven-development/data/calls/).
