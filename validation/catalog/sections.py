@@ -1,6 +1,6 @@
 """Where a rule stands on the site and in known_rules.ini.
 
-A section is a question about a specification, not a kind of document: two rules about one mistake stand side by
+A section is a subject of requirements, not a kind of document: two rules about one mistake stand side by
 side even when one is about an algorithm and the other is about an object. The kind is a mark of the rule: `where`.
 """
 
@@ -37,86 +37,92 @@ COMMON = ("Common rules", "Общие правила")
 SECTIONS = [
     Section(
         "format",
-        en=("Document format", "Does the document follow the format of the standard?"),
-        ru=("Формат документа", "Соответствует ли документ формату стандарта?"),
+        en=("Document format", "Requirements for the parts of a document and their notation."),
+        ru=("Формат документа", "Требования к составу и записи документа."),
         groups=[
             Group(
                 "document-start",
                 block=PARTS,
-                en=("Beginning of the document", "Are the name and the purpose of the object given?"),
-                ru=("Начало документа", "Указаны ли название и назначение объекта?"),
+                en=(
+                    "Beginning of the document",
+                    "Requirements for the title, the file name, and the purpose of the object.",
+                ),
+                ru=("Начало документа", "Требования к заголовку, имени файла и назначению объекта."),
                 rules="title-first title-matches-file purpose-line",
             ),
             Group(
                 "sections",
                 block=PARTS,
-                en=("Sections", "Are all sections present and in the right order?"),
-                ru=("Разделы", "Соответствуют ли состав и порядок разделов стандарту?"),
+                en=("Sections", "Requirements for sections, subsections, and their order."),
+                ru=("Разделы", "Требования к составу и порядку разделов и подразделов."),
                 rules="required-sections known-sections section-order known-subsections",
             ),
             Group(
                 "fields",
                 block=PARTS,
-                en=("Fields and invariants", "Are fields and invariants written correctly?"),
-                ru=("Реквизиты и инварианты", "Верно ли записаны реквизиты и инварианты?"),
+                en=("Fields and invariants", "Requirements for writing fields, constraints, and invariants."),
+                ru=("Реквизиты и инварианты", "Требования к записи реквизитов, ограничений и инвариантов."),
                 rules="links-in-type-column constraint-starts-with-comparison limit-text-in-quotes"
                 " invariant-error-text",
             ),
             Group(
                 "methods",
                 block=PARTS,
-                en=("Methods", "Are the header, the table, and the examples of a method written correctly?"),
-                ru=("Методы", "Верно ли записаны заголовок, таблица и примеры метода?"),
+                en=("Methods", "Requirements for the header, the table, and the examples of a method."),
+                ru=("Методы", "Требования к заголовку, таблице и примерам метода."),
                 rules="method-header tables-in-items decision-columns action-does-something examples-table",
             ),
             Group(
                 "nested-types",
                 block=PARTS,
-                en=("Types and enumerations", "Are nested types and lists of values written correctly?"),
-                ru=("Типы и перечисления", "Верно ли записаны вложенные типы и списки значений?"),
+                en=("Types and enumerations", "Requirements for writing nested types and lists of values."),
+                ru=("Типы и перечисления", "Требования к записи вложенных типов и списков значений."),
                 rules="nested-type-items list-property-name",
             ),
             Group(
                 "technical",
                 block=PARTS,
-                en=("Technical part", "Are the properties and the kind of the document correct?"),
-                ru=("Техническое соответствие", "Верно ли указаны свойства и вид документа?"),
+                en=("Technical part", "Requirements for the properties and the kind of the document."),
+                ru=("Техническое соответствие", "Требования к свойствам и виду документа."),
                 rules="known-properties known-kind",
             ),
             Group(
                 "algorithm",
                 block=PARTS,
-                en=("Algorithm", "Are all parts of an algorithm present and written correctly?"),
-                ru=("Алгоритм", "Соответствуют ли состав и запись частей алгоритма стандарту?"),
+                en=("Algorithm", "Requirements for the parts of an algorithm and their notation."),
+                ru=("Алгоритм", "Требования к составу и записи частей алгоритма."),
                 rules="definition-shape required-parts part-order no-extra-text table-columns no-empty-cells"
                 " call-shape",
             ),
             Group(
                 "tables",
                 block=COMMON,
-                en=("Headings and tables", "Are the levels of headings, columns, and rows correct?"),
-                ru=("Заголовки и таблицы", "Верны ли уровни заголовков, колонки и строки?"),
+                en=("Headings and tables", "Requirements for heading levels, columns, and rows of tables."),
+                ru=("Заголовки и таблицы", "Требования к уровням заголовков, колонкам и строкам таблиц."),
                 rules="heading-levels one-table-per-part text-in-tables field-columns full-rows",
             ),
             Group(
                 "expressions",
                 block=COMMON,
-                en=("Conditions and signs", "Can a script read the cell?"),
-                ru=("Условия и обозначения", "Может ли скрипт прочитать ячейку?"),
+                en=(
+                    "Conditions and signs",
+                    "Requirements for writing conditions, names, and dates in a table cell.",
+                ),
+                ru=("Условия и обозначения", "Требования к записи условий, имён и дат в ячейке таблицы."),
                 rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison known-notation capital-names date-format",
             ),
             Group(
                 "links",
                 block=COMMON,
-                en=("Links", "Does the link lead to an existing place?"),
-                ru=("Ссылки", "Ведёт ли ссылка на существующее место?"),
+                en=("Links", "Requirements for the notation and the address of a link."),
+                ru=("Ссылки", "Требования к записи и адресу ссылки."),
                 rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors no-links-to-changes",
             ),
             Group(
                 "proposed-changes",
                 block=COMMON,
-                en=("Proposed changes", "Can the change be moved to the document?"),
-                ru=("Предлагаемые изменения", "Можно ли перенести изменение в документ?"),
+                en=("Proposed changes", "Requirements for describing a change that is not in the code yet."),
+                ru=("Предлагаемые изменения", "Требования к описанию изменения, которого ещё нет в коде."),
                 rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
                 " moved-rows-are-removed empty-change-is-removed new-version-file",
             ),
@@ -124,44 +130,53 @@ SECTIONS = [
     ),
     Section(
         "wording",
-        en=("Wording", "Can a sentence be understood in only one way?"),
-        ru=("Формулировки", "Однозначно ли сформулировано предложение?"),
+        en=("Wording", "Requirements for sentences with one meaning."),
+        ru=("Формулировки", "Требования к однозначности предложений."),
         groups=[
             Group(
                 "quantities",
-                en=("Quantities and generalizations", "Is the exact amount given?"),
-                ru=("Количество и обобщения", "Указано ли точное количество?"),
+                en=("Quantities and generalizations", "Requirements for giving the exact amount."),
+                ru=("Количество и обобщения", "Требования к указанию точного количества."),
                 rules="each-not-all name-after-each exact-amount no-absolutes",
             ),
             Group(
                 "measures",
-                en=("Measures, time, and comparisons", "Are the limit, the unit, and the time given?"),
-                ru=("Величины, сроки и сравнения", "Указаны ли граница, единица измерения и срок?"),
+                en=(
+                    "Measures, time, and comparisons",
+                    "Requirements for giving the limit, the unit, and the time.",
+                ),
+                ru=(
+                    "Величины, сроки и сравнения",
+                    "Требования к указанию границы, единицы измерения и срока.",
+                ),
                 rules="measure-has-limit range-ends unit-is-named percent-of-what exact-time full-comparison",
             ),
             Group(
                 "ambiguous-expressions",
-                en=("Ambiguous expressions", "Can every expression be checked?"),
-                ru=("Неоднозначные выражения", "Можно ли проверить каждое выражение?"),
+                en=("Ambiguous expressions", "The list of expressions that cannot be checked."),
+                ru=("Неоднозначные выражения", "Перечень выражений, которые нельзя проверить."),
                 rules="no-vague-words no-escape-clauses closed-list no-open-choice no-pronouns exact-reference",
             ),
             Group(
                 "sentence-structure",
-                en=("Sentence structure", "Does a sentence describe one action?"),
-                ru=("Построение предложений", "Описывает ли предложение одно действие?"),
+                en=("Sentence structure", "Requirements for a sentence: one sentence describes one action."),
+                ru=(
+                    "Построение предложений",
+                    "Требования к предложению: одно предложение описывает одно действие.",
+                ),
                 rules="one-sentence one-action-per-row one-condition-per-row single-meaning-condition"
                 " no-parentheses length-limit",
             ),
             Group(
                 "action-wording",
-                en=("Action wording", "Is it clear what to do?"),
-                ru=("Формулировка действий", "Указано ли в предложении точное действие?"),
+                en=("Action wording", "Requirements for naming the exact action."),
+                ru=("Формулировка действий", "Требования к точному указанию действия."),
                 rules="condition-first verb-first result-verb say-what-to-do no-reasons no-order-words",
             ),
             Group(
                 "spelling-and-style",
-                en=("Spelling and style", "Is the text complete and correct?"),
-                ru=("Правописание и стиль", "Написан ли текст полностью и без ошибок?"),
+                en=("Spelling and style", "Requirements for spelling and complete text."),
+                ru=("Правописание и стиль", "Требования к правописанию и полноте текста."),
                 rules="no-stubs paired-marks typing-slips spelling impersonal no-double-negation no-history"
                 " no-repeats",
             ),
@@ -169,163 +184,193 @@ SECTIONS = [
     ),
     Section(
         "model",
-        en=("Domain model", "Which objects and concepts exist, and how are they related?"),
-        ru=("Модель предметной области", "Определены ли объекты, понятия и связи между объектами?"),
+        en=("Domain model", "Requirements for describing objects, concepts, and links between objects."),
+        ru=("Модель предметной области", "Требования к описанию объектов, понятий и связей между объектами."),
         groups=[
             Group(
                 "definitions",
-                en=("Definitions and purpose", "Is every object, type, and term explained?"),
-                ru=("Определения и назначение", "Объяснены ли объект, тип и термин?"),
+                en=(
+                    "Definitions and purpose",
+                    "Requirements for the definition of an object, a type, and a term.",
+                ),
+                ru=("Определения и назначение", "Требования к определению объекта, типа и термина."),
                 rules="definition-first definition-says-what type-purpose",
             ),
             Group(
                 "terms",
-                en=("Terms and abbreviations", "Is every term defined once and used?"),
+                en=(
+                    "Terms and abbreviations",
+                    "Requirements for the definition and the use of a term and an abbreviation.",
+                ),
                 ru=(
                     "Термины и сокращения",
-                    "Есть ли у термина одно определение и хотя бы одно использование?",
+                    "Требования к определению и использованию термина и сокращения.",
                 ),
                 rules="one-definition term-is-used known-names concept-is-used short-forms-explained",
             ),
             Group(
                 "unique-names",
-                en=("Unique names", "Does a name stand for one thing?"),
-                ru=("Уникальность имён", "Обозначает ли имя только один предмет?"),
+                en=("Unique names", "Requirements for names: one name stands for one thing."),
+                ru=("Уникальность имён", "Требования к именам: одно имя обозначает один предмет."),
                 rules="object-once one-type-one-document one-type-one-heading no-repeated-names unique-methods"
                 " parameter-not-a-field unique-names no-duplicates",
             ),
             Group(
                 "object-boundaries",
-                en=("Object boundaries", "Which data belongs to an object, and who changes it?"),
-                ru=("Границы объекта", "Определены ли данные объекта и методы, которые изменяют данные?"),
+                en=("Object boundaries", "Requirements for dividing data and methods between objects."),
+                ru=("Границы объекта", "Требования к распределению данных и методов между объектами."),
                 rules="own-fields-only nested-type-owner invariant-own-fields link-instead-of-copy"
                 " choice-belongs-to-object ready-field",
             ),
             Group(
                 "external-objects",
-                en=("External objects", "How are systems outside the project described?"),
-                ru=("Внешние объекты", "Как описаны системы за пределами проекта?"),
+                en=("External objects", "Requirements for describing systems outside the project."),
+                ru=("Внешние объекты", "Требования к описанию систем за пределами проекта."),
                 rules="external-folder external-has-method external-only-headers external-properties"
                 " external-module-folder",
             ),
             Group(
                 "types",
-                en=("Data types", "Is the type of every value given?"),
-                ru=("Типы данных", "Указан ли тип каждого значения?"),
+                en=("Data types", "Requirements for giving the type of a value."),
+                ru=("Типы данных", "Требования к указанию типа значения."),
                 rules="known-types sized-number link-target-exists one-list-once",
             ),
             Group(
                 "constraints",
-                en=("Constraints and invariants", "Which conditions must hold after every method?"),
-                ru=("Ограничения и инварианты", "Какие условия должны выполняться после каждого метода?"),
+                en=(
+                    "Constraints and invariants",
+                    "Requirements for conditions that hold after every method.",
+                ),
+                ru=(
+                    "Ограничения и инварианты",
+                    "Требования к условиям, которые выполняются после каждого метода.",
+                ),
                 rules="constraint-one-field no-limit-on-parameter true-as-time-goes defaults-keep-invariants",
             ),
             Group(
                 "code",
-                en=("Link to the code", "Which code implements the object?"),
-                ru=("Связь с кодом", "Какой код реализует объект?"),
+                en=("Link to the code", "Requirements for naming the code that implements the object."),
+                ru=("Связь с кодом", "Требования к указанию кода, который реализует объект."),
                 rules="module-is-named module-exists code-in-technical-part",
             ),
         ],
     ),
     Section(
         "behavior",
-        en=("System behavior", "What does the system do in each case, and in which order?"),
-        ru=("Поведение системы", "Что делает система в каждом случае и в каком порядке?"),
+        en=("System behavior", "Requirements for describing the actions of the system and their order."),
+        ru=("Поведение системы", "Требования к описанию действий системы и порядка действий."),
         groups=[
             Group(
                 "conditions",
-                en=("Choice by conditions", "Is there an action for every case?"),
-                ru=("Выбор по условиям", "Указано ли действие для каждого случая?"),
+                en=("Choice by conditions", "Requirements for describing the action for every case."),
+                ru=("Выбор по условиям", "Требования к описанию действия для каждого случая."),
                 rules="remaining-case last-row-open empty-value-is-covered no-repeated-condition no-repeated-rows"
                 " one-default-action reachable-row tested-value-exists",
             ),
             Group(
                 "selection",
-                en=("Selection of one value", "What happens if no value or several values are found?"),
+                en=(
+                    "Selection of one value",
+                    "Requirements for choosing a value when no value or two values are found.",
+                ),
                 ru=(
                     "Выбор одного значения",
-                    "Указан ли результат, если значение не найдено или найдены два значения?",
+                    "Требования к выбору значения, если значение не найдено или найдены два значения.",
                 ),
                 rules="nothing-found-is-covered tie-is-broken",
             ),
             Group(
                 "steps",
-                en=("Order of steps", "Is the order of the actions given?"),
-                ru=("Порядок шагов", "Задан ли порядок действий?"),
+                en=("Order of steps", "Requirements for the order of the actions."),
+                ru=("Порядок шагов", "Требования к порядку действий."),
                 rules="step-numbers steps-in-order no-jumps",
             ),
             Group(
                 "failures",
-                en=("Failures and compensation", "Which changes remain after an error?"),
-                ru=("Отказы и компенсации", "Какие изменения останутся после ошибки?"),
+                en=("Failures and compensation", "Requirements for undoing changes after an error."),
+                ru=("Отказы и компенсации", "Требования к отмене изменений после ошибки."),
                 rules="refusal-changes-nothing refusing-call-first step-undoes-its-changes last-step-no-undo"
                 " previous-only-in-undo",
             ),
             Group(
                 "termination",
-                en=("Recursion and termination", "Does the run come to an end?"),
-                ru=("Рекурсия и завершение", "Завершится ли выполнение?"),
+                en=("Recursion and termination", "Requirements for repeated actions to come to an end."),
+                ru=("Рекурсия и завершение", "Требования к завершению повторяющихся действий."),
                 rules="rule-ends no-self-call",
             ),
             Group(
                 "life-cycle",
-                en=("Object life cycle", "Which states does an object have, and how do they change?"),
+                en=(
+                    "Object life cycle",
+                    "Requirements for the states of an object and the changes between states.",
+                ),
                 ru=(
                     "Жизненный цикл объекта",
-                    "Определены ли состояния объекта и переходы между состояниями?",
+                    "Требования к состояниям объекта и переходам между состояниями.",
                 ),
                 rules="first-state state-change-names-its-start state-is-reachable last-state-is-named",
             ),
             Group(
                 "special-methods",
-                en=("Special methods", "Which methods does the program call itself?"),
-                ru=("Специальные методы", "Какие методы программа вызывает сама?"),
+                en=("Special methods", "Requirements for methods that the program calls itself."),
+                ru=("Специальные методы", "Требования к методам, которые вызывает сама программа."),
                 rules="special-names special-no-parameters special-not-called",
             ),
         ],
     ),
     Section(
         "data",
-        en=("Data and calls", "Where does each value come from, and where is it used?"),
-        ru=("Данные и вызовы", "Указаны ли источник и использование каждого значения?"),
+        en=("Data and calls", "Requirements for the source and the use of every value."),
+        ru=("Данные и вызовы", "Требования к источнику и использованию каждого значения."),
         groups=[
             Group(
                 "input",
-                en=("Input parameters", "Which data is needed to start?"),
-                ru=("Входные параметры", "Определены ли входные данные и требования к входным данным?"),
+                en=("Input parameters", "Requirements for describing the input data."),
+                ru=("Входные параметры", "Требования к описанию входных данных."),
                 rules="input-is-used parameter-is-used typed-parameters required-values condition-on-parameter"
                 " missing-parameter parameter-order bad-argument-refused",
             ),
             Group(
                 "output",
-                en=("Output data", "Which data does the algorithm or method return?"),
-                ru=("Выходные данные", "Какие данные возвращает алгоритм или метод?"),
+                en=(
+                    "Output data",
+                    "Requirements for describing the data that an algorithm or a method returns.",
+                ),
+                ru=(
+                    "Выходные данные",
+                    "Требования к описанию данных, которые возвращает алгоритм или метод.",
+                ),
                 rules="output-is-filled answer-is-given answer-needs-type steps-do-not-answer column-is-used",
             ),
             Group(
                 "names",
-                en=("Existence of fields and names", "Is every field and name defined?"),
-                ru=("Существование реквизитов и имён", "Определены ли реквизит и имя?"),
+                en=("Existence of fields and names", "Requirements for defining fields and names."),
+                ru=("Существование реквизитов и имён", "Требования к определению реквизитов и имён."),
                 rules="names-exist nested-names-exist known-fields known-field linked-field-exists",
             ),
             Group(
                 "value-sources",
-                en=("Sources of values", "Is it known where to get the value?"),
-                ru=("Источники значений", "Известно ли, откуда взять значение?"),
+                en=("Sources of values", "Requirements for giving the source of a value."),
+                ru=("Источники значений", "Требования к указанию источника значения."),
                 rules="value-source how-to-find condition-source no-early-use one-place-per-column",
             ),
             Group(
                 "allowed-values",
-                en=("Allowed values", "Does the value match its type and constraints?"),
-                ru=("Допустимость значений", "Соответствует ли значение типу и ограничениям?"),
+                en=("Allowed values", "Requirements for a value to match its type and constraints."),
+                ru=("Допустимость значений", "Требования к соответствию значения типу и ограничениям."),
                 rules="value-fits-field answer-fits-header list-property-type default-is-allowed"
                 " default-from-own-list number-fits-size same-kind-of-values no-division-by-zero",
             ),
             Group(
                 "calls",
-                en=("Calls of algorithms and methods", "Is the call written correctly?"),
-                ru=("Вызов алгоритмов и методов", "Соответствует ли вызов описанию метода или алгоритма?"),
+                en=(
+                    "Calls of algorithms and methods",
+                    "Requirements for a call to match the description of the method or the algorithm.",
+                ),
+                ru=(
+                    "Вызов алгоритмов и методов",
+                    "Требования к соответствию вызова описанию метода или алгоритма.",
+                ),
                 rules="call-not-mention called-exists known-methods call-ready-values call-arguments"
                 " argument-count call-output callers-still-work",
             ),
@@ -333,20 +378,26 @@ SECTIONS = [
     ),
     Section(
         "examples",
-        en=("Examples in a specification", "Do the examples agree with the rules?"),
-        ru=("Примеры в спецификации", "Соответствуют ли примеры правилам?"),
+        en=("Examples in a specification", "Requirements for examples to match the rules."),
+        ru=("Примеры в спецификации", "Требования к соответствию примеров правилам."),
         groups=[
             Group(
                 "correctness",
-                en=("Correctness of an example", "Do the rules give the shown result?"),
-                ru=("Корректность примера", "Дают ли правила указанный результат?"),
+                en=("Correctness of an example", "Requirements for the result given in an example."),
+                ru=("Корректность примера", "Требования к результату, указанному в примере."),
                 rules="known-values result-follows-conditions example-hits-its-row example-keeps-limits"
                 " split-is-declared stable-values",
             ),
             Group(
                 "completeness",
-                en=("Completeness of an example", "Does the example show all data and actions?"),
-                ru=("Полнота примера", "Показаны ли в примере каждое значение и каждое действие?"),
+                en=(
+                    "Completeness of an example",
+                    "Requirements for a complete example: it shows every value and every action.",
+                ),
+                ru=(
+                    "Полнота примера",
+                    "Требования к полноте примера: пример показывает каждое значение и каждое действие.",
+                ),
                 rules="own-example result-columns result-is-complete row-numbers example-rows-exist"
                 " example-rule-exists example-input",
             ),

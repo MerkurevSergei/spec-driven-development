@@ -20,7 +20,7 @@ from validation.catalog.steps import (
 from validation.report import Note, Report
 from validation.settings import CASES, CHECK
 
-Words = tuple[str, str]  # title and note of a rule, title and question of a group or a section
+Words = tuple[str, str]  # title and note of a rule, title and purpose of a group or a section
 Run = Callable[[str], Report]
 # what a rule is about → the kinds of documents where it works
 WHERE = {
