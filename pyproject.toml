@@ -1,0 +1,20 @@
+# The scripts of `validation/` as a package: a project that keeps texts outside of files calls them from its code.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spec-validation"
+version = "0.18.0"
+description = "Checks of a specification in Russian: wording, algorithms, objects"
+requires-python = ">=3.10"
+dependencies = ["pymorphy3>=2.0.6,<3"]
+
+[project.urls]
+Homepage = "https://merkurevsergei.github.io/spec-driven-development/"
+
+[tool.setuptools]
+packages = ["validation"]
+
+[tool.setuptools.package-data]
+validation = ["py.typed", "known_rules.ini", "js/*.mjs", "js/rules/*.mjs"]

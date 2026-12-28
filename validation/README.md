@@ -13,6 +13,12 @@ pip install -r validation/requirements.txt
 python -m validation <folder or documents>
 ```
 
+A project that keeps its texts outside of files installs the scripts as a package and calls `wording.check` and `algorithm.check` with the text:
+
+```sh
+pip install https://github.com/MerkurevSergei/spec-driven-development/archive/<commit>.tar.gz
+```
+
 An **error** makes the exit code 1. Wording reports errors only in an algorithm, elsewhere every remark is a question. A **question** is for the author to answer and does not change the exit code.
 
 Some mistakes show only when the rules run: a row that never happens, a rule that never ends. They are found in the next step, `python -m cases <folder>`.
