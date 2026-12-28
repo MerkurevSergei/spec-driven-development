@@ -32,8 +32,8 @@ jobs:
           cd пример && python -m unittest discover -s tests -t .
       - name: Install the scripts as a package and validate the example with them
         run: |
-          python -m venv /tmp/package && /tmp/package/bin/pip install .
-          cd пример && /tmp/package/bin/python -m validation спеки
+          python -m venv /tmp/package && /tmp/package/bin/pip install '.[node]'
+          cd пример && PATH= /tmp/package/bin/python -m validation спеки
 
   site:
     runs-on: ubuntu-latest

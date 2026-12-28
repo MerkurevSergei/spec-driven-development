@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import validation
@@ -95,10 +96,31 @@ class JavaScript(unittest.TestCase):
                 for step in commands:
                     self.assertNotIn(f"[{rule}]", command(*step)[1])
 
+    def test_only_the_named_rules_answer(self) -> None:
+        self.assertEqual(javascript.check("Задача", only={"title-first"})[0].id, "title-first")
+        self.assertEqual(javascript.check("# Задача", only={"title-first"}), [])
+
+    def test_a_stopped_process_starts_again(self) -> None:
+        javascript.check("# Задача")
+        process = javascript._node()
+        process.kill()
+        process.wait()
+        with self.assertRaises(RuntimeError):
+            javascript.check("# Задача")
+        self.assertEqual(javascript.check("# Задача", "Задача.md"), [])
+
+    def test_many_checks_at_once(self) -> None:
+        texts = ["# Задача" if n % 3 else "Задача" for n in range(300)]
+        with ThreadPoolExecutor(8) as pool:
+            answers = list(pool.map(lambda text: javascript.check(text, only={"title-first"}), texts))
+        self.assertEqual([bool(answer) for answer in answers], [not n % 3 for n in range(300)])
+
     def test_without_node_the_rules_are_not_skipped(self) -> None:
-        code, said = command("validation", "пример/спеки", path="")
-        self.assertEqual(code, 1)
-        self.assertIn("нужен Node.js", said)
+        for step, *more in (("validation",), ("cases",), ("generation", "test.py")):
+            code, said = command(step, "пример/спеки", *more, path="")
+            self.assertEqual(code, 1)
+            self.assertIn("нужен Node.js", said)
+            self.assertNotIn("Traceback", said)
 
 
 if __name__ == "__main__":

@@ -5,34 +5,62 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from collections.abc import Collection
 from functools import cache
+from importlib.util import find_spec
 from pathlib import Path
+from threading import Lock
 
 from validation.report import Note
+from validation.settings import SettingsError
 
 FOLDER = Path(__file__).parent / "js"
 RULES = frozenset(path.stem for path in (FOLDER / "rules").glob("*.mjs"))
+_one_at_a_time = Lock()  # a server can check two texts at once, and an answer has no name of its question
 
 
-def check(text: str, file: str) -> list[Note]:
-    """file: path of the document in the specification."""
+class NodeMissing(SettingsError):
+    """There is no Node.js. A command says it and stops, a server goes on without these rules if it wants to."""
+
+
+def check(text: str, file: str = "", only: Collection[str] = RULES) -> list[Note]:
+    """file: path of the document in the specification. only: names of the rules, a text without a file has
+    no use for title-matches-file."""
     if sys.platform == "emscripten":  # Python in the browser: the page runs these rules without it
         return []
+    with _one_at_a_time:
+        try:
+            answer = _ask(text, file)
+        except BrokenPipeError:
+            answer = ""
+        if not answer:
+            _node.cache_clear()  # the next check starts a new process
+            raise RuntimeError("Node.js stopped, its error is above")
+    return [Note(id, said) for id, said in json.loads(answer) if id in only]
+
+
+def _ask(text: str, file: str) -> str:
     node = _node()
     assert node.stdin and node.stdout
     node.stdin.write(json.dumps({"text": text, "file": file}) + "\n")
     node.stdin.flush()
-    answer = node.stdout.readline()
-    if not answer:
-        raise RuntimeError("Node.js stopped, its error is above")
-    return [Note(id, said) for id, said in json.loads(answer)]
+    return node.stdout.readline()
 
 
 @cache
 def _node() -> subprocess.Popen[str]:
     """One process for all the documents: it stops together with Python, when its input closes."""
-    command = ["node", str(FOLDER / "run.mjs")]
+    command = [_program(), str(FOLDER / "run.mjs")]
     try:
         return subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8")
     except FileNotFoundError:
-        raise SystemExit("для проверки нужен Node.js 18 или новее: https://nodejs.org") from None
+        raise NodeMissing("для проверки нужен Node.js 18 или новее: https://nodejs.org") from None
+
+
+def _program() -> str:
+    """Node.js from the package nodejs-wheel-binaries, if a project has it, or the one of the system."""
+    package = find_spec("nodejs_wheel")
+    if package is None or package.origin is None:
+        return "node"
+    folder = Path(package.origin).parent
+    return str(folder / "node.exe" if sys.platform == "win32" else folder / "bin" / "node")

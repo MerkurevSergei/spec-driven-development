@@ -10,6 +10,10 @@ description = "Checks of a specification in Russian: wording, algorithms, object
 requires-python = ">=3.10"
 dependencies = ["pymorphy3>=2.0.6,<3"]
 
+[project.optional-dependencies]
+# the rules in JavaScript without Node.js in the system
+node = ["nodejs-wheel-binaries>=20"]
+
 [project.urls]
 Homepage = "https://merkurevsergei.github.io/spec-driven-development/"
 
