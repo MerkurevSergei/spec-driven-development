@@ -26,7 +26,7 @@ Every step reads only the result of the step before it. `python -m generation` r
 
 ## Try it
 
-Python 3.10 or later.
+Python 3.10 or later and Node.js 18 or later.
 
 ```sh
 pip install -r validation/requirements.txt

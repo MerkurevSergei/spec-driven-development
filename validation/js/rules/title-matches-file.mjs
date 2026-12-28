@@ -1,5 +1,4 @@
-// The title of the document is the name of its file. The site runs this file, CI runs the same rule in document.py:
-// validation/tests/test_js.py compares their answers.
+// The title of the document is the name of its file. The site and the commands of a project run this file.
 export default function check(text, file) {
   const titles = text.split(/\r\n|\r|\n/).map((line) => line.match(/^#\s+(.*)$/)).filter(Boolean);
   if (!titles.length) return ['нет заголовка документа'];

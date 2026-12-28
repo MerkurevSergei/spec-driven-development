@@ -1,6 +1,6 @@
 # Validation
 
-Three scripts read a specification before the tests are generated. They only read it: nothing is executed. They read Russian text.
+Three scripts read a specification before the tests are generated. They only read it: nothing is executed. They read Russian text. The rules in `js/rules/` are written in JavaScript, and `javascript.py` runs them with Node.js.
 
 | Script | Reads | Finds |
 |---|---|---|
@@ -29,4 +29,4 @@ A project turns rules off, for all documents or for one, in `rules.ini` in the f
 
 Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`, and `catalog/sections.py` says where each rule stands: by the question that it answers, not by the script. The tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
 
-The button ▶ on the card of a rule runs these scripts in the browser with [Pyodide](https://pyodide.org). `catalog/live.py` checks one text, `catalog/pack.py` packs the scripts and the dictionary. A rule from `js/` runs on the page without Python, and `tests/test_js.py` compares its answers with the rule in Python: this test needs Node.js.
+The button ▶ on the card of a rule runs these scripts in the browser with [Pyodide](https://pyodide.org). `catalog/live.py` checks one text, `catalog/pack.py` packs the scripts and the dictionary. A rule from `js/rules/` runs on the page without Python.

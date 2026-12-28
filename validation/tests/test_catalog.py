@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import validation
+from validation import javascript
 from validation.catalog.__main__ import SCRIPTS, build, known_rules
 from validation.catalog.fixtures import SHIPMENT, TASK
 from validation.catalog.model import BadExample, as_json
@@ -30,7 +31,7 @@ PAGES = {name: {check.id for check in checks if check.checked} for name, checks 
 
 def names_in_code(script: str) -> set[str]:
     """Names of the remarks: every text like `known-types` and the first argument of error(…), question(…), note(…)."""
-    names = set()
+    names = set(javascript.RULES) if script == "object" else set()
     for file in FILES[script]:
         for node in ast.walk(ast.parse((ROOT / file).read_text(encoding="utf-8"))):
             if isinstance(node, ast.Constant) and re.fullmatch("[a-z]+(-[a-z]+)+", str(node.value)):

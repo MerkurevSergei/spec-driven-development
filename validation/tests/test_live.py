@@ -14,6 +14,7 @@ from validation.catalog.pack import pack
 
 ALONE = """
 import json, sys
+sys.platform = "emscripten"  # like in the browser: no Node.js
 sys.path.insert(0, sys.argv[1])
 from validation.catalog.live import run
 print(len(json.loads(run(*sys.argv[2:]))["own"]))
