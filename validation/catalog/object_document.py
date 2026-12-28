@@ -72,11 +72,11 @@ CHECKS = [
         where="any",
         en=(
             "The document starts with a title",
-            "The first line is `# Задача`, only empty lines may stand above it.",
+            "The first line is `# Название` (title), only empty lines may stand above it.",
         ),
         ru=(
             "Документ начинается с заголовка",
-            "Первая строка — `# Задача`, выше допустимы только пустые строки.",
+            "Первая строка — `# Название`, выше допустимы только пустые строки.",
         ),
         example=change(
             good="# Задача\n\n",
@@ -97,8 +97,11 @@ CHECKS = [
     Check(
         "title-matches-file",
         where="any",
-        en=("The title matches the file name", "The file is Задача.md."),
-        ru=("Заголовок совпадает с именем файла", "Файл называется Задача.md."),
+        en=(
+            "The title matches the file name",
+            "A document `# Название` (title) is in the file `Название.md`.",
+        ),
+        ru=("Заголовок совпадает с именем файла", "Документ `# Название` лежит в файле `Название.md`."),
         example=change(
             good="# Задача\n",
             bad="# Дело\n",
