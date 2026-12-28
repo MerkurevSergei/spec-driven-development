@@ -21,4 +21,4 @@ Homepage = "https://merkurevsergei.github.io/spec-driven-development/"
 packages = ["validation"]
 
 [tool.setuptools.package-data]
-validation = ["py.typed", "known_rules.ini", "js/*.mjs", "js/rules/*.mjs"]
+validation = ["py.typed", "known_rules.ini", "rules.json", "js/*.mjs", "js/rules/*.mjs"]

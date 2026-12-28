@@ -28,6 +28,7 @@ KNOWN = Path(__file__).with_name("known_rules.ini")
 SECTION = "rules"
 ALL = "all"
 OFF, CHECK, CASES, TESTS = WORDS = ("off", "check", "cases", "tests")
+ON, UNSET = "on", "unset"
 TITLES = {CHECK: "Проверка", CASES: "Случаи", TESTS: "Тесты"}
 
 
@@ -45,6 +46,12 @@ class Rules:
 
     def last_step(self, rule: str) -> str:
         return self.named.get(rule, self.all)
+
+    def choice(self, rule: str, step: str = CHECK) -> str:
+        """What the file says about this very rule: `on` at the step, `off`, or `unset`: the word of `all` works."""
+        if rule not in self.named:
+            return UNSET
+        return ON if WORDS.index(self.named[rule]) >= WORDS.index(step) else OFF
 
     def silent(self, step: str) -> frozenset[str]:
         """Rules that say nothing at this step."""
