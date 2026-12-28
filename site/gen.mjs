@@ -17,6 +17,7 @@ function page(path, front, components, body) {
   fs.mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
   const header = Object.entries(front).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
   const imports = components.map((name) => `import ${name} from '${up}components/${name}.astro';`).join('\n');
+  if (/\bundefined\b/.test(header + body)) throw new Error(`${path}: a field of the catalog has no text`);
   fs.writeFileSync(file, `---\n${header}\n---\n${imports}\n\n${body}\n`);
 }
 
@@ -34,11 +35,11 @@ for (const lang of ['en', 'ru']) {
   page(`${root}index`, { title: t.title, description: t.description(rules.length), tableOfContents: false }, ['Home'],
     [t.lead(rules.length, withLevel(rules, 'unchecked')), t.guide, t.russianOnly, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
   for (const section of sections) {
-    const all = rulesOf(section), { title, ask } = section[lang];
+    const all = rulesOf(section), { title, purpose } = section[lang];
     const levels = Object.fromEntries(['error', 'question', 'unchecked'].map((level) => [level, withLevel(all, level)]));
     const kinds = Object.fromEntries(KINDS.map((kind) => [kind, all.filter((c) => c.kinds.includes(kind)).length]));
-    page(`${root}${section.id}/index`, { title, description: ask, tableOfContents: false }, ['Groups', 'Filter'], [
-      `${ask} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
+    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter'], [
+      `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
       t.levels,
       t.card,
       `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} kinds={${JSON.stringify(kinds)}} lang="${lang}" />`,
