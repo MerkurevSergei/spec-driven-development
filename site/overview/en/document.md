@@ -1,4 +1,4 @@
-# The document
+# Document structure
 
 One document describes one object: its data and its behavior. The number of classes in the code does not matter.
 
@@ -6,9 +6,9 @@ The kind of the document is written in the row `Вид` (kind) of the section �
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.
 
-## The folder
+## Folder structure
 
-| What | Where |
+| Content | Location |
 |---|---|
 | The specification | All `.md` files in the folder of the specification and in its subfolders |
 | External objects | `Интеграции/` (integrations) |
@@ -16,7 +16,7 @@ Keywords of the standard are in Russian. On these pages every keyword has its En
 
 The file has the name of the object, and so does the heading of the document: `Заказ.md`, `# Заказ` (order). The class in the code and the names of the tests use this name too.
 
-## Headings
+## Heading levels
 
 | Heading | Part | Where it ends |
 |---|---|---|
@@ -27,7 +27,7 @@ The file has the name of the object, and so does the heading of the document: `�
 
 A part has either one table or smaller parts. The only other thing allowed is a comment: a line that starts with `\#`. The generator skips comments, so no rules are written there.
 
-## Sections of an object
+## Sections of an object document
 
 | Section | What it holds | Subsections | Required |
 |---|---|---|---|
@@ -36,16 +36,16 @@ A part has either one table or smaller parts. The only other thing allowed is a 
 | Типы и перечисления (types and enums) | Enums and nested types of this object | One for each type | If there are any |
 | Техническое соответствие (technical part) | Kind, module, storage | None | Yes |
 
-## Tables
+## Table columns
 
-The generator knows a table by its header: the same columns in the same order. A cell with nothing to say holds `—`.
+The generator recognises a table by the names and the order of its columns. A cell without a value holds `—`.
 
 | Where | Columns | In English |
 |---|---|---|
-| Fields | `Имя \| Описание \| Тип \| Ограничение` | Name, description, type, limit |
+| Fields | `Имя \| Описание \| Тип \| Ограничение` | Name, description, type, constraint |
 | Invariants | `Правило \| Условие \| Ошибка` | Rule, condition, error |
 | Method with a decision table | `Правило \| Условие \| Действия \| Ответ` | Rule, condition, actions, answer |
-| Method with a step table | `Правило \| Шаг \| Условие \| Действия \| Компенсация` | Rule, step, condition, actions, undo |
+| Method with a step table | `Правило \| Шаг \| Условие \| Действия \| Компенсация` | Rule, step, condition, actions, compensation |
 | Examples of a method | `Правило \| Реквизиты \| Параметры` | Rule, fields, parameters |
 | Enum | `Имя \| Описание`, then columns of properties | Name, description |
 | Technical part | `Свойство \| Значение` | Property, value |
@@ -60,11 +60,11 @@ The table of a method stands right in its subsection. If the method has examples
 | Модуль (module) | The code file with the class of the object | Always |
 | Хранение (storage) | Where and how the object is stored | Only for an object that is stored |
 
-Names from the code stand only here. The owner reads the rest of the document without the code.
+Names from the code stand only here. The rest of the document is read without knowing the code.
 
 ## External object
 
-An external object is a mail server, a payment gateway, a log: something whose behavior we do not describe. Its document names only the methods that the code calls.
+An external object is a mail server, a payment gateway, a log: a system whose behavior the specification does not describe. Its document names only the methods that the code calls.
 
 | Section | What it holds | Required |
 |---|---|---|
@@ -74,11 +74,11 @@ An external object is a mail server, a payment gateway, a log: something whose b
 
 ## Links
 
-A link looks like this: `[Clear name](path.md#Heading)`. The path starts from the document, a space in the heading is `%20`. A linked heading is used once in its document. HTML anchors are not used: editors such as Obsidian do not see them.
+A link looks like this: `[Clear name](path.md#Heading)`. The path starts from the document, a space in the heading is `%20`. A linked heading is used once in its document. HTML anchors are not used: some editors, such as Obsidian, do not support them.
 
-## Proposed change
+## Proposed changes
 
-A specification has no statuses. CI shows the state of the work: green means that the specification and the code agree, red means that the work is not finished. Ideas for the future live outside the specification.
+A specification has no statuses. CI shows the state of the work: a passed check means that the code agrees with the specification, a failed one means that the work is not finished. Ideas for the future are kept outside the specification.
 
 A proposed change is work that starts now. It is a file `предлагаемые-изменения/<topic>.md`. It has one section for each changed part, and the heading of the section is a link to that part. The table is the same as in the changed part, with the column `Изменение` (change) in front.
 
@@ -88,11 +88,11 @@ Example: `### [Заказ: Оплатить()](../Заказ.md#Оплатить
 |---|---|---|---|---|
 | Изменить | Оплата | — | Статус := Оплачен; ДатаОплаты := Сейчас | — |
 
-| Word | What the row holds |
+| Kind of change | Content of the row |
 |---|---|
 | Добавить (add) | A new row |
 | Изменить (change) | The whole new version of the row |
-| Удалить (remove) | A row that will be gone |
+| Удалить (delete) | The row to delete |
 
 When the change is done, the row moves into the document and leaves the change. An empty file is removed.
 
@@ -100,4 +100,4 @@ When the whole document changes, its new version stands next to it: `<name of th
 
 Not working yet: test generation stops when it meets such a file ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
 
-Rules with examples: [document parts](https://merkurevsergei.github.io/spec-driven-development/notation/document-parts/), [headings](https://merkurevsergei.github.io/spec-driven-development/notation/headings/), [tables](https://merkurevsergei.github.io/spec-driven-development/notation/tables/), [links](https://merkurevsergei.github.io/spec-driven-development/notation/links/), [proposed changes](https://merkurevsergei.github.io/spec-driven-development/notation/proposed-changes/), [external systems](https://merkurevsergei.github.io/spec-driven-development/model/external-systems/), [link to the code](https://merkurevsergei.github.io/spec-driven-development/model/code/).
+Rules with examples: [document parts](https://merkurevsergei.github.io/spec-driven-development/format/document-parts/), [hierarchy of sections](https://merkurevsergei.github.io/spec-driven-development/format/headings/), [tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/), [links](https://merkurevsergei.github.io/spec-driven-development/format/links/), [proposed changes](https://merkurevsergei.github.io/spec-driven-development/format/proposed-changes/), [external objects](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/), [link to the code](https://merkurevsergei.github.io/spec-driven-development/model/code/).

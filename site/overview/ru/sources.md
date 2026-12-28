@@ -1,0 +1,74 @@
+# Источники
+
+На этой странице указано, на какие опубликованные работы опирается стандарт. Формулировки правил, примеры и скрипты написаны для него отдельно.
+
+## Источники блоков
+
+| Связь | Значение |
+|---|---|
+| Взято | Идея блока или части его правил взята из этой работы |
+| Совпадает | Та же идея есть в этой работе, но заимствование не подтверждено |
+| Собственное решение | Внешний источник не использован |
+
+| Блок | Источник | Общая идея | Связь |
+|---|---|---|---|
+| [Формулировки](https://merkurevsergei.github.io/spec-driven-development/ru/wording/quantities/) | INCOSE, ISO/IEC/IEEE 29148, NASA | Точные величины и единицы, одна мысль в предложении, запрет неопределённых слов, оговорок и местоимений | Взято |
+| [Проверка формулировок скриптом](https://merkurevsergei.github.io/spec-driven-development/ru/wording/ambiguous-expressions/) | Femmer и др. | Поиск признаков неоднозначности по словам | Совпадает |
+| [Состав документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-parts/) | ГОСТ Р 2.105-2019 | Понятие элемента документа: части со своим назначением | Взято |
+| [Границы объекта](https://merkurevsergei.github.io/spec-driven-development/ru/model/object-boundaries/) | Vernon; Evans | Инвариант проверяется внутри одного объекта, другой объект указан ссылкой. Термины «агрегат» и «единый язык» | Взято |
+| [Ограничения и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/model/constraints/) | Meyer | Инвариант выполняется после создания объекта и после каждого метода, внутри метода допустимо временное нарушение | Совпадает |
+| [Выбор по условиям](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/conditions/) | DMN; Calvanese и др. | Таблица решений, выбор первой подходящей строки, поиск пропущенных случаев и недостижимых строк | Совпадает |
+| [Отказы и компенсации](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/failures/) | Garcia-Molina, Salem | Компенсация выполненных шагов в обратном порядке | Совпадает |
+| [Жизненный цикл объекта](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/life-cycle/) | Harel и др.; Mroczek, Ligęza | Начальное и конечное состояния, переходы по событиям, недостижимые действия | Взято |
+| Подбор входных данных для тестов | ISTQB | Значения на границе и рядом с ней, отдельный тест для каждой строки таблицы решений | Совпадает |
+| [Данные и вызовы](https://merkurevsergei.github.io/spec-driven-development/ru/data/value-sources/) | — | Проверка, что значение получено до использования | Собственное решение |
+| [Примеры в спецификации](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/) | — | Сравнение примера с результатом правил | Собственное решение |
+| [Таблицы и язык выражений](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | — | Состав колонок, обозначения, порядок вычислений | Собственное решение |
+| Этапы и настройки правил | — | «Проверка», «Случаи», «Тесты», файл `rules.ini` | Собственное решение |
+
+## Соответствие правилам INCOSE
+
+Номера указаны по INCOSE Guide to Writing Requirements, версия 4. Соответствие показывает общую тему, а не полное совпадение требований.
+
+| Правило INCOSE | Правило стандарта |
+|---|---|
+| R4 Defined Terms | `one-definition`, `known-names` |
+| R6 Common Units of Measure | `unit-is-named` |
+| R7 Vague Terms | `no-vague-words`, `exact-amount` |
+| R8 Escape Clauses | `no-escape-clauses` |
+| R9 Open-ended Clauses | `closed-list` |
+| R13 Correct Spelling | `spelling` |
+| R15 Logical Expressions, R19 Combinators | `single-meaning-condition` |
+| R16 Use of "Not" | `say-what-to-do`, `no-double-negation` |
+| R17 Use of Oblique Symbol, R21 Parentheses | `no-parentheses` |
+| R18 Single-thought Sentence | `one-sentence`, `one-action-per-row` |
+| R20 Purpose Phrases | `no-reasons` |
+| R24 Pronouns | `no-pronouns` |
+| R26 Absolutes | `no-absolutes` |
+| R28 Multiple Conditions | `one-condition-per-row` |
+| R30 Unique Expression | `no-repeats` |
+| R32 Universal Qualification | `each-not-all` |
+| R33 Range of Values | `range-ends` |
+| R34 Measurable Performance | `measure-has-limit` |
+| R35 Temporal Dependencies | `exact-time` |
+| R37 Acronyms, R38 Abbreviations | `short-forms-explained` |
+
+## Список источников
+
+| Источник | Использованная часть |
+|---|---|
+| [INCOSE Guide to Writing Requirements](https://www.incose.org/), версия 4 | Список правил по статье Wheaton и Herber. Полный текст платный |
+| [Wheaton, Herber. Digital requirements engineering with an INCOSE-derived SysML meta-model](https://arxiv.org/abs/2401.16330) | Список 42 правил и 15 характеристик INCOSE |
+| [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html), разработка требований | Критерии формулировки требований по статье Femmer и др. Полный текст платный |
+| [NASA Systems Engineering Handbook, приложение C](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) | Рекомендации по формулировке требований |
+| [Femmer и др. Rapid Quality Assurance with Requirements Smells](https://arxiv.org/abs/1611.08847) | Раздел о признаках неудачных требований |
+| [ГОСТ Р 2.105-2019](https://protect.gost.ru/gost/details/0dd3cdfa-c15a-47b3-9e3b-4a90a43005c8), общие требования к текстовым документам | Пункт 3.1.7 |
+| [Vernon. Effective Aggregate Design](https://dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf) | Части 1 и 2 |
+| [Evans. DDD Reference](https://www.domainlanguage.com/ddd/reference/) | Термины |
+| [Meyer. Applying “Design by Contract”](https://se.inf.ethz.ch/~meyer/publications/computer/contract.pdf) | Определение инварианта |
+| [DMN](https://www.omg.org/spec/DMN/), нотация таблиц решений | По статье Calvanese и др. |
+| [Calvanese и др. Semantics and Analysis of DMN Decision Tables](https://arxiv.org/abs/1603.07466) | Статья полностью |
+| [Garcia-Molina, Salem. Sagas](https://doi.org/10.1145/38713.38742) | Порядок компенсации |
+| [Harel и др. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | Введение и разделы 1–2 |
+| [Mroczek, Ligęza. A Note on BPMN Analysis](https://doi.org/10.15439/2014F185) | Статья полностью |
+| [ISTQB Foundation Level Syllabus](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) | Граничные значения и таблицы решений |

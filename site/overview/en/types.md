@@ -1,6 +1,6 @@
-# Types and limits
+# Types and constraints
 
-A type says how a value is stored. Limits and invariants say which values are allowed.
+A type defines how a value is stored. Constraints and invariants define which values are allowed.
 
 ## Kinds of types
 
@@ -38,32 +38,32 @@ An example, the object “Заказ” (order):
 
 The fields are the status, the total, the paid sum, the debt, the comment and the payment date.
 
-## Limit
+## Constraints
 
-A condition on one field. The name of the field is not repeated: `≥ 0`, `Длина ≥ 1` (length), `∈ [Новый, Оплачен]`.
+A constraint is a condition on one field. The name of the field is not given in it: `≥ 0`, `Длина ≥ 1` (length), `∈ [Новый, Оплачен]`.
 
 | Case | How it is written |
 |---|---|
 | Length of a string or a list | `Длина ≥ 1` |
 | Several conditions | With `;`, all of them must hold: `≥ 18; ≤ 120` |
 | Your own error text | After the condition: `≥ 18 «Только для взрослых»` (adults only). Without it the text is “Возраст: ≥ 18”: the field and the condition |
-| Optional field | The limit is checked when the field has a value |
-| Parameter of a method | It has no limit. A row of the method answers `Ошибка «текст»` (error) to a bad value |
+| Optional field | The constraint is checked when the field has a value |
+| Parameter of a method | It has no constraint. A row of the method answers `Ошибка «текст»` (error) to a wrong value |
 
-## Invariant
+## Invariants
 
-A condition on several fields. It stands in the subsection “Инварианты”.
+An invariant is a condition on several fields. It stands in the subsection “Инварианты”.
 
 | Правило | Условие | Ошибка |
 |---|---|---|
 | СуммаСходится | Оплачено + Долг = Сумма | — |
 | ДатаТолькоУОплаченного | ДатаОплаты = null или Статус = Оплачен | «Дата оплаты только у оплаченного заказа» |
 
-The first one says: paid plus debt is the total. If the error text is `—`, the name of the rule becomes the text. When limits and invariants are checked: see [“How a rule runs”](execution.md#limits-and-invariants).
+The first one says: paid plus debt is the total. If the error text is `—`, the name of the rule becomes the text. The section [“Execution of rules”](execution.md#constraints-and-invariants) says when constraints and invariants are checked.
 
-## Enum
+## Enums
 
-A subsection with the name of the type, a comment and a table of values.
+An enum is a subsection with the name of the type, a comment and a table of values.
 
 ### СтатусЗаказа
 
@@ -72,36 +72,36 @@ A subsection with the name of the type, a comment and a table of values.
 | Новый | Оформлен, не оплачен |
 | Оплачен | Оплата получена, конечное состояние |
 
-If the values are states of an object, the last one is called so: «конечное состояние» (the last state). Otherwise nobody sees whether it is meant or a method is forgotten.
+If an enum describes the states of an object, every state without further transitions is marked with the words «конечное состояние» (final state). Without the mark it is not known whether the missing transition is intended.
 
 A value may have properties. Each property is one more column, and its header holds a name and a type: `Баллы: Число(3)` (points).
 
 Not working yet: a rule cannot read a property ([#33](https://github.com/MerkurevSergei/spec-driven-development/issues/33)).
 
-## Where an object ends
+## Object boundaries
 
-| When | Where to describe it |
+| Condition | Where to describe it |
 |---|---|
-| People see it, search for it or count it on its own | Its own document |
-| It means nothing without its owner, like a line of an order | A nested type in the document of the owner, even if it has its own table in the database |
+| The thing is shown, searched for or counted separately | A separate document |
+| The thing does not exist without another object: a line of an order | A nested type in the document of that object, even if the database has a separate table for it |
 | Another object already describes this data | A link to that object, not a copy of its fields |
-| A rule must hold at every moment, not “a little later”: the order sum equals the sum of its lines | Everything that the rule names stands in one document: an invariant protects only its own object |
+| A rule must hold after every change: `Оплачено + Долг = Сумма` (paid plus debt is the total) | All data of the rule is in one document, because an invariant checks only its own object |
 
-One thing has one name everywhere: in descriptions, fields, methods, code and speech. A script does not see synonyms: “client” and “buyer” are two words for it.
+One concept has one name in descriptions, fields, methods, code and speech. A script does not find synonyms: “client” and “buyer” are different words for it.
 
-For those who know domain-driven design (DDD):
+The terms of domain-driven design (DDD) and their counterparts:
 
-| In DDD | Here |
+| Term in DDD | Counterpart in the standard |
 |---|---|
 | Aggregate | The document of an object. Only the object changes its fields, the others call its methods |
 | Nested entity, value object | A nested type |
 | Reference to another aggregate | `Ссылка."Заказ"`: it reads a field and calls a method, but does not assign |
-| Consistency between aggregates | A step table: undo instead of a shared transaction |
+| Consistency between aggregates | A step table: compensation instead of a shared transaction |
 | Domain service: a calculation that belongs to no single object | The document [“Алгоритм”](algorithms.md) |
-| Someone else's system | [External object](document.md#external-object) |
+| A system outside the project | [External object](document.md#external-object) |
 | Ubiquitous language | Names of fields, methods and terms |
 | Bounded context | The folder of the specification: inside it one name is one object. Two contexts are two folders ([#150](https://github.com/MerkurevSergei/spec-driven-development/issues/150)) |
 
-Not working yet: the generator does not understand a nested type everywhere ([#32](https://github.com/MerkurevSergei/spec-driven-development/issues/32)).
+Not working yet: the generator does not support a nested type in every case ([#32](https://github.com/MerkurevSergei/spec-driven-development/issues/32)).
 
-Rules with examples: [types](https://merkurevsergei.github.io/spec-driven-development/model/types/), [always true](https://merkurevsergei.github.io/spec-driven-development/model/always-true/), [borders of an object](https://merkurevsergei.github.io/spec-driven-development/model/borders-of-an-object/), [one name, one thing](https://merkurevsergei.github.io/spec-driven-development/model/one-name-one-thing/), [a value fits](https://merkurevsergei.github.io/spec-driven-development/values/value-fits/), [life cycle](https://merkurevsergei.github.io/spec-driven-development/behavior/life-cycle/).
+Rules with examples: [data types](https://merkurevsergei.github.io/spec-driven-development/model/types/), [constraints and invariants](https://merkurevsergei.github.io/spec-driven-development/model/constraints/), [object boundaries](https://merkurevsergei.github.io/spec-driven-development/model/object-boundaries/), [unique names](https://merkurevsergei.github.io/spec-driven-development/model/unique-names/), [allowed values](https://merkurevsergei.github.io/spec-driven-development/data/allowed-values/), [object life cycle](https://merkurevsergei.github.io/spec-driven-development/behavior/life-cycle/).

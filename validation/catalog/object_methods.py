@@ -70,8 +70,8 @@ CASE_IS_FINISHED = CASE_ABOUT_TASK.replace(
 CHECKS = [
     Check(
         "method-header",
-        en=("A method header has brackets", "Even without parameters."),
-        ru=("В заголовке метода есть скобки", "Даже если параметров нет."),
+        en=("A method header has brackets", "A method without parameters needs them too."),
+        ru=("В заголовке метода есть скобки", "Скобки нужны и методу без параметров."),
         example=change(
             good="### Закрыть()",
             bad="### Закрыть",
@@ -80,8 +80,8 @@ CHECKS = [
     ),
     Check(
         "typed-parameters",
-        en=("Every parameter has a type", "The type decides which values the tests try."),
-        ru=("У каждого параметра есть тип", "По типу тесты выбирают значения."),
+        en=("Every parameter has a type", "The type decides which values the tests use."),
+        ru=("Для каждого параметра указан тип", "По типу выбираются значения для тестов."),
         example=change(
             good="Факториал(N: Число(3)): Число(10)",
             bad="Факториал(N): Число(10)",
@@ -90,10 +90,13 @@ CHECKS = [
     ),
     Check(
         "parameter-is-used",
-        en=("Every parameter is used", "No row reads “By”. The rule forgot it, or it is not needed."),
+        en=(
+            "Every parameter is used",
+            "No row uses the parameter “By”: it is not needed, or a rule is missing.",
+        ),
         ru=(
             "Каждый параметр используется",
-            "Ни одна строка не читает «На». Его забыли в правиле, или он лишний.",
+            "Параметр «На» не использует ни одна строка: он лишний, или пропущено правило.",
         ),
         example=change(
             good="### ПовыситьПриоритет()",
@@ -103,8 +106,8 @@ CHECKS = [
     ),
     Check(
         "unique-methods",
-        en=("A method is described once", "Two descriptions of “Close” give two different answers."),
-        ru=("Метод описан один раз", "Два описания метода «Закрыть» дают два разных ответа."),
+        en=("A method is described once", "Two descriptions of “Close” give different answers."),
+        ru=("Метод описан один раз", "Два описания метода «Закрыть» дают разные ответы."),
         example=change(
             good="### ПовыситьПриоритет()",
             bad="### Закрыть()",
@@ -113,8 +116,11 @@ CHECKS = [
     ),
     Check(
         "decision-columns",
-        en=("A method table has fixed columns", "Rule, condition, actions, answer."),
-        ru=("У таблицы метода постоянные колонки", "Правило, условие, действия, ответ."),
+        en=(
+            "The columns of a method table follow the standard",
+            "The columns: rule, condition, actions, answer.",
+        ),
+        ru=("Колонки таблицы метода соответствуют стандарту", "Колонки: правило, условие, действия, ответ."),
         example=change(
             good=CLOSE_HEAD,
             bad=CLOSE_HEAD.replace("Условие", "Когда"),
@@ -127,8 +133,14 @@ CHECKS = [
     ),
     Check(
         "parameter-not-a-field",
-        en=("A parameter and a field have different names", "Which “Priority” does the row read?"),
-        ru=("Параметр и поле названы по-разному", "Какой «Приоритет» читает строка?"),
+        en=(
+            "A parameter and a field have different names",
+            "With equal names it is not known which “Priority” the row uses.",
+        ),
+        ru=(
+            "Имена параметра и поля различаются",
+            "При одинаковых именах неизвестно, какой «Приоритет» использует строка.",
+        ),
         example=change(
             good="(На: Число(1))",
             bad="(Приоритет: Число(1))",
@@ -139,10 +151,10 @@ CHECKS = [
     Check(
         "answer-needs-type",
         en=(
-            "An answer has a type in the header",
-            "The row gives a number, and the header does not promise it.",
+            "The header has the type of the answer",
+            "The row returns a number, but the header has no type.",
         ),
-        ru=("У ответа есть тип в заголовке", "Строка даёт число, а заголовок его не обещает."),
+        ru=("В заголовке указан тип ответа", "Строка возвращает число, но в заголовке типа нет."),
         example=change(
             good="| Повышение | — | Приоритет := Приоритет + 1 | — |",
             bad="| Повышение | — | Приоритет := Приоритет + 1 | Приоритет |",
@@ -151,8 +163,8 @@ CHECKS = [
     ),
     Check(
         "steps-do-not-answer",
-        en=("A method with steps gives no answer", "The table of steps has no column for it."),
-        ru=("Метод с шагами ничего не отвечает", "В таблице шагов нет колонки для ответа."),
+        en=("A method with steps returns no answer", "The table of steps has no column for an answer."),
+        ru=("Метод с шагами не возвращает ответ", "В таблице шагов нет колонки для ответа."),
         example=change(
             good="### Выполнить()",
             bad="### Выполнить(): Булево",
@@ -161,8 +173,8 @@ CHECKS = [
     ),
     Check(
         "last-row-open",
-        en=("The last row has no condition", "So the method always has an answer."),
-        ru=("Последняя строка без условия", "Тогда у метода всегда есть ответ."),
+        en=("The last row has no condition", "This row answers when the other rows do not."),
+        ru=("В последней строке нет условия", "Эта строка отвечает, если остальные не сработали."),
         example=change(
             good="| Закрытие | — |",
             bad="| Закрытие | Статус = Открыта |",
@@ -172,10 +184,13 @@ CHECKS = [
     Check(
         "answer-is-given",
         en=(
-            "A promised answer is given",
-            "The header promises a number, and this row gives nothing.",
+            "A row returns the answer that the header declares",
+            "The header declares a number, but the row has no answer.",
         ),
-        ru=("Обещанный ответ есть в строке", "Заголовок обещает число, а строка не даёт ничего."),
+        ru=(
+            "Строка возвращает ответ, указанный в заголовке",
+            "В заголовке указано число, но ответа в строке нет.",
+        ),
         example=change(
             good="| База | N = 0 | — | 1 |",
             bad="| База | N = 0 | — | — |",
@@ -185,10 +200,10 @@ CHECKS = [
     Check(
         "steps-in-order",
         en=(
-            "Steps are numbered 1, 2, 3",
-            "Step 2 is missing: was it deleted, or is the number wrong?",
+            "Step numbers go in order: 1, 2, 3",
+            "Step 2 was deleted, or the number is wrong.",
         ),
-        ru=("Шаги идут по номерам 1, 2, 3", "Шага 2 нет: его удалили или ошиблись номером?"),
+        ru=("Номера шагов идут по порядку: 1, 2, 3", "Шаг 2 удалён, или в номере ошибка."),
         example=change(
             good="| Уведомить | 2 |",
             bad="| Уведомить | 3 |",
@@ -197,8 +212,8 @@ CHECKS = [
     ),
     Check(
         "last-step-no-undo",
-        en=("The last step has nothing to undo", "No step after it can fail."),
-        ru=("Последнему шагу нечего отменять", "После него ни один шаг не может упасть."),
+        en=("The last step has no compensation", "There is no step after it that can fail."),
+        ru=("У последнего шага нет компенсации", "После него нет шага, который может завершиться сбоем."),
         example=change(
             good="Название) | — |",
             bad="Название) | Статус := Открыта |",
@@ -207,8 +222,8 @@ CHECKS = [
     ),
     Check(
         "example-rule-exists",
-        en=("An example belongs to a real rule", "The method has no rule “Multiplication”."),
-        ru=("Пример относится к существующему правилу", "Правила «Умножение» в методе нет."),
+        en=("An example belongs to an existing rule", "The method has no rule “Multiplication”."),
+        ru=("Пример относится к существующему правилу", "В методе нет правила «Умножение»."),
         example=change(
             good="| Шаг | — | {N: 5} |",
             bad="| Умножение | — | {N: 5} |",
@@ -217,8 +232,8 @@ CHECKS = [
     ),
     Check(
         "example-input",
-        en=("An example gives every parameter", "The method has the parameter N, not M."),
-        ru=("Пример задаёт все параметры", "У метода параметр N, а не M."),
+        en=("An example gives all parameters of the method", "The method has the parameter N, not M."),
+        ru=("В примере указаны все параметры метода", "У метода параметр N, а не M."),
         example=change(
             good="{N: 5}",
             bad="{M: 5}",
@@ -227,8 +242,11 @@ CHECKS = [
     ),
     Check(
         "previous-only-in-undo",
-        en=("“Previous” stands only in an undo", "An action has no earlier step to return to."),
-        ru=("«Прежнее» стоит только в компенсации", "В действии возвращаться не к чему."),
+        en=(
+            "“Прежнее” (previous) is used only in a compensation",
+            "The previous value is needed only to undo a step.",
+        ),
+        ru=("«Прежнее» используется только в компенсации", "Прежнее значение нужно только для отмены шага."),
         example=change(
             good="Статус := Закрыта; ДатаЗакрытия := Сейчас",
             bad="Статус := Прежнее(Статус); ДатаЗакрытия := Сейчас",
@@ -237,15 +255,18 @@ CHECKS = [
     ),
     Check(
         "example-hits-its-row",
-        en=("An example runs its own row", "N = 5 runs the row “Step”, not “Base”."),
-        ru=("Пример попадает в свою строку", "При N = 5 сработает строка «Шаг», а не «База»."),
+        en=("The example runs the row that it names", "With N = 5 the row “Step” runs, not “Base”."),
+        ru=("В примере срабатывает указанная строка", "При N = 5 срабатывает строка «Шаг», а не «База»."),
         example=change(good="| Шаг | — | {N: 5} |", bad="| База | — | {N: 5} |", underline="База"),
         checked=False,
     ),
     Check(
         "known-fields",
-        en=("Only existing fields are changed", "The object has “Status”, not “State”."),
-        ru=("Меняются только существующие поля", "У объекта есть «Статус», а не «Состояние»."),
+        en=(
+            "An action changes an existing field",
+            "The object has the field “Status”. It has no field “State”.",
+        ),
+        ru=("Действие меняет существующее поле", "У объекта есть поле «Статус». Поля «Состояние» нет."),
         example=change(
             good="| Закрытие | — | Статус := Закрыта;",
             bad="| Закрытие | — | Состояние := Закрыта;",
@@ -254,8 +275,8 @@ CHECKS = [
     ),
     Check(
         "names-exist",
-        en=("Every name exists", "The method has the parameter N. Nobody knows what M is."),
-        ru=("Каждое имя существует", "У метода есть параметр N. Что такое M, никто не знает."),
+        en=("Every name is defined", "The method has the parameter N. The name M is not defined."),
+        ru=("Каждое имя определено", "У метода есть параметр N. Имя M не определено."),
         example=change(
             good="| База | N = 0 |",
             bad="| База | M = 0 |",
@@ -264,8 +285,8 @@ CHECKS = [
     ),
     Check(
         "known-methods",
-        en=("A called method exists", "The task has “Close”, not “Finish”."),
-        ru=("Вызванный метод существует", "У задачи есть «Закрыть», а не «Завершить»."),
+        en=("The called method exists", "The task has the method “Close”. It has no method “Finish”."),
+        ru=("Вызванный метод существует", "У задачи есть метод «Закрыть». Метода «Завершить» нет."),
         example=change(
             good="| Закрыть() |",
             bad="| Завершить() |",
@@ -275,10 +296,13 @@ CHECKS = [
     Check(
         "argument-count",
         en=(
-            "A call passes every parameter",
-            "“Send” needs an address and a text. The text is missing.",
+            "A call passes as many values as the method has parameters",
+            "“Send” needs an address and a text. The text is not passed.",
         ),
-        ru=("Вызов передаёт все параметры", "Методу «Отправить» нужны адрес и текст. Текста нет."),
+        ru=(
+            "Количество значений в вызове равно количеству параметров",
+            "Методу «Отправить» нужны адрес и текст. Текст не передан.",
+        ),
         example=change(
             good="Почта.Отправить(Адрес, «Задача выполнена: » + Название)",
             bad="Почта.Отправить(Адрес)",
@@ -287,8 +311,8 @@ CHECKS = [
     ),
     Check(
         "action-does-something",
-        en=("An action assigns or calls", "`=` compares, `:=` assigns."),
-        ru=("Действие присваивает или вызывает", "`=` сравнивает, `:=` присваивает."),
+        en=("An action assigns a value or calls a method", "`=` compares, `:=` assigns."),
+        ru=("Действие присваивает значение или вызывает метод", "`=` сравнивает, `:=` присваивает."),
         example=change(
             good="Приоритет := Приоритет + 1",
             bad="Приоритет = Приоритет + 1",
@@ -298,12 +322,12 @@ CHECKS = [
     Check(
         "no-calls-in-conditions",
         en=(
-            "No calls inside a condition",
-            "The generator must find a state where the condition is true. With a call it cannot.",
+            "A condition has no calls",
+            "The generator looks for data that makes the condition true. With a call in the condition it cannot find them.",
         ),
         ru=(
-            "В условии нет вызовов",
-            "Генератор подбирает состояние, при котором условие верно. С вызовом он этого не сможет.",
+            "Условие не содержит вызовов",
+            "Генератор подбирает данные, при которых условие верно. Если в условии есть вызов, подобрать их нельзя.",
         ),
         example=change(
             good="| База | N = 0 |",
@@ -313,8 +337,8 @@ CHECKS = [
     ),
     Check(
         "reachable-row",
-        en=("Every row can happen", "The row above already takes every N below zero."),
-        ru=("Каждая строка достижима", "Все N меньше нуля уже забрала строка выше."),
+        en=("Every row can be reached", "The row above already handles every N below zero."),
+        ru=("Каждая строка может сработать", "Все N меньше нуля уже обрабатывает строка выше."),
         example=change(
             good="| База | N = 0 |",
             bad="| База | N < -5 |",
@@ -323,8 +347,8 @@ CHECKS = [
     ),
     Check(
         "rule-ends",
-        en=("A rule comes to an end", "The method calls itself with the same N forever."),
-        ru=("Правило завершается", "Метод без конца вызывает сам себя с тем же N."),
+        en=("A rule comes to an end", "The method calls itself with the same N without end."),
+        ru=("Выполнение правила завершается", "Метод вызывает сам себя с тем же N без конца."),
         example=change(
             good="Факториал(N - 1)",
             bad="Факториал(N)",
@@ -333,14 +357,14 @@ CHECKS = [
     ),
     Check(
         "known-notation",
-        en=("A cell uses only the signs of the language", "“Equal” is one sign =, not two."),
-        ru=("В ячейке только знаки языка", "«Равно» — это один знак =, а не два."),
+        en=("A cell has only signs of the expression language", "One sign = stands for equality."),
+        ru=("Ячейка содержит только знаки языка выражений", "Равенство обозначают одним знаком =."),
         example=change(good="| База | N = 0 |", bad="| База | N == 0 |", underline="N == 0"),
     ),
     Check(
         "no-not-before-comparison",
-        en=("A comparison has no “not”", "Write the opposite sign: ≠, ∉, <."),
-        ru=("Перед сравнением нет «не»", "Напишите обратный знак: ≠, ∉, <."),
+        en=("The opposite sign replaces “not” before a comparison", "Opposite signs: ≠, ∉, <."),
+        ru=("Вместо «не» перед сравнением стоит обратный знак", "Обратные знаки: ≠, ∉, <."),
         example=change(
             good="| Отрицательное | N < 0 |",
             bad="| Отрицательное | не N ≥ 0 |",
@@ -349,8 +373,8 @@ CHECKS = [
     ),
     Check(
         "date-format",
-        en=("A date has one form", "Year, month, day, then time."),
-        ru=("Дата записана в одном виде", "Год, месяц, день, потом время."),
+        en=("A date has the format of the standard", "The order: year, month, day, time."),
+        ru=("Дата записана в формате стандарта", "Порядок: год, месяц, день, время."),
         example=change(
             good="Дата«2026-10-17 15:00»",
             bad="Дата«17.10.2026»",
@@ -360,8 +384,8 @@ CHECKS = [
     ),
     Check(
         "linked-field-exists",
-        en=("A field of a linked object exists", "The document Почта.md has no field “Works”."),
-        ru=("Поле объекта по ссылке существует", "В документе Почта.md нет поля «Работает»."),
+        en=("A field of another object exists", "The document Почта.md has no field “Works”."),
+        ru=("Поле другого объекта существует", "В документе Почта.md нет поля «Работает»."),
         example=change(
             good="| Уведомить | 2 | Срочная |",
             bad="| Уведомить | 2 | Почта.Работает |",
@@ -371,12 +395,12 @@ CHECKS = [
     Check(
         "same-kind-of-values",
         en=(
-            "An operation gets values of one kind",
-            "A title is text, it cannot be added to a number.",
+            "An operation takes values of one type",
+            "A title is text and cannot be added to a number.",
         ),
         ru=(
-            "Действие получает значения одного рода",
-            "Название — это текст, к числу его не прибавить.",
+            "Операция выполняется над значениями одного типа",
+            "Название — это текст, его нельзя сложить с числом.",
         ),
         example=change(
             good="Приоритет := Приоритет + 1",
@@ -386,8 +410,14 @@ CHECKS = [
     ),
     Check(
         "no-division-by-zero",
-        en=("No division by zero", "The priority of a new task is 3. This case needs its own row."),
-        ru=("Нет деления на ноль", "У новой задачи приоритет 3. Этому случаю нужна своя строка."),
+        en=(
+            "Division by zero is excluded",
+            "With priority 3 the divisor is zero. This case needs its own row.",
+        ),
+        ru=(
+            "Деление на ноль исключено",
+            "При приоритете 3 делитель равен нулю. Для этого случая нужна отдельная строка.",
+        ),
         example=change(
             good="Приоритет := Приоритет + 1",
             bad="Приоритет := 6 / (Приоритет - 3)",
@@ -398,11 +428,11 @@ CHECKS = [
         "own-fields-only",
         en=(
             "A method changes only its own object",
-            "“Close” checks the rules of the task. A direct change goes around them.",
+            "“Close” checks the rules of the task. A direct change of a field bypasses them.",
         ),
         ru=(
             "Метод меняет только свой объект",
-            "«Закрыть» проверит правила задачи. Прямая правка их обойдёт.",
+            "Метод «Закрыть» проверяет правила задачи. Прямое изменение поля их обходит.",
         ),
         example=change(
             good="Предмет.Закрыть()",
@@ -414,20 +444,20 @@ CHECKS = [
     ),
     Check(
         "condition-is-yes-or-no",
-        en=("A condition is true or false", "A number is not an answer to “when?”."),
-        ru=("Условие — это «да» или «нет»", "Число не отвечает на вопрос «когда?»."),
+        en=("A condition gives yes or no", "A number does not say whether the condition is true."),
+        ru=("Условие даёт ответ «да» или «нет»", "По числу нельзя определить, выполнено ли условие."),
         example=change(good="| База | N = 0 |", bad="| База | N |", underline="N"),
         checked=False,
     ),
     Check(
         "special-names",
         en=(
-            "The names of special methods are fixed",
-            "A name that starts with При or Перед is a promise: the program calls it.",
+            "The name of a special method is in the list of allowed names",
+            "A name that starts with При or Перед means that the program itself calls the method.",
         ),
         ru=(
-            "У специальных методов постоянные имена",
-            "Имя на «При» и «Перед» обещает, что метод вызовет программа.",
+            "Имя специального метода взято из списка допустимых",
+            "Имя на «При» или «Перед» означает, что метод вызывает сама программа.",
         ),
         example=change(
             good="### ПриСоздании()", bad="### ПриНачале()", underline="ПриНачале", base=WITH_START
@@ -436,8 +466,8 @@ CHECKS = [
     ),
     Check(
         "special-no-parameters",
-        en=("A special method has no parameters", "The program has nothing to pass."),
-        ru=("У специального метода нет параметров", "Программе нечего в него передать."),
+        en=("A special method has no parameters", "The program passes no values in this call."),
+        ru=("У специального метода нет параметров", "При вызове программа не передаёт значений."),
         example=change(
             good="### ПриСоздании()\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Начало | — | Приоритет := 2 | — |",
             bad="### ПриСоздании(На: Число(1))\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Начало | — | Приоритет := На | — |",
@@ -450,12 +480,12 @@ CHECKS = [
     Check(
         "special-not-called",
         en=(
-            "Methods do not call a special method",
-            "It would run twice: from the row and from the program.",
+            "Only the program calls a special method",
+            "If a row calls it too, it runs twice.",
         ),
         ru=(
-            "Методы не вызывают специальный метод",
-            "Он выполнится дважды: из строки и из программы.",
+            "Специальный метод вызывает только программа",
+            "Если его вызовет и строка, он выполнится дважды.",
         ),
         example=change(
             good="Приоритет := Приоритет + 1 |",
@@ -468,12 +498,12 @@ CHECKS = [
     Check(
         "empty-value-is-covered",
         en=(
-            "Say what to do with an empty field",
-            "`Срок` can be empty. A comparison with an empty value is false, so the last row silently answers.",
+            "The case of an empty field is described",
+            "`Срок` can be empty. A comparison with an empty value is false, so the last row answers.",
         ),
         ru=(
-            "Сказано, что делать с пустым реквизитом",
-            "`Срок` бывает пустым. Сравнение с пустым значением ложно, и молча отвечает последняя строка.",
+            "Описан случай, когда реквизит пуст",
+            "`Срок` может быть пустым. Сравнение с пустым значением ложно, поэтому сработает последняя строка.",
         ),
         example=change(
             good=f"{NO_TERM}\n",
@@ -485,8 +515,8 @@ CHECKS = [
     ),
     Check(
         "bad-argument-refused",
-        en=("A bad argument is refused", "With −1 the method lowers the priority."),
-        ru=("Плохое значение параметра отсечено", "С числом −1 метод понизит приоритет."),
+        en=("A wrong value of a parameter is refused", "With −1 the method lowers the priority."),
+        ru=("Недопустимое значение параметра отклоняется", "При значении −1 метод понизит приоритет."),
         example=change(
             good=f"{BAD_NUMBER}\n",
             bad="",
@@ -498,12 +528,12 @@ CHECKS = [
     Check(
         "refusing-call-first",
         en=(
-            "A call that can refuse goes first",
-            "If the task is already closed, the method answers an error, and the case stays finished.",
+            "A call that can refuse runs first",
+            "If the task is closed, the method answers an error, but the case is already finished.",
         ),
         ru=(
-            "Вызов, который может отказать, стоит первым",
-            "Если задача уже закрыта, метод ответит ошибкой, а дело останется законченным.",
+            "Вызов, который может отказать, выполняется первым",
+            "Если задача закрыта, метод отвечает ошибкой, но дело уже завершено.",
         ),
         example=change(
             good="Предмет.Закрыть(); Закончено := Истина",
@@ -516,9 +546,12 @@ CHECKS = [
         "refusal-changes-nothing",
         en=(
             "A refusal changes nothing",
-            "With priority 5 the limit answers an error, but the letter is already sent.",
+            "With priority 5 the method answers an error, but the letter is already sent.",
         ),
-        ru=("Отказ ничего не меняет", "При приоритете 5 ограничение ответит ошибкой, а письмо уже ушло."),
+        ru=(
+            "При отказе ничего не изменяется",
+            "При приоритете 5 метод отвечает ошибкой, но письмо уже отправлено.",
+        ),
         example=change(
             good=f"{HIGHEST}\n",
             bad="",
@@ -530,12 +563,12 @@ CHECKS = [
     Check(
         "step-undoes-its-changes",
         en=(
-            "The undo returns every field that the step changes",
-            "If the letter is not sent, the task is open again but still has a closing date.",
+            "The compensation restores every field that the step changed",
+            "If the letter is not sent, the task is open again, but the closing date stays.",
         ),
         ru=(
-            "Отмена возвращает каждое поле, которое меняет шаг",
-            "Если письмо не ушло, задача снова открыта, а дата закрытия осталась.",
+            "Компенсация возвращает каждое поле, которое изменил шаг",
+            "Если письмо не отправлено, задача снова открыта, но дата закрытия остаётся.",
         ),
         example=change(
             good="Статус := Прежнее(Статус); ДатаЗакрытия := Прежнее(ДатаЗакрытия)",
@@ -546,12 +579,12 @@ CHECKS = [
     Check(
         "state-change-names-its-start",
         en=(
-            "It is clear from which state",
-            "A closed task is closed again and gets a new date. A state that appears later gets here too.",
+            "A transition names its source state",
+            "Without it a closed task is closed again with a new date. The rule also runs for states added later.",
         ),
         ru=(
-            "Сказано, из какого состояния",
-            "Закрытую задачу закроют ещё раз с новой датой. Сюда попадёт и состояние, которое добавят позже.",
+            "Для перехода указано исходное состояние",
+            "Без него закрытую задачу закроют ещё раз с новой датой. Правило сработает и для состояний, которые добавят позже.",
         ),
         example=change(
             good=f"{CLOSED}\n",

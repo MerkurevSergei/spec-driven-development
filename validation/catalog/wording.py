@@ -47,12 +47,12 @@ CHECKS = [
         "one-sentence",
         where="action",
         en=(
-            "One row holds one sentence",
-            "A second sentence hides a second action. The cell ends with a full stop.",
+            "A row holds one sentence",
+            "A second sentence usually holds a second action. The cell ends with a full stop.",
         ),
         ru=(
             "В строке одно предложение",
-            "Второе предложение прячет второе действие. В конце ячейки стоит точка.",
+            "Второе предложение обычно содержит второе действие. В конце ячейки ставится точка.",
         ),
         example=act(
             good="Найти адрес заказа.",
@@ -64,12 +64,12 @@ CHECKS = [
         "one-action-per-row",
         where="action",
         en=(
-            "One row holds one action",
-            "Two verbs in one row are two rows: each result needs its own place.",
+            "A row holds one action",
+            "Each action has its own result, so each one needs its own row.",
         ),
         ru=(
             "В строке одно действие",
-            "Два глагола — это две строки: у каждого результата своё место.",
+            "У каждого действия свой результат, поэтому каждому нужна своя строка.",
         ),
         example=act(
             good="Найти адрес.",
@@ -80,8 +80,8 @@ CHECKS = [
     Check(
         "one-condition-per-row",
         where="action",
-        en=("One row holds one condition", "“Otherwise” is a second case. It goes to its own row."),
-        ru=("В строке одно условие", "«Иначе» — это второй случай, ему нужна своя строка."),
+        en=("A row holds one condition", "“Otherwise” starts a second case. It needs its own row."),
+        ru=("В строке одно условие", "«Иначе» вводит второй случай. Для него нужна отдельная строка."),
         example=act(
             good="Если заказ срочный, записать курьера.",
             bad="Если заказ срочный, записать курьера, иначе записать почту.",
@@ -91,8 +91,14 @@ CHECKS = [
     Check(
         "single-meaning-condition",
         where="action",
-        en=("No “and” or “or” inside a condition", "It can be read in two ways. Split it into rows."),
-        ru=("В условии нет «и» и «или»", "Такое условие читается двояко. Разбейте его на строки."),
+        en=(
+            "A condition has no “and” or “or”",
+            "A compound condition can be understood in different ways. Split it into rows.",
+        ),
+        ru=(
+            "Условие не содержит «и» и «или»",
+            "Составное условие можно понять по-разному. Его разделяют на строки.",
+        ),
         example=act(
             good="Если адрес есть, сложить адрес и зону.",
             bad="Если адрес есть и зона есть, сложить адрес и зону.",
@@ -104,11 +110,11 @@ CHECKS = [
         where="prose",
         en=(
             "An action has at most 110 characters",
-            "A long action usually contains two. Any other sentence has at most 200.",
+            "A long action usually consists of two. The limit for other sentences is 200.",
         ),
         ru=(
-            "В действии не больше 110 знаков",
-            "В длинном действии обычно спрятано два. В любом другом предложении — до 200.",
+            "Длина действия — не больше 110 знаков",
+            "Длинное действие обычно состоит из двух. Для остальных предложений предел — 200 знаков.",
         ),
         example=act(
             good="Сложить адрес, зону и службу.",
@@ -118,8 +124,14 @@ CHECKS = [
     Check(
         "no-parentheses",
         where="action",
-        en=("No parentheses or slashes", "Is the word in parentheses optional, or is it a synonym?"),
-        ru=("Нет скобок и косой черты", "Слово в скобках можно пропустить или это синоним?"),
+        en=(
+            "An action has no parentheses or slashes",
+            "A word in parentheses can be a synonym or an optional detail.",
+        ),
+        ru=(
+            "Действие не содержит скобок и косой черты",
+            "Слово в скобках может быть и синонимом, и необязательным уточнением.",
+        ),
         example=act(
             good="Сложить адрес и зону.",
             bad="Сложить адрес (зону).",
@@ -129,10 +141,13 @@ CHECKS = [
     Check(
         "condition-first",
         where="action",
-        en=("The condition comes first", "The reader must know the condition before the action."),
+        en=(
+            "The condition comes before the action",
+            "The reader first learns when to act and then what to do.",
+        ),
         ru=(
-            "Условие стоит первым",
-            "Читатель сначала узнаёт, когда действовать, а потом — что делать.",
+            "Условие стоит перед действием",
+            "Сначала читатель узнаёт, когда выполнять действие, затем — что сделать.",
         ),
         example=act(
             good="Если заказ срочный, записать курьера.",
@@ -143,8 +158,8 @@ CHECKS = [
     Check(
         "verb-first",
         where="action",
-        en=("An action starts with a verb", "Without a verb it is not clear what to do."),
-        ru=("Действие начинается с глагола", "Без глагола непонятно, что сделать."),
+        en=("An action starts with a verb", "Without a verb it is not known what to do."),
+        ru=("Действие начинается с глагола", "Без глагола неизвестно, что сделать."),
         example=act(
             good="Сложить адрес и зону.",
             bad="Адрес вместе с зоной.",
@@ -153,8 +168,11 @@ CHECKS = [
     ),
     Check(
         "impersonal",
-        en=("No “we” and no “you”", "A rule does not depend on who follows it."),
-        ru=("Без «мы» и «вы»", "Правило не зависит от того, кто его выполняет."),
+        en=(
+            "The text is impersonal",
+            "A rule does not depend on who follows it, so “we” and “you” are not needed.",
+        ),
+        ru=("Текст написан безлично", "Правило не зависит от исполнителя, поэтому «мы» и «вы» не нужны."),
         example=about(
             good="Заказ, взятый из корзины",
             bad="Заказ, который мы берём из корзины",
@@ -164,8 +182,8 @@ CHECKS = [
     Check(
         "say-what-to-do",
         where="action",
-        en=("Say what to do, not what to avoid", "A ban does not tell which value to write."),
-        ru=("Сказано, что делать, а не чего избегать", "Запрет не говорит, какое значение записать."),
+        en=("An action says what to do, not what to avoid", "A ban does not say which value to write."),
+        ru=("Указано, что сделать, а не чего не делать", "Из запрета неизвестно, какое значение записать."),
         example=act(
             good="Если адреса нет, записать «нет».",
             bad="Если адреса нет, не записывать зону.",
@@ -174,8 +192,11 @@ CHECKS = [
     ),
     Check(
         "no-double-negation",
-        en=("No double negation", "Two negatives are read as a riddle."),
-        ru=("Нет двойного отрицания", "Два «не» подряд приходится разгадывать."),
+        en=("A sentence has no double negation", "Two negatives in one sentence are easy to misread."),
+        ru=(
+            "Предложение не содержит двойного отрицания",
+            "Два «не» в одном предложении легко понять неверно.",
+        ),
         example=about(
             good="Заказ, который подходит",
             bad="Заказ, который не может не подойти",
@@ -185,8 +206,8 @@ CHECKS = [
     Check(
         "no-reasons",
         where="action",
-        en=("No reasons inside an action", "The reason belongs to the text around the table."),
-        ru=("В действии нет причин", "Причине место в тексте рядом с таблицей."),
+        en=("An action has no reasons", "The reason belongs to the text next to the table."),
+        ru=("Действие не содержит причин", "Причину указывают в тексте рядом с таблицей."),
         example=act(
             good="Сложить адрес и зону.",
             bad="Сложить адрес и зону, чтобы получить метку.",
@@ -196,8 +217,8 @@ CHECKS = [
     Check(
         "no-order-words",
         where="action",
-        en=("Rows set the order", "“First” repeats what the table already shows."),
-        ru=("Порядок задают строки", "«Сначала» повторяет то, что уже видно по таблице."),
+        en=("The rows of the table set the order", "“First” repeats the order of the rows."),
+        ru=("Порядок задан строками таблицы", "Слово «сначала» повторяет порядок строк."),
         example=act(
             good="Сложить адрес и зону.",
             bad="Сначала сложить адрес и зону.",
@@ -207,12 +228,12 @@ CHECKS = [
     Check(
         "each-not-all",
         en=(
-            "Write “each” and name the thing",
+            "“Each” and the name of the thing replace “all”",
             "“All” does not say whether to handle the items one by one or together.",
         ),
         ru=(
-            "Пишите «каждый» и называйте предмет",
-            "«Все» не говорит, брать предметы по одному или вместе.",
+            "Вместо «все» указано «каждый» с названием предмета",
+            "По слову «все» неизвестно, обрабатывать предметы по одному или вместе.",
         ),
         example=act(
             good="Сложить каждую цену.",
@@ -222,8 +243,11 @@ CHECKS = [
     ),
     Check(
         "name-after-each",
-        en=("Name the thing after “each”", "Each what?"),
-        ru=("После «каждый» назван предмет", "Каждый — кто или что?"),
+        en=(
+            "“Each” is followed by the name of the thing",
+            "Without the name it is not known what the rule applies to.",
+        ),
+        ru=("После «каждый» указан предмет", "Без названия предмета неизвестно, к чему относится правило."),
         example=act(
             good="Записать каждый адрес.",
             bad="Записать каждый.",
@@ -233,12 +257,12 @@ CHECKS = [
     Check(
         "no-pronouns",
         en=(
-            "Repeat the name instead of a pronoun",
-            "A pronoun can point to two things in the row above.",
+            "A name replaces a pronoun",
+            "A pronoun can refer to any item in the row above.",
         ),
         ru=(
-            "Название вместо местоимения",
-            "В строке выше может быть два предмета, и «его» подойдёт к обоим.",
+            "Вместо местоимения указано название",
+            "Местоимение может относиться к любому предмету из строки выше.",
         ),
         example=act(
             good="Сложить адрес с зоной.",
@@ -248,8 +272,8 @@ CHECKS = [
     ),
     Check(
         "exact-reference",
-        en=("Say exactly which one", "“The other” products: other than which?"),
-        ru=("Сказано, какой именно", "Остальные товары — это какие?"),
+        en=("A reference is unambiguous", "“The other products” does not say which products are excluded."),
+        ru=("Предмет указан однозначно", "По словам «остальные товары» неизвестно, какие товары исключены."),
         example=act(
             good="Записать цену каждого товара.",
             bad="Записать цену остальных товаров.",
@@ -259,8 +283,8 @@ CHECKS = [
     Check(
         "no-open-choice",
         where="action",
-        en=("No choice without a rule", "“Or” leaves the decision to the reader."),
-        ru=("Нет выбора без правила", "«Или» оставляет решение читателю."),
+        en=("A choice has a rule", "“Or” without a rule leaves the decision to the reader."),
+        ru=("Для выбора указано правило", "«Или» без правила оставляет решение читателю."),
         example=act(
             good="Записать курьера.",
             bad="Записать курьера или почту.",
@@ -269,8 +293,14 @@ CHECKS = [
     ),
     Check(
         "no-escape-clauses",
-        en=("No escape clauses", "“If necessary” hides a condition. State it."),
-        ru=("Нет оговорок", "За «при необходимости» прячется условие. Назовите его."),
+        en=(
+            "A condition replaces an escape clause",
+            "“If necessary” does not say when the action is needed.",
+        ),
+        ru=(
+            "Вместо оговорки указано условие",
+            "Оговорка «при необходимости» не говорит, когда действие нужно.",
+        ),
         example=act(
             good="Если зона есть, сложить адрес и зону.",
             bad="Сложить адрес и при необходимости зону.",
@@ -279,8 +309,8 @@ CHECKS = [
     ),
     Check(
         "closed-list",
-        en=("A list is complete", "“Etc.” leaves the rest of the list to the reader."),
-        ru=("Список закончен", "«И т. п.» оставляет конец списка читателю."),
+        en=("A list is complete", "After “etc.” the reader decides what else is in the list."),
+        ru=("Перечень приведён полностью", "После «и т. п.» состав перечня определяет читатель."),
         example=act(
             good="Сложить адрес, зону и службу.",
             bad="Сложить адрес, зону и т. п.",
@@ -289,8 +319,8 @@ CHECKS = [
     ),
     Check(
         "no-vague-words",
-        en=("No words that cannot be checked", "“Suitable” is an opinion, not a test."),
-        ru=("Нет слов, которые нельзя проверить", "«Подходящий» — это мнение, а не проверка."),
+        en=("Subjective words are not used", "“Suitable” is an opinion and cannot be checked."),
+        ru=("Оценочные слова не используются", "«Подходящий» — это мнение, его нельзя проверить."),
         example=act(
             good="Выбрать службу по зоне.",
             bad="Выбрать подходящую службу.",
@@ -300,10 +330,13 @@ CHECKS = [
     Check(
         "no-absolutes",
         en=(
-            "No “always” and no “never”",
-            "The word promises every case, and nobody has listed them.",
+            "“Always” and “never” are not used",
+            "Such a word covers every case, but the cases are not listed.",
         ),
-        ru=("Без «всегда» и «никогда»", "Слово обещает каждый случай, но никто их не перечислил."),
+        ru=(
+            "Слова «всегда» и «никогда» не используются",
+            "Такое слово охватывает каждый случай, но сами случаи не перечислены.",
+        ),
         example=about(
             good="Заказ, который привозит курьер",
             bad="Заказ, который всегда привозит курьер",
@@ -313,7 +346,7 @@ CHECKS = [
     Check(
         "exact-amount",
         en=("The amount is exact", "“Several” is two for one reader and five for another."),
-        ru=("Количество точное", "«Несколько» для одного читателя два, для другого пять."),
+        ru=("Количество указано точно", "«Несколько» для одного читателя означает два, для другого — пять."),
         example=act(
             good="Записать два адреса.",
             bad="Записать несколько адресов.",
@@ -323,8 +356,8 @@ CHECKS = [
     Check(
         "result-verb",
         where="action",
-        en=("The verb gives a result", "After “check” nothing is written down."),
-        ru=("Глагол даёт результат", "После «проверить» записывать нечего."),
+        en=("The verb names a result", "After “check” it is not known what to write down."),
+        ru=("Глагол называет результат", "После «проверить» неизвестно, что записать."),
         example=act(
             good="Найти адрес заказа.",
             bad="Проверить адрес заказа.",
@@ -333,8 +366,8 @@ CHECKS = [
     ),
     Check(
         "full-comparison",
-        en=("A comparison has two sides", "Cheaper than what?"),
-        ru=("У сравнения две стороны", "Дешевле чего?"),
+        en=("A comparison names both sides", "“Cheaper” does not say what to compare with."),
+        ru=("В сравнении указаны обе стороны", "По слову «дешевле» неизвестно, с чем сравнивать."),
         example=act(
             good="Выбрать службу дешевле почты.",
             bad="Выбрать службу дешевле.",
@@ -344,8 +377,8 @@ CHECKS = [
     Check(
         "known-names",
         where="algorithm",
-        en=("A quoted name exists", "The name in quotes must be defined in one of the documents."),
-        ru=("Название в кавычках существует", "Оно должно быть определено в одном из документов."),
+        en=("A name in quotes is defined", "One of the documents must hold the definition."),
+        ru=("Название в кавычках определено", "Определение должно быть в одном из документов."),
         example=act(
             good="Найти зону по «Тарифам доставки».",
             bad="Найти зону по «Словарю улиц».",
@@ -357,16 +390,16 @@ CHECKS = [
         where="text",
         en=(
             "The first sentence defines the term",
-            "The name of the document, a dash, and what it is.",
+            "The form of a definition: the term, a dash, an explanation.",
         ),
-        ru=("Первое предложение определяет термин", "Название документа, тире и что это такое."),
+        ru=("Первое предложение определяет термин", "Форма определения: термин, тире, объяснение."),
         example=term(good="**Возврат** — заказ, который вернул покупатель.", bad="Покупатель вернул заказ."),
     ),
     Check(
         "one-definition",
         where="prose",
-        en=("A term is defined once", "Two definitions drift apart after the first edit."),
-        ru=("Термин определён один раз", "После первой же правки два определения разойдутся."),
+        en=("A term is defined once", "After an edit of one definition the other stays outdated."),
+        ru=("Термин определён один раз", "После правки одного определения второе останется старым."),
         example=term(
             good="**Возврат** — ряд цен из «Тарифов доставки».",
             bad="**Возврат** — ряд.\n\n- **Тарифы доставки** — цены.",
@@ -376,10 +409,10 @@ CHECKS = [
     Check(
         "term-is-used",
         where="prose",
-        en=("A defined term is used", "A definition that no document needs can be removed."),
+        en=("A defined term is used in the documents", "A term that no document needs is removed."),
         ru=(
-            "Определённый термин используется",
-            "Определение, которое не нужно ни одному документу, можно убрать.",
+            "Определённый термин используется в документах",
+            "Термин, который не нужен ни одному документу, удаляют.",
         ),
         example=term(
             good="**Возврат** — заказ, который едет на склад.\n\n- **Склад** — здание с товарами.",
@@ -390,8 +423,11 @@ CHECKS = [
     Check(
         "definition-says-what",
         where="prose",
-        en=("A definition says what it is", "“Not an order” fits everything else in the world."),
-        ru=("Определение говорит, что это", "«Не заказ» подходит ко всему остальному на свете."),
+        en=("A definition names what the thing is", "“Not an order” fits any other thing."),
+        ru=(
+            "Определение называет признаки предмета",
+            "Определение «не заказ» подходит к любому другому предмету.",
+        ),
         example=term(
             good="**Возврат** — заказ, который вернул покупатель.",
             bad="**Возврат** — не заказ.",
@@ -400,8 +436,8 @@ CHECKS = [
     ),
     Check(
         "no-stubs",
-        en=("No placeholders", "An unfinished rule must not reach the reader."),
-        ru=("Нет заглушек", "Недописанное правило не должно попасть к читателю."),
+        en=("The text has no placeholders", "An unfinished rule cannot be carried out."),
+        ru=("Текст не содержит заглушек", "Незаконченное правило нельзя выполнить."),
         example=about(
             good="Покупка: товар и адрес",
             bad="Покупка (уточнить)",
@@ -411,12 +447,12 @@ CHECKS = [
     Check(
         "paired-marks",
         en=(
-            "Brackets and quotes are paired",
-            "Without the second bracket it is not clear where the remark ends.",
+            "Every bracket and quotation mark is closed",
+            "Without the closing bracket it is not known where the remark ends.",
         ),
         ru=(
-            "Скобки и кавычки парные",
-            "Без второй скобки непонятно, где кончается пояснение.",
+            "Каждая скобка и кавычка закрыта",
+            "Без закрывающей скобки неизвестно, где заканчивается пояснение.",
         ),
         example=about(
             good="Покупка (товар и адрес)",
@@ -427,12 +463,12 @@ CHECKS = [
     Check(
         "typing-slips",
         en=(
-            "No typing slips",
-            "No space after a full stop, two spaces, straight quotes, a Latin letter inside a Russian word.",
+            "Spaces and punctuation are correct",
+            "Mistakes: no space after a full stop, two spaces, straight quotes, a Latin letter inside a Russian word.",
         ),
         ru=(
-            "Нет описок",
-            "Нет пробела после точки, два пробела подряд, прямые кавычки, латинская буква в русском слове.",
+            "Пробелы и знаки расставлены верно",
+            "Ошибки: нет пробела после точки, два пробела подряд, прямые кавычки, латинская буква в русском слове.",
         ),
         example=about(
             good="Покупка: товар и адрес. Оплата отдельно",
@@ -442,8 +478,8 @@ CHECKS = [
     ),
     Check(
         "no-history",
-        en=("No decision history", "The document says what is true now. Git keeps the history."),
-        ru=("Нет истории решений", "Документ говорит, как сейчас. История хранится в git."),
+        en=("The document describes the current rules", "Git keeps the history of decisions."),
+        ru=("Документ описывает текущие правила", "Историю решений хранит git."),
         example=about(
             good="Покупка: товар и адрес",
             bad="Покупка, решено 19.12.2026",
@@ -452,8 +488,8 @@ CHECKS = [
     ),
     Check(
         "no-repeats",
-        en=("No repeated sentences", "The same rule in two places will be fixed in one of them."),
-        ru=("Нет повторов предложений", "Одно правило в двух местах поправят только в одном."),
+        en=("Sentences are not repeated", "After an edit one of the two places stays outdated."),
+        ru=("Предложения не повторяются", "При правке одно из двух мест останется старым."),
         example=term(
             good="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата.",
             bad="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата. Каждый возврат относится к одному заказу и хранит причину возврата.",
@@ -464,11 +500,11 @@ CHECKS = [
         where="algorithm",
         en=(
             "Every action has its own example",
-            "One example for two actions means that one of them is not shown.",
+            "A shared example shows only one of the two actions.",
         ),
         ru=(
-            "У каждого действия свой пример",
-            "Один пример на два действия значит, что одно из них не показано.",
+            "У каждого действия есть свой пример",
+            "Общий пример показывает только одно из двух действий.",
         ),
         example=Example(
             run=run_action,
@@ -480,10 +516,10 @@ CHECKS = [
     Check(
         "spelling",
         en=(
-            "No misspelled words",
+            "Words are spelled correctly",
             "The word is neither in the dictionary nor in the other documents.",
         ),
-        ru=("Нет опечаток", "Слова нет ни в словаре, ни в других документах."),
+        ru=("Слова написаны без ошибок", "Этого слова нет ни в словаре, ни в других документах."),
         example=term(
             good="**Возврат** — ряд заказов.",
             bad="**Возврат** — ряд закказов.",
@@ -492,8 +528,14 @@ CHECKS = [
     ),
     Check(
         "measure-has-limit",
-        en=("A measure has a limit", "One reader sees a big order at 5 000, another at 50 000."),
-        ru=("У признака есть порог", "Для одного большой заказ — от 5 000 рублей, для другого — от 50 000."),
+        en=(
+            "A measure has a threshold",
+            "Without a threshold both an order for 5 000 and an order for 50 000 can be called big.",
+        ),
+        ru=(
+            "Для признака указан порог",
+            "Без порога большим считают и заказ на 5 000 рублей, и заказ на 50 000.",
+        ),
         example=act(
             good="Если сумма заказа больше 10 000 рублей, записать `курьер`.",
             bad="Если заказ большой, записать `курьер`.",
@@ -502,8 +544,14 @@ CHECKS = [
     ),
     Check(
         "range-ends",
-        en=("It is clear whether the ends are inside", "Does an order for exactly 5 000 go here?"),
-        ru=("Сказано, входят ли границы", "Попадает ли сюда заказ ровно на 5 000 рублей?"),
+        en=(
+            "A range says whether its ends are included",
+            "Otherwise it is not known whether the rule applies to an order for exactly 5 000.",
+        ),
+        ru=(
+            "Указано, входят ли в диапазон его границы",
+            "Иначе неизвестно, относится ли правило к заказу ровно на 5 000 рублей.",
+        ),
         example=act(
             good="Если сумма от 1000 рублей включительно до 5000 рублей не включая, записать `курьер`.",
             bad="Если сумма от 1000 до 5000 рублей, записать `курьер`.",
@@ -512,23 +560,29 @@ CHECKS = [
     ),
     Check(
         "unit-is-named",
-        en=("A number has a unit", "Two hours or two days?"),
-        ru=("У числа названа единица", "Два часа или два дня?"),
+        en=("A number has a unit", "A term of “2” can mean two hours or two days."),
+        ru=("У числа указана единица измерения", "Срок «2» может означать два часа или два дня."),
         example=about(good="Заявка: срок ответа 2 часа", bad="Заявка: срок ответа 2", underline="2"),
         checked=False,
     ),
     Check(
         "percent-of-what",
-        en=("It is clear what the percent is of", "Of the price of the item or of the whole order?"),
-        ru=("У процента названа база", "От цены товара или от суммы всего заказа?"),
+        en=(
+            "A percentage has a base",
+            "A discount of 10 % of the item price and of the order total are different numbers.",
+        ),
+        ru=(
+            "Указано, от чего считается процент",
+            "Скидка 10 % от цены товара и от суммы заказа — разные числа.",
+        ),
         example=act(
             good="Записать скидку 10 % от суммы заказа.", bad="Записать скидку 10 %.", underline="10 %"
         ),
     ),
     Check(
         "exact-time",
-        en=("The time is exact", "“In time” gives nothing to check: name the time."),
-        ru=("Сказано, когда именно", "«Вовремя» не проверить: нужен срок."),
+        en=("The time is exact", "“In time” cannot be checked. Give a period or an event."),
+        ru=("Срок указан точно", "Слово «вовремя» нельзя проверить. Нужен срок или событие."),
         example=about(
             good="Заявка: ответ приходит за 2 часа",
             bad="Заявка: ответ приходит вовремя",
@@ -539,11 +593,11 @@ CHECKS = [
         "short-forms-explained",
         en=(
             "A short form is explained",
-            "Once in the folder is enough: the full words, then the short form.",
+            "One explanation per folder: the full name, then the short form in brackets.",
         ),
         ru=(
             "Сокращение расшифровано",
-            "Достаточно одного раза на папку: полное название, в скобках — короткое.",
+            "Расшифровку дают один раз на папку: полное название, в скобках — сокращение.",
         ),
         example=term(
             good="**Возврат** — передача товара продавцу.\n\nПокупатель приносит товар в пункт выдачи (ПВЗ).",
