@@ -1,6 +1,6 @@
 # Document format
 
-One document describes one object: for example, an order, an invoice or a customer.
+One document describes one object. Examples of objects: an order, an algorithm that chooses the delivery service, the term “district”.
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.
 
@@ -50,7 +50,7 @@ An order is created with the status “Новый” (new). The method “Опл
 | Модуль | `код/заказ.py` |
 ```
 
-A larger document: [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md) (task).
+A document with every section: [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md) (task).
 
 ## Other documents
 
