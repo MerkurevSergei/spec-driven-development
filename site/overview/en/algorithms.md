@@ -30,7 +30,7 @@ Not working yet: the standard has no common diagram of a process and no time lim
 
 ## Parts of the document “Алгоритм”
 
-The document begins with a definition: `**Отправка** — алгоритм, который находит службу доставки.` (Shipment is an algorithm that finds the delivery service.) Then the parts go in this order:
+The document begins with a title that is the name of the file, `# Отправка`. Under it stands a definition: `**Отправка** — алгоритм, который находит службу доставки.` (Shipment is an algorithm that finds the delivery service.) Then the parts go in this order:
 
 | Part | Content | Required |
 |---|---|---|
@@ -49,4 +49,4 @@ The document begins with a definition: `**Отправка** — алгорит�
 5. «Завершить алгоритм» (end the algorithm) ends the current row: columns that are not filled hold «нет».
 6. Another algorithm is called like this: `«Имя»(параметр, параметр)`. The column has the same name as its output.
 
-Rules with examples: [input parameters](https://merkurevsergei.github.io/spec-driven-development/data/input/), [output data](https://merkurevsergei.github.io/spec-driven-development/data/output/), [calls of algorithms and methods](https://merkurevsergei.github.io/spec-driven-development/data/calls/), [sentence structure](https://merkurevsergei.github.io/spec-driven-development/wording/sentence-structure/), [action wording](https://merkurevsergei.github.io/spec-driven-development/wording/action-wording/), [correctness of an example](https://merkurevsergei.github.io/spec-driven-development/examples/correctness/).
+Rules with examples: [parts of an algorithm](https://merkurevsergei.github.io/spec-driven-development/format/algorithm/), [input parameters](https://merkurevsergei.github.io/spec-driven-development/data/input/), [output data](https://merkurevsergei.github.io/spec-driven-development/data/output/), [calls of algorithms and methods](https://merkurevsergei.github.io/spec-driven-development/data/calls/), [sentence structure](https://merkurevsergei.github.io/spec-driven-development/wording/sentence-structure/), [action wording](https://merkurevsergei.github.io/spec-driven-development/wording/action-wording/), [correctness of an example](https://merkurevsergei.github.io/spec-driven-development/examples/correctness/).

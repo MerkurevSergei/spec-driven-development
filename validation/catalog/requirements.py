@@ -10,7 +10,7 @@ REQUIREMENTS: dict[str, dict[str, str]] = {
     # --- parts of a document
     "title-matches-file": {
         "en": """
-One document describes one object: its data and its behavior.
+A document describes one thing: an object, an algorithm or a term. The heading and the file have its name.
 
 | Place | Name for the object “Заказ” (order) |
 |---|---|
@@ -20,7 +20,7 @@ One document describes one object: its data and its behavior.
 | Names of the tests | They start with `Заказ` |
 """,
         "ru": """
-Один документ описывает один объект: его данные и его поведение.
+Документ описывает один предмет: объект, алгоритм или термин. Заголовок и файл называются его именем.
 
 | Место | Имя для объекта «Заказ» |
 |---|---|

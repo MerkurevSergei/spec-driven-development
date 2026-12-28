@@ -32,6 +32,7 @@ def build() -> dict[str, Any]:
                 {
                     "id": group.id,
                     **_titles(group.en, group.ru),
+                    "block": group.block and dict(zip(("en", "ru"), group.block, strict=True)),
                     "checks": [rules[id] for id in group.rules.split()],
                 }
                 for group in section.groups
@@ -79,10 +80,10 @@ def known_rules(catalog: dict[str, Any]) -> str:
 
 
 def _last_step(rule: dict[str, Any]) -> str:
-    """Cases and tests are made of objects, and a question stops nothing."""
+    """A question stops nothing, and only objects go further than the check."""
     if rule["level"] == "unchecked":
         return OFF
-    return TESTS if rule["where"] == "object" and rule["level"] == "error" else CHECK
+    return TESTS if TESTS in rule["steps"] and rule["level"] == "error" else CHECK
 
 
 def main(arguments: list[str]) -> int:

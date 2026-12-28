@@ -75,11 +75,11 @@ CHECKS = [
     Check(
         "definition-shape",
         en=(
-            "The first line defines the algorithm",
+            "The first line after the title defines the algorithm",
             "One sentence holds the name, the word “algorithm” and the purpose.",
         ),
         ru=(
-            "Первая строка определяет алгоритм",
+            "Первая строка после заголовка определяет алгоритм",
             "Одно предложение содержит название, слово «алгоритм» и назначение.",
         ),
         example=change(

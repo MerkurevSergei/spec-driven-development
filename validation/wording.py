@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
-from validation.algorithm import CALL, Action, blocks_of, parse, table
+from validation.algorithm import CALL, Action, blocks_of, parse, table, without_title
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -347,7 +347,9 @@ def _texts(text: str) -> list[str]:
 def _sentences(text: str) -> list[str]:
     """Sentences outside tables: a full stop, a space, then a capital letter, a quote or bold."""
     lines = [
-        line.strip().removeprefix("- ") for line in text.split("\n") if line and not line.startswith("|")
+        line.strip().removeprefix("- ")
+        for line in without_title(text).split("\n")
+        if line and not line.startswith("|")
     ]
     return [part for line in lines for part in re.split(r"(?<=[.!?])\s+(?=[А-ЯЁ«*])", line) if part]
 

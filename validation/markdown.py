@@ -54,8 +54,8 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
         if heading:
             level, name = len(heading.group(1)), heading.group(2).strip()
             if level == 1:
-                if sections:
-                    line_place.error("heading-levels", f"заголовок документа «{name}» стоит в начале")
+                if title is not None:
+                    line_place.error("heading-levels", f"второй заголовок документа «{name}»")
                 title = name
             elif level == 4:
                 parent = next((s for s in reversed(sections) if s.level < 4), None)

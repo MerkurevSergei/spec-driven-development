@@ -19,6 +19,7 @@ class Group:
     en: Words
     ru: Words
     rules: str  # ids with a space between them
+    block: Words | None = None  # the heading above this group and the next ones with the same heading
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,10 @@ class Section:
     groups: list[Group]
 
 
+# the format: first a document from its first line to the last one, then what is true for every part of it
+PARTS = ("Parts of a document", "Части документа")
+COMMON = ("Common rules", "Общие правила")
+
 SECTIONS = [
     Section(
         "format",
@@ -36,49 +41,80 @@ SECTIONS = [
         ru=("Формат документа", "Соответствует ли документ формату стандарта?"),
         groups=[
             Group(
-                "document-parts",
-                en=("Document parts", "Are all parts present and in the right order?"),
-                ru=("Состав документа", "Есть ли все части и в правильном ли они порядке?"),
-                rules="title-matches-file known-kind known-properties known-sections section-order required-sections"
-                " required-parts part-order",
+                "document-start",
+                block=PARTS,
+                en=("Beginning of the document", "Is it clear what the document describes?"),
+                ru=("Начало документа", "Понятно ли, что описывает документ?"),
+                rules="title-first title-matches-file purpose-line",
             ),
             Group(
-                "headings",
-                en=("Hierarchy of sections", "Are the levels and names of headings correct?"),
-                ru=("Иерархия разделов", "Верны ли уровни и названия заголовков?"),
-                rules="heading-levels known-subsections one-table-per-part tables-in-items nested-type-items"
-                " examples-table",
+                "sections",
+                block=PARTS,
+                en=("Sections", "Are all sections present and in the right order?"),
+                ru=("Разделы", "Есть ли все разделы и в правильном ли они порядке?"),
+                rules="required-sections known-sections section-order known-subsections",
             ),
             Group(
-                "tables",
-                en=("Tables", "Are the columns and cells correct?"),
-                ru=("Таблицы", "Верны ли колонки и заполнены ли ячейки?"),
-                rules="text-in-tables no-extra-text table-columns field-columns decision-columns full-rows"
-                " no-empty-cells",
+                "fields",
+                block=PARTS,
+                en=("Fields and invariants", "Are fields and invariants written correctly?"),
+                ru=("Реквизиты и инварианты", "Верно ли записаны реквизиты и инварианты?"),
+                rules="links-in-type-column constraint-starts-with-comparison limit-text-in-quotes"
+                " invariant-error-text",
             ),
             Group(
-                "expressions",
-                en=("Notation of conditions and actions", "Can a script read the condition and the action?"),
-                ru=("Запись условий и действий", "Может ли скрипт прочитать условие и действие?"),
-                rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison action-does-something"
+                "methods",
+                block=PARTS,
+                en=("Methods", "Are the header, the table, and the examples of a method written correctly?"),
+                ru=("Методы", "Верно ли записаны заголовок, таблица и примеры метода?"),
+                rules="method-header tables-in-items decision-columns action-does-something examples-table",
+            ),
+            Group(
+                "nested-types",
+                block=PARTS,
+                en=("Types and enumerations", "Are nested types and lists of values written correctly?"),
+                ru=("Типы и перечисления", "Верно ли записаны вложенные типы и списки значений?"),
+                rules="nested-type-items list-property-name",
+            ),
+            Group(
+                "technical",
+                block=PARTS,
+                en=("Technical part", "Are the properties and the kind of the document correct?"),
+                ru=("Техническое соответствие", "Верно ли указаны свойства и вид документа?"),
+                rules="known-properties known-kind",
+            ),
+            Group(
+                "algorithm",
+                block=PARTS,
+                en=("Algorithm", "Are all parts of an algorithm present and written correctly?"),
+                ru=("Алгоритм", "Есть ли все части алгоритма и верно ли они записаны?"),
+                rules="definition-shape required-parts part-order no-extra-text table-columns no-empty-cells"
                 " call-shape",
             ),
             Group(
-                "signs",
-                en=("Signs and formats", "Does a cell use only the signs of the standard?"),
-                ru=("Обозначения и форматы", "Использованы ли только обозначения стандарта?"),
-                rules="known-notation capital-names date-format method-header constraint-starts-with-comparison"
-                " limit-text-in-quotes invariant-error-text list-property-name",
+                "tables",
+                block=COMMON,
+                en=("Headings and tables", "Are the levels of headings, columns, and rows correct?"),
+                ru=("Заголовки и таблицы", "Верны ли уровни заголовков, колонки и строки?"),
+                rules="heading-levels one-table-per-part text-in-tables field-columns full-rows",
+            ),
+            Group(
+                "expressions",
+                block=COMMON,
+                en=("Conditions and signs", "Can a script read the cell?"),
+                ru=("Условия и обозначения", "Может ли скрипт прочитать ячейку?"),
+                rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison known-notation capital-names date-format",
             ),
             Group(
                 "links",
+                block=COMMON,
                 en=("Links", "Does the link lead to an existing place?"),
                 ru=("Ссылки", "Ведёт ли ссылка на существующее место?"),
-                rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors"
-                " links-in-type-column no-links-to-changes",
+                rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors no-links-to-changes",
             ),
             Group(
                 "proposed-changes",
+                block=COMMON,
                 en=("Proposed changes", "Can the change be moved to the document?"),
                 ru=("Предлагаемые изменения", "Можно ли перенести изменение в документ?"),
                 rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
@@ -140,7 +176,7 @@ SECTIONS = [
                 "definitions",
                 en=("Definitions and purpose", "Is every object, type, and term explained?"),
                 ru=("Определения и назначение", "Объяснены ли объект, тип и термин?"),
-                rules="definition-first definition-shape definition-says-what purpose-line type-purpose",
+                rules="definition-first definition-says-what type-purpose",
             ),
             Group(
                 "terms",

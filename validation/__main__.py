@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from validation import algorithm, object, wording
+from validation import algorithm, javascript, object, wording
 from validation.documents import Documents, open_documents
 from validation.report import Report
 from validation.settings import CHECK, FILE, OFF, TITLES, Rules, SettingsError
@@ -43,6 +43,9 @@ def check(documents: Documents) -> dict[str, Report]:
             report = wording.check(names[path], False, text, rest)
         if path in objects and path not in algorithms:
             report.add(objects[path])
+        else:  # the reader of objects runs them too
+            for note in javascript.check(text, path):
+                report.error(note.id, note.text)
         reports[path] = report.without(checked[path])
     return reports
 

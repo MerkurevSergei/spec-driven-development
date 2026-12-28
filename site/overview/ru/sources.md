@@ -14,7 +14,7 @@
 |---|---|---|---|
 | [Формулировки](https://merkurevsergei.github.io/spec-driven-development/ru/wording/quantities/) | INCOSE, ISO/IEC/IEEE 29148, NASA | Точные величины и единицы, одна мысль в предложении, запрет неопределённых слов, оговорок и местоимений | Взято |
 | [Проверка формулировок скриптом](https://merkurevsergei.github.io/spec-driven-development/ru/wording/ambiguous-expressions/) | Femmer и др. | Поиск признаков неоднозначности по словам | Совпадает |
-| [Состав документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-parts/) | ГОСТ Р 2.105-2019 | Понятие элемента документа: части со своим назначением | Взято |
+| [Разделы документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) | ГОСТ Р 2.105-2019 | Понятие элемента документа: части со своим назначением | Взято |
 | [Границы объекта](https://merkurevsergei.github.io/spec-driven-development/ru/model/object-boundaries/) | Vernon; Evans | Инвариант проверяется внутри одного объекта, другой объект указан ссылкой. Термины «агрегат» и «единый язык» | Взято |
 | [Ограничения и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/model/constraints/) | Meyer | Инвариант выполняется после создания объекта и после каждого метода, внутри метода допустимо временное нарушение | Совпадает |
 | [Выбор по условиям](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/conditions/) | DMN; Calvanese и др. | Таблица решений, выбор первой подходящей строки, поиск пропущенных случаев и недостижимых строк | Совпадает |

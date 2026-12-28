@@ -95,7 +95,10 @@ live-check button:focus-visible, live-check input:focus-visible + span { outline
 .groups { margin-top: 2rem !important; }
 .groups section { display: grid; gap: .75rem 3rem; padding: 1.5rem 0; border-top: 1px solid var(--rule); margin: 0 !important; }
 @media (min-width: 50rem) { .groups section { grid-template-columns: 4fr 7fr; } }
-.groups h2 { margin: 0; font-size: 1.2rem; line-height: 1.35; } .groups p { margin: .25rem 0 0; font-size: .9375rem; line-height: 1.5; color: var(--sl-color-gray-3); }
+.groups :is(h2, h3) { margin: 0; font-size: 1.2rem; line-height: 1.35; }
+.groups .block { font-size: 1.5rem; margin: 2.5rem 0 1rem !important; } .groups .block:first-child { margin-top: 0 !important; }
+.menu .block { padding: .5rem .5rem .125rem; font-size: .8125rem; color: var(--sl-color-gray-3); }
+ .groups p { margin: .25rem 0 0; font-size: .9375rem; line-height: 1.5; color: var(--sl-color-gray-3); }
 .groups a { color: var(--sl-color-text-accent); text-decoration: none; } .groups a:hover { text-decoration: underline; }
 .groups ul { list-style: none; margin: 0; padding: 0; } .groups li { display: flex; gap: 1rem; align-items: baseline; justify-content: space-between; margin: 0 !important; padding: .3rem 0; line-height: 1.5; }
 .groups li a { color: var(--sl-color-white); } .groups li .level { font-size: .8125rem; flex: none; }

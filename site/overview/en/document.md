@@ -64,9 +64,14 @@ A larger document: [Задача.md](https://github.com/MerkurevSergei/spec-driv
 
 | About | Rules |
 |---|---|
-| File name, kind of document, list of sections and properties | [Document parts](https://merkurevsergei.github.io/spec-driven-development/format/document-parts/) |
-| Heading levels, subsections, place of tables | [Hierarchy of sections](https://merkurevsergei.github.io/spec-driven-development/format/headings/) |
-| Columns of each table | [Tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
+| Title, file name, purpose | [Beginning of the document](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) |
+| List of sections, their order, and subsections | [Sections](https://merkurevsergei.github.io/spec-driven-development/format/sections/) |
+| Data of the object | [Fields and invariants](https://merkurevsergei.github.io/spec-driven-development/format/fields/) |
+| Table and examples of a method | [Methods](https://merkurevsergei.github.io/spec-driven-development/format/methods/) |
+| Nested types and lists of values | [Types and enumerations](https://merkurevsergei.github.io/spec-driven-development/format/nested-types/) |
+| Properties and kind of the document | [Technical part](https://merkurevsergei.github.io/spec-driven-development/format/technical/) |
+| Heading levels, columns and rows of tables | [Headings and tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
+| How to write conditions, names, and dates | [Conditions and signs](https://merkurevsergei.github.io/spec-driven-development/format/expressions/) |
 | How to write links | [Links](https://merkurevsergei.github.io/spec-driven-development/format/links/) |
 | External object | [External objects](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) |
 | Names from the code | [Link to the code](https://merkurevsergei.github.io/spec-driven-development/model/code/) |
