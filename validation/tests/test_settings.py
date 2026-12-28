@@ -172,6 +172,16 @@ class OfDocuments(unittest.TestCase):
         self.assertEqual(self.words(common + "[Правила/*]\nall = tests"), ("check", "off"))
         self.assertEqual(self.words("[Правила/*]\nall = off", "Правила/Скидка.md"), ("off", "off"))
 
+    def test_a_rule_that_the_file_does_not_name(self) -> None:
+        self.write(
+            "rules.ini", "[rules]\nall = off\ntitle-first = check\nno-pronouns = off\n[Счёт.md]\nall = cases"
+        )
+        settings = read_settings(self.folder, ["Счёт.md"])
+        named = {"title-first": "on", "no-pronouns": "off", "no-stubs": "unset"}
+        self.assertEqual({rule: settings.of("").choice(rule) for rule in named}, named)
+        self.assertEqual(settings.of("").choice("title-first", "cases"), "off")
+        self.assertEqual(settings.of("Счёт.md").choice("title-first"), "unset")  # `all` starts it again
+
     def test_the_name_of_a_document_is_stronger_than_a_pattern(self) -> None:
         text = "[Правила/Скидка.md]\nall = tests\n[*]\nall = off\n[Правила/*]\nall = check"
         self.assertEqual(self.words(text, "Правила/Скидка.md")[0], "tests")

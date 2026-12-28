@@ -1,6 +1,7 @@
 """python -m validation.catalog <file>: run every example and write the catalog for the site.
 
 The names of all the rules go to validation/known_rules.ini: the scripts check `rules.ini` of a project by it.
+Their titles go to validation/rules.json: a project shows them to people, see validation/rules.py.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from validation.catalog.english import ENGLISH
 from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
 from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
+from validation.rules import FILE
 from validation.settings import CHECK, KNOWN, OFF, TESTS
 
 SCRIPTS = {"wording": wording.CHECKS, "algorithm": algorithm.CHECKS, "object": object.CHECKS}
@@ -79,6 +81,27 @@ def known_rules(catalog: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def titles(catalog: dict[str, Any]) -> str:
+    """The rules for validation/rules.py, a rule on a line."""
+    rules = [
+        {
+            "id": check["id"],
+            "title": check["ru"]["title"],
+            "note": check["ru"]["note"],
+            "level": check["level"],
+            "kinds": check["kinds"],
+            "group": group["id"],
+            "group_title": group["ru"]["title"],
+            "section": section["id"],
+            "section_title": section["ru"]["title"],
+        }
+        for section in catalog["sections"]
+        for group in section["groups"]
+        for check in group["checks"]
+    ]
+    return "[\n" + ",\n".join(json.dumps(rule, ensure_ascii=False) for rule in rules) + "\n]\n"
+
+
 def _last_step(rule: dict[str, Any]) -> str:
     """A question stops nothing, and only objects go further than the check."""
     if rule["level"] == "unchecked":
@@ -99,6 +122,7 @@ def main(arguments: list[str]) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     KNOWN.write_text(known_rules(catalog), encoding="utf-8")
+    FILE.write_text(titles(catalog), encoding="utf-8")
     counts = {one["id"]: sum(len(group["checks"]) for group in one["groups"]) for one in catalog["sections"]}
     print(f"{path}: {sum(counts.values())} rules {counts}")
     return 0

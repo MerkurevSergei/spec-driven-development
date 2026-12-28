@@ -8,12 +8,13 @@ from pathlib import Path
 
 import validation
 from validation import javascript
-from validation.catalog.__main__ import SCRIPTS, build, known_rules
+from validation.catalog.__main__ import SCRIPTS, build, known_rules, titles
 from validation.catalog.fixtures import SHIPMENT, TASK
 from validation.catalog.model import BadExample, as_json
 from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
 from validation.catalog.steps import reached
+from validation.rules import FILE, KINDS, LEVELS, all_rules
 from validation.settings import CASES, KNOWN, TESTS
 
 ROOT = Path(validation.__file__).parents[1]
@@ -56,9 +57,11 @@ class Catalog(unittest.TestCase):
                 self.assertEqual(names_in_code(name), pages)
 
     def test_every_shown_line_is_translated_and_settings_know_every_rule(self) -> None:
-        written = KNOWN.read_text(encoding="utf-8")
-        text = "run: python -m validation.catalog site/src/data/checks.json"
-        self.assertEqual(written, known_rules(build()), text)
+        catalog, text = build(), "run: python -m validation.catalog site/src/data/checks.json"
+        self.assertEqual(KNOWN.read_text(encoding="utf-8"), known_rules(catalog), text)
+        self.assertEqual(FILE.read_text(encoding="utf-8"), titles(catalog), text)
+        self.assertTrue({rule.level for rule in all_rules()} <= set(LEVELS))
+        self.assertEqual({kind for rule in all_rules() for kind in rule.kinds}, set(KINDS))
 
     def test_marks_of_the_steps_come_from_a_run(self) -> None:
         self.assertEqual(reached(TASK), [CASES, TESTS])
