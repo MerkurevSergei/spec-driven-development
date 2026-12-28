@@ -5,7 +5,7 @@ import { T } from './src/data/words.mjs';
 
 // the scripts run on the site too: `python -m validation.catalog.pack` puts them into this folder
 const python = 'public/python';
-if (!fs.existsSync(`${python}/scripts.zip`)) throw new Error(`run: python -m validation.catalog.pack site/${python}/scripts.zip`);
+if (!fs.existsSync(`${python}/scripts.zip`)) throw new Error(`run: python -m validation.catalog.pack site/${python}`);
 for (const file of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) fs.cpSync(`node_modules/pyodide/${file}`, `${python}/pyodide/${file}`);
 fs.copyFileSync('src/browser/worker.mjs', `${python}/worker.mjs`);
 

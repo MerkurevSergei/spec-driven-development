@@ -6,6 +6,7 @@ import difflib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from validation.algorithm import table
@@ -19,6 +20,8 @@ from validation.catalog.steps import (
 from validation.report import Note, Report
 from validation.settings import CASES, CHECK
 
+# rules that the site runs in JavaScript, without Python
+RULES_IN_JS = {path.stem for path in (Path(__file__).parents[1] / "js").glob("*.mjs")}
 Words = tuple[str, str]  # title and note of a rule, title and question of a group or a section
 Run = Callable[[str], Report]
 # what a rule is about → the kinds of documents where it works
@@ -91,7 +94,7 @@ def as_json(check: Check) -> dict[str, Any]:
         "foundBy": found_by,
         "level": "error" if found[0] in report.errors else "question",
         "message": found[0].text,
-        "run": _editor(example),
+        "run": {"language": "JavaScript" if check.id in RULES_IN_JS else "Python", **_editor(example)},
         **_page(check),
     }
 

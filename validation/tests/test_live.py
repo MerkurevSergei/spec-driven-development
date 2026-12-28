@@ -16,7 +16,7 @@ ALONE = """
 import json, sys
 sys.path.insert(0, sys.argv[1])
 from validation.catalog.live import run
-print(len(json.loads(run("no-pronouns", "Сложить его с зоной."))["own"]))
+print(len(json.loads(run(*sys.argv[2:]))["own"]))
 """
 
 
@@ -35,14 +35,23 @@ class Live(unittest.TestCase):
                 with self.subTest(check=id, text=text):
                     run(id, text)
 
-    def test_the_archive_runs_without_installed_packages(self) -> None:
+    def test_the_archives_run_without_installed_packages(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            pack(Path(folder, "scripts.zip"))
+            pack(Path(folder))
+
+            def alone(*arguments: str) -> tuple[str, str]:
+                command = [sys.executable, "-I", "-S", "-X", "utf8", "-c", ALONE, folder, *arguments]
+                answer = subprocess.run(command, check=False, capture_output=True, encoding="utf-8")
+                return answer.stdout, answer.stderr
+
             with ZipFile(Path(folder, "scripts.zip")) as archive:
                 archive.extractall(folder)
-            command = [sys.executable, "-I", "-S", "-X", "utf8", "-c", ALONE, folder]
-            answer = subprocess.run(command, check=False, capture_output=True, text=True)
-            self.assertEqual(answer.stdout, "1\n", answer.stderr)
+            self.assertEqual(alone("heading-levels", "##### Решения"), ("1\n", ""))
+            # the site loads the dictionary when it sees this error
+            self.assertIn("ModuleNotFoundError: No module named 'pymorphy3'", alone("no-pronouns", "Его.")[1])
+            with ZipFile(Path(folder, "dictionary.zip")) as archive:
+                archive.extractall(folder)
+            self.assertEqual(alone("no-pronouns", "Сложить его с зоной."), ("1\n", ""))
 
 
 if __name__ == "__main__":
