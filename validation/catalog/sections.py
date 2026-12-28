@@ -123,7 +123,7 @@ SECTIONS = [
                 "constraints",
                 en=("Constraints and invariants", "Which conditions must always hold?"),
                 ru=("Ограничения и инварианты", "Какие условия должны выполняться постоянно?"),
-                rules="constraint-one-field no-limit-on-parameter defaults-keep-invariants",
+                rules="constraint-one-field no-limit-on-parameter true-as-time-goes defaults-keep-invariants",
             ),
             Group(
                 "code",

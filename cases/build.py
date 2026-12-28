@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping
 from typing import Any
 
@@ -125,12 +126,19 @@ class _MethodCases:
         self.where = f"{one.name}.{method.name}"
         self.name = f"{one.name}_{method.name}"
         self.cases: list[Case] = []
+        # A row that answers an error says itself what stays. A rule or a called method refuses when the actions
+        # before it are already done. Steps are not here: they have «Компенсация».
+        self.can_leave = (
+            method.kind == "решения"
+            and "refusal-changes-nothing" not in silent
+            and any(isinstance(part, Call) for node in actions_of(method) for part in walk(node))
+        )
 
     def group(self) -> Group:
         with located(self.where):
             if self.method.kind == "решения":
                 self._decisions()
-                if "refusal-changes-nothing" not in self.silent:
+                if self.can_leave:
                     self._check_refusals()
             else:
                 self._steps()
@@ -156,38 +164,42 @@ class _MethodCases:
                 self._not_reached(row.rule, text)
 
     def _check_refusals(self) -> None:
-        """A row that answers an error says itself what stays. A rule or a called method refuses when the actions
-        before it are already done. Steps are not here: they have «Компенсация»."""
-        if not any(isinstance(part, Call) for node in actions_of(self.method) for part in walk(node)):
-            return
         changed = changed_by(actions_of(self.method), self.object)
         rules = [r.condition for _, r in _rules(self.object) if names_in(r.condition) & changed]
-        for fields, parameters in self.search.inputs(
-            self.object, self.method, [*(row.condition for row in self.method.rows), *rules]
-        ):
-            run = _Watched(self.objects)
-            instance = run.create(self.object.name, fields)
-            before = _state(instance)
-            try:
-                run.call(instance, self.method.name, arguments_of(self.method, parameters))
-                continue
-            except NeverEnds:
-                continue
-            except MethodRefused as refusal:
-                if run.at_call is not None:
-                    after, calls = run.at_call
-                elif isinstance(refusal, RuleBroken):
-                    after, calls = _state(instance), len(run.journal)
-                else:
-                    continue
-                left = [name for name, value in after.items() if value != before[name]]
-                left += [f"{one}.{method}" for one, method, _ in run.journal[:calls]]
-                if left:
-                    raise SpecError(
-                        f"{self.where}: метод отвечает «{refusal}», а сделанное остаётся: {', '.join(left)}; "
-                        "поставьте выше строку, которая отвечает ошибкой до этих действий",
-                        "refusal-changes-nothing",
-                    ) from None
+        conditions = [*(row.condition for row in self.method.rows), *rules]
+        for found in self.search.inputs(self.object, self.method, conditions):
+            self._check_refusal(found)
+
+    def _check_refusal(self, found: Input) -> None:
+        fields, parameters = found
+        run = _Watched(self.objects)
+        instance, arguments = run.create(self.object.name, fields), arguments_of(self.method, parameters)
+        run.watch([instance, *arguments])
+        try:
+            run.call(instance, self.method.name, arguments)
+        except NeverEnds:
+            pass
+        except MethodRefused as refusal:
+            left = run.left(instance, isinstance(refusal, RuleBroken))
+            if left:
+                why = describe.rule(refusal.rule) if isinstance(refusal, RuleBroken) else f"«{refusal}»"
+                raise SpecError(
+                    f"{self.where}: метод отказывает, {why}, а сделанное остаётся: {', '.join(left)}. "
+                    f"{self._shown_input(found)}. Поставьте выше строку с ответом «Ошибка»; если это "
+                    "должно остаться, назовите действия в ней",
+                    "refusal-changes-nothing",
+                ) from None
+
+    def _shown_input(self, found: Input) -> str:
+        """Parameters and the fields that differ from the default values."""
+        fields, parameters = found
+        run = Interpreter(self.objects)
+        special = {
+            name: _value(value)
+            for name, value in fields.items()
+            if value != run.default(_field_type(self.object, name), f"{self.object.name}.{name}")
+        }
+        return self.describer.input({**special, **{name: _value(v) for name, v in parameters.items()}})
 
     def _steps(self) -> None:
         rows = self.method.rows
@@ -246,6 +258,8 @@ class _MethodCases:
 
     def _add(self, name: str, about: str, found: Input, failing: int | None = None) -> None:
         """Run the method on the input and write down what the specification gives."""
+        if self.can_leave:
+            self._check_refusal(found)
         fields, parameters = found
         step = None if failing is None else (self.object.name, self.method.name, failing)
         run = Interpreter(self.objects, failing=step)
@@ -263,18 +277,13 @@ class _MethodCases:
             result = FailedStep(failing or 0)
         after = _state(instance)
         calls = [ExternalCall(one, method, tuple(map(_value, a))) for one, method, a in run.journal]
-        special = {
-            name: _value(value)
-            for name, value in fields.items()
-            if value != run.default(_field_type(self.object, name), f"{self.object.name}.{name}")
-        }
         changes = {name: value for name, value in after.items() if value != before[name]}
         self.cases.append(
             MethodCase(
                 f"{self.name}_{name}",
                 [
                     about,
-                    self.describer.input({**special, **given}),
+                    self._shown_input(found),
                     self.describer.expected(result, changes, calls),
                 ],
                 created,
@@ -291,18 +300,52 @@ class _MethodCases:
 class _Watched(Interpreter):
     """Remembers what was done when the method called another one: that one can refuse."""
 
-    outer: Instance
-    at_call: tuple[dict[str, Value], int] | None = None  # fields and the number of external calls
+    def watch(self, values: list[Any]) -> None:
+        self.watched: dict[int, Instance] = {}
+        self._find(values)
+        self.before = self._now()
+        self.at_call: tuple[dict[tuple[int, str], Any], int] | None = None  # fields, number of external calls
+
+    def left(self, own: Instance, rule_broken: bool) -> list[str]:
+        """What stays after a refusal: changed fields and external calls."""
+        if self.at_call is None and not rule_broken:
+            return []  # the row answers the error itself
+        after, calls = self.at_call or (self._now(), len(self.journal))
+        changed = [
+            name if self.watched[number] is own else f"{self.watched[number].object.name}.{name}"
+            for (number, name), value in after.items()
+            if value != self.before[number, name]
+        ]
+        return list(dict.fromkeys(changed + [f"{one}.{method}" for one, method, _ in self.journal[:calls]]))
 
     def call(self, instance: Instance, name: str, arguments: list[Any]) -> Any:
-        if self.depth == 0:
-            self.outer = instance
         if self.depth != 1:
             return super().call(instance, name, arguments)
-        self.at_call = (_state(self.outer), len(self.journal))
+        self.at_call = (self._now(), len(self.journal))
         answer = super().call(instance, name, arguments)
         self.at_call = None
         return answer
+
+    def _find(self, value: Any) -> None:
+        if isinstance(value, Instance) and not value.object.external and id(value) not in self.watched:
+            self.watched[id(value)] = value
+            self._find([*value.values.values()])
+        for item in value if isinstance(value, list) else []:
+            self._find(item)
+
+    def _now(self) -> dict[tuple[int, str], Any]:
+        return {
+            (number, name): _named(value)
+            for number, instance in self.watched.items()
+            for name, value in instance.values.items()
+        }
+
+
+def _named(value: Any) -> Any:
+    """A linked object is compared by itself: its fields are looked at separately."""
+    if isinstance(value, Instance):
+        return id(value)
+    return [_named(item) for item in value] if isinstance(value, list) else copy.copy(value)
 
 
 def _field_type(one: Object, name: str) -> Any:

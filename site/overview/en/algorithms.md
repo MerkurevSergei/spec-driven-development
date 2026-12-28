@@ -17,6 +17,8 @@ One method can combine several kinds: for example, a row of a decision table hol
 
 A process with several participants, which BPMN (Business Process Model and Notation) shows as a diagram, is written as an object life cycle. Every parallel branch has its own field with a state. Work where a person chooses the next step is described in the same way: the conditions of the methods define the allowed actions.
 
+Not working yet: a script checks the selection of one value only in a document “Алгоритм” (algorithm). In a method the author checks the case `null` and the rule for a tie ([#153](https://github.com/MerkurevSergei/spec-driven-development/issues/153)).
+
 Not working yet: the standard has no common diagram of a process and no time limit for waiting ([#149](https://github.com/MerkurevSergei/spec-driven-development/issues/149)).
 
 ## Choice between a method and the document “Алгоритм”

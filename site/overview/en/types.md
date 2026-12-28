@@ -67,6 +67,8 @@ An enum is a subsection with the name of the type, a comment and a table of valu
 
 ### СтатусЗаказа
 
+\# Стадии заказа.
+
 | Имя | Описание |
 |---|---|
 | Новый | Оформлен, не оплачен |
@@ -96,11 +98,13 @@ The terms of domain-driven design (DDD) and their counterparts:
 | Aggregate | The document of an object. Only the object changes its fields, the others call its methods |
 | Nested entity, value object | A nested type |
 | Reference to another aggregate | `Ссылка."Заказ"`: it reads a field and calls a method, but does not assign |
-| Consistency between aggregates | A step table: compensation instead of a shared transaction |
+| Consistency between aggregates | A step table: compensation instead of a shared transaction. A refusal of another object does not start it yet ([#91](https://github.com/MerkurevSergei/spec-driven-development/issues/91)) |
 | Domain service: a calculation that belongs to no single object | The document [“Алгоритм”](algorithms.md) |
 | A system outside the project | [External object](document.md#external-object) |
 | Ubiquitous language | Names of fields, methods and terms |
 | Bounded context | The folder of the specification: inside it one name is one object. Two contexts are two folders ([#150](https://github.com/MerkurevSergei/spec-driven-development/issues/150)) |
+
+Not working yet: the script does not find an assignment to a field of another object ([#81](https://github.com/MerkurevSergei/spec-driven-development/issues/81)).
 
 Not working yet: the generator does not support a nested type in every case ([#32](https://github.com/MerkurevSergei/spec-driven-development/issues/32)).
 

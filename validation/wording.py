@@ -23,6 +23,7 @@ from validation.words import (
     in_dictionary,
     is_infinitive,
     mentions,
+    names_in,
     parses,
     same_name,
     some,
@@ -65,14 +66,21 @@ MEASURES = frozenset(
 )
 NUMBER = r"\d[\d\s]*(?:[.,:]\d+)?\s*(?:[а-я%₽$€]+\s+){0,2}"  # with a unit: «1000 рублей», «9:00»
 RANGE = re.compile(rf"\b(?:от|с)\s+{NUMBER}до\s+\d[\d\s:]*|\bмежду\s+{NUMBER}и\s+\d[\d\s:]*")
-ENDS_ARE_NAMED = re.compile(r"\bвключ|\bисключ")
-PERCENT = re.compile(r"(\S*)\s+(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))\s*([^.,;:()]*)")
-COMPARED = frozenset({"больше", "меньше", "выше", "ниже", "превышает", "до", "от", "≥", "≤", ">", "<", "="})
+# In a condition a single end is a limit too: «если сумма до 5000», «если вес 5–10 кг»
+LIMIT_IN_CONDITION = re.compile(rf"\bдо\s+{NUMBER}|(?<![\d.])\d+\s*–\s*\d+(?![\d.])")
+ENDS_ARE_NAMED = re.compile(r"\b(?:включительно|включая|исключая)\b")
+PERCENT = re.compile(r"(\S*)\s+(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))\s*([^.,;:()\d]*)")
+COMPARED = frozenset(
+    {"больше", "меньше", "более", "менее", "выше", "ниже", "превышает", "до", "от", "равен", "равна", "равно"}
+    | {"равны", "≥", "≤", ">", "<", "="}
+)
 SOON = re.compile(
-    r"\b(?:своевременно|вовремя|вскоре|скоро|немедленно|сразу(?! после)|в ближайшее время"
+    r"\b(?:своевременно|вовремя|вскоре|скоро|срочно|оперативно|немедленно|незамедлительно|в ближайшее время"
     r"|в кратчайшие сроки|как можно скорее)\b"
 )
 SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
+# Roman numerals, sizes of clothes and forms that nobody reads in full
+KNOWN_FORM = re.compile(r"[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
 ELSE = re.compile(r", иначе\b|\bв противном случае\b|\bв ином случае\b")
 HIDDEN_IF = re.compile(
     r"\bпри (?:отсутствии|наличии)\b|\bв остальных случаях\b|\bдо тех пор\b|\bкроме случаев\b"
@@ -100,9 +108,13 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
     for step in article.steps:
         for i, column in enumerate(step.columns, start=1):
             for action in column.actions:
-                report.add(_action(action), f"{step.number}.{i} {column.name}: ", f": {action.text}")
+                report.add(
+                    _action(action, bold_names(text)),
+                    f"{step.number}.{i} {column.name}: ",
+                    f": {action.text}",
+                )
     for sentence in _texts(text):
-        found = _wording(sentence)
+        found = _wording(sentence, bold_names(text))
         length = len(re.sub(r"`[^`]*`", "", sentence))
         if length > MAX_SENTENCE:
             found.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
@@ -143,8 +155,8 @@ def _found(pattern: re.Pattern[str], prose: str) -> Iterable[str]:
     return dict.fromkeys(pattern.findall(prose))
 
 
-def _wording(text: str) -> Report:
-    """Rules for any text."""
+def _wording(text: str, terms: Collection[str] = ()) -> Report:
+    """Rules for any text. terms: what the document defines, «**Крупный заказ** — от 10 000 рублей»."""
     prose, report = _prose(text), Report()
     for word in _found(TOTAL, prose):
         report.error("each-not-all", f"вместо «{word}» — «каждый» и что именно")
@@ -168,9 +180,12 @@ def _wording(text: str) -> Report:
         report.question("no-vague-words", f"«{word}» — уточнить?")
     for word in _found(SOON, prose):
         report.question("exact-time", f"«{word}» — через какое время?")
-    for found in RANGE.finditer(prose):
-        if not ENDS_ARE_NAMED.search(prose):
-            report.question("range-ends", f"«{found[0].strip()}»: входят ли сами границы?")
+    if not ENDS_ARE_NAMED.search(prose):
+        _, _, condition = prose.partition("если ")
+        ranges = [found[0].strip() for found in RANGE.finditer(prose)]
+        limits = [found[0].strip() for found in LIMIT_IN_CONDITION.finditer(condition)]
+        for limit in ranges or limits:
+            report.question("range-ends", f"«{limit}»: входит ли сама граница?")
     for before, number, after in PERCENT.findall(prose):
         if before not in COMPARED and not _is_base(after):
             report.question("percent-of-what", f"«{number}» — от чего?")
@@ -184,7 +199,7 @@ def _wording(text: str) -> Report:
             report.question("exact-reference", f"«{word}» — какой именно?")
         for word in _compared(words(clause), prose):
             report.question("full-comparison", f"«{word}» — чем что?")
-        for word in _unmeasured(words(clause), clause):
+        for word in _unmeasured(words(clause), clause, terms):
             report.question("measure-has-limit", f"«{word}» — начиная с какого числа?")
     for verb, what in re.findall(r"\b([а-я]+) (что|чего)\b", prose):
         if some(verb, "INFN") or some(verb, "VERB"):
@@ -233,35 +248,41 @@ def _compared(tokens: list[str], prose: str) -> list[str]:
     ]
 
 
-def _unmeasured(tokens: list[str], clause: str) -> list[str]:
+def _unmeasured(tokens: list[str], clause: str, terms: Collection[str]) -> list[str]:
     """«если заказ большой»: a measure in a condition without a number. «Самый большой» needs none."""
     if re.search(r"\d", clause) or "чем" in tokens or not {"если", "для", "при"} & set(tokens):
         return []
+    defined = {word for term in names_in(clause, terms) for word in tokens if _in_name(word, term)}
     return [
         word
-        for before, word in zip(["", *tokens], tokens)
-        if parses(word)[0].lemma in MEASURES
-        and parses(word)[0].tags & {"ADJF", "ADJS"}
-        and not _is(before, {"самый"})
+        for before, word, after in zip(["", *tokens], tokens, [*tokens[1:], ""])
+        if any(p.lemma in MEASURES and p.tags & {"ADJF", "ADJS"} for p in parses(word))
+        and word not in defined
+        and not any(p.lemma == "самый" for p in parses(before))
+        and not any(p.lemma == "буква" for p in parses(after))
     ]
+
+
+def _in_name(word: str, name: str) -> bool:
+    return any(same_name(word, part) for part in words(name))
 
 
 def _is_base(after: str) -> bool:
     """«от суммы», «суммы заказа», «общей суммы»."""
     for word in words(after):
-        if word == "от" or some(word, "NOUN", "gent"):
+        if word == "от" or (len(word) > 1 and some(word, "NOUN", "gent")):
             return True
         if not some(word, "ADJF", "gent"):
             return False
     return False
 
 
-def _action(action: Action) -> Report:
+def _action(action: Action, terms: Collection[str]) -> Report:
     """A cell «Действие». A call is not checked, the condition before it is."""
     if CALL.fullmatch(action.act):
         return _condition(action.condition)
     text, prose, act = action.text, _prose(action.text), _prose(action.act)
-    report = _wording(text)
+    report = _wording(text, terms)
     if not text.endswith(".") or re.search(r"[.?!]\s+[А-ЯЁ«]|;", QUOTED.sub("«»", text)):
         report.error("one-sentence", "нужно одно предложение с точкой в конце")
     report.add(_condition(action.condition))
@@ -405,11 +426,17 @@ def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> No
 
 
 def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, report: Report) -> None:
-    """A short form is explained once in the folder: «Пункт выдачи (ПВЗ)» or «**ПВЗ** — …»."""
+    """A short form is explained once in the folder: «Пункт выдачи (ПВЗ)», «(далее — ПВЗ)», «**ПВЗ** — …» or
+    a row of a table, «| ПВЗ | Пункт выдачи заказов |»."""
     everything = "\n".join([text, *rest.texts.values()])
     for word in dict.fromkeys(SHORT_FORM.findall(QUOTED.sub(" ", " . ".join(sentences)))):
-        explained = rf"\({word}\)|\b{word}\*{{0,2}} (?:—|\()"
-        if not in_dictionary(word) and not re.search(explained, everything):
+        explained = (
+            rf"\((?:далее\s*[—–-]?\s*)?{word}\)|\b{word}\*{{0,2}} (?:—|\()"
+            rf"|(?m:^\|\s*\**{word}\**\s*\|\s*[а-яёА-ЯЁa-zA-Z]+ [а-яёa-zA-Z]+)"
+        )
+        if in_dictionary(word) or KNOWN_FORM.fullmatch(word):
+            continue
+        if not re.search(explained, everything):
             report.question("short-forms-explained", f"«{word}» — как читается полностью?")
 
 

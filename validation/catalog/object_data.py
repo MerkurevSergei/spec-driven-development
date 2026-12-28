@@ -448,17 +448,34 @@ CHECKS = [
         "invariant-own-fields",
         en=(
             "An invariant uses only the fields of its own object",
-            "A field of another object changes without a check of this invariant. `Срок ≥ Сейчас` also breaks as time goes.",
+            "A field of another object changes without a check of this invariant.",
         ),
         ru=(
             "Инвариант использует только поля своего объекта",
-            "Чужое поле изменят без проверки этого инварианта. Условие `Срок ≥ Сейчас` тоже нарушится со временем.",
+            "Чужое поле изменят без проверки этого инварианта.",
         ),
         example=change(
             good="| Важность ≤ Предел |",
             bad="| Важность ≤ Предмет.Приоритет |",
             underline="Предмет.Приоритет",
             base=CASE_WITH_LIMIT,
+        ),
+    ),
+    Check(
+        "true-as-time-goes",
+        en=(
+            "A constraint does not break as time goes",
+            "Tomorrow today’s date is in the past, and the object breaks its own rule though nothing changed it.",
+        ),
+        ru=(
+            "Ограничение не нарушается со временем",
+            "Завтра сегодняшняя дата окажется в прошлом, и объект нарушит своё правило, хотя его никто не менял.",
+        ),
+        example=change(
+            good="| Когда закрыта; пусто, пока открыта | Дата? | ≤ Сейчас |",
+            bad="| Когда закрыта; пусто, пока открыта | Дата? | ≥ Сейчас |",
+            underline="≥ Сейчас",
+            base=TASK.replace("| Дата? | — |", "| Дата? | ≤ Сейчас |"),
         ),
     ),
     Check(
@@ -503,7 +520,7 @@ CHECKS = [
         ),
         example=change(
             good="| Открыта | Ещё не сделана |\n",
-            bad="| Открыта | Ещё не сделана |\n| Отложена | К ней вернутся позже |\n",
+            bad="| Открыта | Ещё не сделана |\n| Отложена | Отложена до следующего месяца |\n",
             underline="Отложена",
         ),
     ),

@@ -57,9 +57,20 @@ ASSIGN = re.compile(r"записать (`[^`]+`|«нет»)\.?", re.IGNORECASE)
 EQUALS = re.compile(r"если (.+?) — `([^`]+)`", re.IGNORECASE)
 
 LOOKS_FOR = frozenset({"найти", "выбрать"})
-NOTHING = re.compile(r"\bнет\b|\bне (?:на[йш]|подо[шй]|выбра)|\bничего\b|\bотсутству")
-BEST = re.compile(r"\bсам(?:ый|ая|ое|ую|ого|ой)\b|\bближайш|\bс наи(?:мень|боль)ш|\bс (?:миним|максим)альн")
-EQUAL = re.compile(r"\bравн|\bодинаков|\bнесколько\b")
+NOTHING = re.compile(
+    r"\bнет\b|\bне (?:на[йш]|подо[шй]|подход|выбра|определ|существ|оказал)|\bничего\b|\bотсутству|\bпуст"
+    r"|\bни од(?:ин|на|ного|ной)\b"
+)
+BEST = re.compile(
+    r"\b(?:сам(?:ый|ая|ое|ую|ого|ой)|ближайш[а-я]+|наи(?:более|менее)|с наи(?:мень|боль)ш[а-я]+"
+    r"|с (?:миним|максим)альн[а-я]+)\b"
+)
+EQUAL = re.compile(r"\bравн(?:ых|ые)\b|\bравенств|\bодинаков(?:ых|ые|ом)\b|\bнескольк")
+# «Найти сумму», «найти меньшее из двух» always give a value
+CALCULATED = frozenset({"сумма", "разность", "произведение", "частное", "количество", "доля", "среднее"})
+ONE_OF = re.compile(r"\b(?:наи)?(?:мень|боль)ш(?:ее|ую|ий) из\b")
+# The best of equal values is the same value: «самую раннюю дату»
+VALUES = frozenset({"дата", "время", "срок", "цена", "стоимость", "вес", "размер", "значение", "число"})
 
 PARTS = ("**Вход:**", "**Выход:**", "**Понятия:**", "**Результат:**")
 PARTS_ORDER = re.compile(r"Вход Выход (?:Понятия )?(?:Шаг Результат )+")
@@ -415,24 +426,38 @@ def _check_order(where: str, column: Column, report: Report) -> None:
 
 def _check_choice(where: str, column: Column, found: Algorithm, report: Report) -> None:
     """A search can find nothing or several equal things. A call has its own rows for that."""
-    later = found.columns[found.columns.index(column) :]
-    covered = any(
-        NOTHING.search(action.condition.lower())
-        and (one is column or mentions(action.condition, column.name))
-        for one in later
-        for action in one.actions
-    )
+    later = found.columns[found.columns.index(column) + 1 :]
     texts = " ".join(action.text.lower() for action in column.actions)
-    for action in column.actions:
-        if CALL.search(action.act) or not LOOKS_FOR & set(words(action.act)[:1]):
+    asked = any(_is_nothing(action, column.name) for one in later for action in one.actions)
+    for number, action in enumerate(column.actions):
+        act = plain(action.act)
+        thing = _first_noun(act)
+        if CALL.search(action.act) or ONE_OF.search(act):
             continue
-        if not covered:
-            covered = True  # one question for a column
-            report.question(
-                "nothing-found-is-covered", f"{where}: что записать, если не нашлось? {action.text}"
-            )
-        if BEST.search(action.act.lower()) and not EQUAL.search(texts):
+        if not asked and LOOKS_FOR & set(words(act)[:1]) and thing not in CALCULATED:
+            asked = True  # one question for a column
+            above, below = column.actions[:number], column.actions[number + 1 :]
+            covered = any(_is_nothing(one) for one in below)
+            covered |= any(_is_nothing(one, name) for one in above for name in (column.name, thing) if name)
+            if not covered:
+                report.question(
+                    "nothing-found-is-covered", f"{where}: что записать, если не нашлось? {action.text}"
+                )
+        best = BEST.search(act)
+        if best and _first_noun(act[best.end() :]) not in VALUES and not EQUAL.search(texts):
             report.question("tie-is-broken", f"{where}: какое взять, если подходят два? {action.text}")
+
+
+def _is_nothing(action: Action, about: str = "") -> bool:
+    """The condition says that nothing is found. about: what it has to name."""
+    found = NOTHING.search(plain(action.condition))
+    return bool(found) and (not about or mentions(action.condition, about))
+
+
+def _first_noun(text: str) -> str:
+    """«наименьшую цену заказа» → «цена»."""
+    likely = (parses(word)[0] for word in words(text))
+    return next((one.lemma for one in likely if "NOUN" in one.tags), "")
 
 
 def _is(word: str, *lemmas: str) -> bool:

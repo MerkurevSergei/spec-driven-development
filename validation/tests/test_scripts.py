@@ -143,9 +143,23 @@ class Wording(unittest.TestCase):
             ("Дорогой товар лежит на складе.", []),  # not a condition
             ("Склад открыт с 9:00 до 18:00.", ["range-ends"]),
             ("Склад открыт с 9:00 до 18:00 включительно.", []),
+            ("Если вес 5–10 килограммов, доставить.", ["range-ends"]),
+            ("Если сумма до 5000 рублей, доставить.", ["range-ends"]),
+            ("Склад открыт с 9:00 до 18:00, кроме исключений.", ["range-ends"]),
             ("Комиссия 3 процента.", ["percent-of-what"]),
+            ("Комиссия 3 % и 5 % от цены.", ["percent-of-what"]),
+            ("Комиссия более 3 %.", []),
             ("Комиссия 3 % общей суммы заказа и 5 % от цены.", []),
+            ("Для самого большого заказа нужна машина.", []),
+            ("Если посылка большая, вызвать грузчика.", ["measure-has-limit"]),
+            ("Если имя начинается с большой буквы, записать имя.", []),
+            (
+                "Для крупного заказа нужна машина. **Крупный заказ** — заказ от 10 коробок.",
+                ["measure-has-limit"],
+            ),
+            ("**Крупный заказ** — заказ от 10 коробок.\n\nДля крупного заказа нужна машина.", []),
             ("Ответить немедленно.", ["exact-time"]),
+            ("Ответить срочно.", ["exact-time"]),
             ("Ответить сразу после оплаты.", []),
             ("Проверять регулярно.", ["exact-amount"]),
         ):
@@ -163,6 +177,9 @@ class Wording(unittest.TestCase):
         self.assertTrue(asked("Груз идёт в ПВЗ."))
         self.assertFalse(asked("Груз идёт в ПВЗ.", "**Пункт выдачи** (ПВЗ) — место."))
         self.assertFalse(asked("Груз идёт в ПВЗ (пункт выдачи)."))
+        self.assertFalse(asked("Груз идёт в пункт выдачи (далее — ПВЗ)."))
+        self.assertFalse(asked("Груз идёт в ПВЗ.", "| Имя | Смысл |\n|---|---|\n| ПВЗ | Пункт выдачи |"))
+        self.assertFalse(asked("Размеры XS и XXL, глава XIV, файл PDF."))
         self.assertFalse(asked("Цена с НДС, а `ПВЗ` — код. Это НЕ склад."))
 
     def test_a_choice_of_one(self) -> None:
@@ -181,6 +198,19 @@ class Wording(unittest.TestCase):
         self.assertEqual(asked(nearest, equal), ["nothing-found-is-covered"])
         self.assertEqual(asked("| Зона | Найти наименьшую цену заказа. | 5 |"), ["nothing-found-is-covered"])
         self.assertEqual(asked("| Зона | Записать зону заказа. | центр |"), [])
+        self.assertEqual(asked("| Зона | Найти сумму заказа. | 5 |"), [])
+        self.assertEqual(asked("| Зона | Записать ближайший склад. | центр |"), ["tie-is-broken"])
+        self.assertEqual(asked("| Зона | Записать самую раннюю дату заказа. | 5 мая |"), [])
+        empty = "| Зона | Если адреса заказа нет, записать «нет». |  |"
+        find = "|  | Найти район, к которому относится адрес заказа. | центр |"
+        self.assertEqual(asked(empty, find), ["nothing-found-is-covered"])
+        self.assertEqual(asked("| Зона | Если района нет в тарифах, записать «нет». |  |", find), [])
+        self.assertEqual(
+            asked(
+                find.replace("|  |", "| Зона |"), "|  | Если ни один район не подошёл, записать «нет». |  |"
+            ),
+            [],
+        )
 
     def test_questions_about_a_definition(self) -> None:
         for text, question in (
