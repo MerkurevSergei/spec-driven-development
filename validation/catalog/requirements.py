@@ -345,4 +345,36 @@ Not working yet: test generation stops when it meets such a file ([#30](https://
 Пока не работает: если в папке есть новая редакция, генерация останавливается ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
 """,
     },
+    "no-questions": {
+        "en": """
+The script finds a question by the sign `?`. The sign is allowed in five places:
+
+| Place | Example |
+|---|---|
+| Text of the screen in the quotation marks « » | «Удалить заказ?» (delete the order?) |
+| Code | `Удалить заказ?` |
+| Type of a value that can be empty | `Дата?` (a date) |
+| Address of a link | `https://example.com/?page=1` |
+| Data in the column `Пример` (example) and in the table `Результат` (result) of an algorithm | Can you help? |
+
+In an algorithm quotation marks are for names from the documents, so a text of the screen is written as code.
+
+Proposed changes are checked too.
+""",
+        "ru": """
+Скрипт находит вопрос по знаку `?`. Знак допустим в пяти местах:
+
+| Место | Пример |
+|---|---|
+| Текст экрана в кавычках « » | «Удалить заказ?» |
+| Код | `Удалить заказ?` |
+| Тип значения, которое может быть пустым | `Дата?` |
+| Адрес ссылки | `https://example.com/?page=1` |
+| Данные в колонке `Пример` и в таблице `Результат` алгоритма | Can you help? |
+
+В алгоритме кавычки обозначают название из документов, поэтому текст экрана записывают как код.
+
+Предлагаемые изменения тоже проверяются.
+""",
+    },
 }

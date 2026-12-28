@@ -51,6 +51,7 @@ ENGLISH = {
     "**Возврат** — ряд цен из «Тарифов доставки».": "**Return** — a set of prices from the “Delivery rates”.",
     "**Возврат** — не заказ.": "**Return** — not an order.",
     "**Возврат** — заказ, который вернул покупатель.": "**Return** — an order that the customer sent back.",
+    "Покупка: товар и адрес или только товар?": "A purchase: the product and the address or only the product?",
     "Покупка (уточнить)": "A purchase (to be clarified)",
     "Покупка: товар и адрес": "A purchase: the product and the address",
     "Покупка (товар и адрес": "A purchase (the product and the address",

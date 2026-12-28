@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
-from validation.algorithm import CALL, Action, blocks_of, parse, table, without_title
+from validation.algorithm import CALL, STEP_HEAD, Action, blocks_of, parse, table, without_title
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -90,6 +90,14 @@ DOUBLE_NOT = re.compile(r"\bне может не\b|\bнельзя не\b")
 ORDER = re.compile(r"\b(?:затем|потом|сначала|позже|после этого)\b")
 PURPOSE = re.compile(r"\b(?:чтобы|потому что|так как|поскольку|то есть|например)\b")
 STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$", re.IGNORECASE)
+FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | re.DOTALL)
+# «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
+OPTIONAL_TYPE = re.compile(
+    r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\" *)\?(?= *(?:[|\]),=]|$))"
+)
+INNER_QUOTE = re.compile(r"«[^«»]*»")
+LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
+ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&])")  # not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
 HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
 
@@ -120,6 +128,7 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
             found.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
         report.add(found, after=f": {sentence[:60]}")
     _check_marks(text, report)
+    report.add(check_questions(text, is_algorithm))
     _check_first(name, is_algorithm, text, report)
     if is_algorithm:  # elsewhere «quotes» are both a citation and a reference: a program cannot tell
         _check_quoted(name, text, rest, report)
@@ -131,7 +140,10 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
 
 
 def check_notes(notes: Collection[str], rest: Documents) -> Report:
-    """Check separate notes, such as comments and descriptions in the document of an object. All are questions."""
+    """Check separate notes, such as comments and descriptions in the document of an object. All are questions.
+
+    `check_questions` is a separate call: it needs the whole document.
+    """
     report, text = Report(), "\n\n".join(notes)
     for sentence in _sentences(text):
         report.add(_wording(sentence), after=f": {sentence[:60]}")
@@ -140,6 +152,56 @@ def check_notes(notes: Collection[str], rest: Documents) -> Report:
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
     return report.as_questions()
+
+
+def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) -> Report:
+    """Questions of the author. A text for the user, code, an address and the type «Дата?» are not questions.
+
+    stubs: «???» is a question too. It is for the texts where nobody looks for `no-stubs`.
+    """
+    what = (
+        "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках», в алгоритме — как `код`)"
+    )
+    report = Report()
+    for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
+        bare = re.sub(r"`[^`]*`", _blank, line)
+        for allowed in (INNER_QUOTE, INNER_QUOTE, LINK_ADDRESS, OPTIONAL_TYPE):  # twice: «Удалить «Лампу»?»
+            bare = allowed.sub(_blank, bare)
+        for mark in ASKED.finditer(bare):
+            if len(mark[0]) > 2 and not stubs:
+                continue
+            starts = [end.start() + 1 for end in re.finditer(r"[.!?|]\s", bare[: mark.start()])]
+            asked = line[starts[-1] if starts else 0 : mark.start()].strip(" #|>*_\\-")
+            shown = f"{asked}?" if len(asked) <= 60 else f"{asked[:60]}…"
+            if not re.search(r"\w", asked):  # a cell «?»: only the line up to the mark says where it is
+                before = line[: mark.end()].strip()
+                shown = before if len(before) <= 60 else f"{before[:30]}…{before[-29:]}"
+            report.error("no-questions", f"{what}: {shown}")
+    return report
+
+
+def _blank(match: re.Match[str]) -> str:
+    """Spaces of the same length: places in the line stay the same."""
+    return " " * len(match[0])
+
+
+def _without_data(text: str, is_algorithm: bool) -> str:
+    """The text without examples of an algorithm: «Can you help?» in «Пример» and «Результат» is a value.
+
+    A proposed change has the same tables with «Изменение» before them.
+    """
+    kept = [text[: len(text) - len(without_title(text))].strip()]
+    for block in blocks_of(text):
+        rows = table(block)
+        if rows:
+            head = [cell.strip("*") for cell in rows[0]]
+            changed = head[0] == "Изменение"
+            if head[changed:] == STEP_HEAD:
+                block = "\n".join(f"| {' | '.join(row[:-1])} |" for row in rows)
+            elif head[changed : changed + 1] == ["№"] and (is_algorithm or changed):
+                continue
+        kept.append(block)
+    return "\n\n".join(kept)
 
 
 def _prose(text: str) -> str:

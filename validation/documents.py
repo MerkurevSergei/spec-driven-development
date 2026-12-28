@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from validation.document import INTEGRATIONS, PROPOSED
@@ -23,6 +23,7 @@ class Documents:
     texts: dict[str, str]  # every document of the folder: path → text
     chosen: list[str]  # paths from the command
     settings: Settings
+    proposed: dict[str, str] = field(default_factory=dict)  # changes that are not in force: path → text
 
     def at(self, step: str) -> dict[str, frozenset[str]]:
         """Documents that the step works with → rules that say nothing. Algorithms have only the check."""
@@ -34,10 +35,13 @@ class Documents:
         }
 
     def is_algorithm(self, path: str) -> bool:
-        return bool(ALGORITHM.search(self.texts[path])) and not self.is_object(path)
+        return bool(ALGORITHM.search(self._text(path))) and not self.is_object(path)
 
     def is_object(self, path: str) -> bool:
-        return bool(OBJECT.search(self.texts[path]))
+        return bool(OBJECT.search(self._text(path)))
+
+    def _text(self, path: str) -> str:
+        return self.texts[path] if path in self.texts else self.proposed[path]
 
     def as_objects(self, step: str) -> dict[str, str]:
         """Texts for the reader of objects. Documents of the step go first: a repeat is a mistake of the other one."""
@@ -53,16 +57,21 @@ def open_documents(paths: Sequence[Path]) -> Documents:
             raise SettingsError(f"{path}: нет такой папки или документа .md")
     full = [path.resolve() for path in paths]
     root = _root(full)
-    texts = {
-        path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
-        for path in sorted(root.rglob("*.md"))
-        if PROPOSED not in path.relative_to(root).parts[:-1]
-    }
-    chosen = [name for name in texts if any(path in (root / name, *(root / name).parents) for path in full)]
+    found = {path.relative_to(root): path.read_text(encoding="utf-8") for path in sorted(root.rglob("*.md"))}
+    texts = {path.as_posix(): text for path, text in found.items() if PROPOSED not in path.parts[:-1]}
+    changes = {path.as_posix(): text for path, text in found.items() if PROPOSED in path.parts[:-1]}
+
+    def is_chosen(name: str) -> bool:
+        return any(path in (root / name, *(root / name).parents) for path in full)
+
+    chosen = [name for name in texts if is_chosen(name)]
+    proposed = {name: text for name, text in changes.items() if is_chosen(name)}
     for given, path in zip(paths, full):
         if path.is_file() and path.relative_to(root).as_posix() not in chosen:
-            raise SettingsError(f"{given}: документы из папки «{PROPOSED}» не читаются")
-    return Documents(texts, chosen, read_settings(root, texts))
+            raise SettingsError(f"{given}: документы из папки «{PROPOSED}» проверяются только всей папкой")
+    # a section for all the proposed changes stays when the last of them is done
+    settings = read_settings(root, [*texts, *changes, f"{PROPOSED}/*.md"])
+    return Documents(texts, chosen, settings, proposed)
 
 
 def _root(paths: list[Path]) -> Path:

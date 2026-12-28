@@ -13,6 +13,7 @@
 | Блок | Источник | Общая идея | Связь |
 |---|---|---|---|
 | [Формулировки](https://merkurevsergei.github.io/spec-driven-development/ru/wording/quantities/) | INCOSE, ISO/IEC/IEEE 29148, NASA | Точные величины и единицы, одна мысль в предложении, запрет неопределённых слов, оговорок и местоимений | Взято |
+| [Построение предложений](https://merkurevsergei.github.io/spec-driven-development/ru/wording/sentence-structure/) | W3C; учебник «Русский язык и культура речи» | Требование в форме утверждения, отказ от вопросительных предложений | Совпадает |
 | [Проверка формулировок скриптом](https://merkurevsergei.github.io/spec-driven-development/ru/wording/ambiguous-expressions/) | Femmer и др. | Поиск признаков неоднозначности по словам | Совпадает |
 | [Разделы документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) | ГОСТ Р 2.105-2019 | Понятие элемента документа: части со своим назначением | Взято |
 | [Границы объекта](https://merkurevsergei.github.io/spec-driven-development/ru/model/object-boundaries/) | Vernon; Evans | Инвариант проверяется внутри одного объекта, другой объект указан ссылкой. Термины «агрегат» и «единый язык» | Взято |
@@ -61,6 +62,8 @@
 | [Wheaton, Herber. Digital requirements engineering with an INCOSE-derived SysML meta-model](https://arxiv.org/abs/2401.16330) | Список 42 правил и 15 характеристик INCOSE |
 | [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html), разработка требований | Критерии формулировки требований по статье Femmer и др. Полный текст платный |
 | [NASA Systems Engineering Handbook, приложение C](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) | Рекомендации по формулировке требований |
+| [Understanding WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/intro), W3C | Критерий в форме утверждения, истинного или ложного |
+| [Русский язык и культура речи](https://studme.org/259668/literatura/ofitsialno_delovoy_stil), учебник, глава об официально-деловом стиле | Отказ от вопросительных предложений |
 | [Femmer и др. Rapid Quality Assurance with Requirements Smells](https://arxiv.org/abs/1611.08847) | Раздел о признаках неудачных требований |
 | [ГОСТ Р 2.105-2019](https://protect.gost.ru/gost/details/0dd3cdfa-c15a-47b3-9e3b-4a90a43005c8), общие требования к текстовым документам | Пункт 3.1.7 |
 | [Vernon. Effective Aggregate Design](https://dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf) | Части 1 и 2 |

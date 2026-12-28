@@ -135,6 +135,98 @@ class Wording(unittest.TestCase):
                     wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors, []
                 )
 
+    def test_questions(self) -> None:
+        for text, asked in (
+            ("Кто платит за доставку?", True),
+            ("## Кто платит", False),
+            ("## Кто платит?", True),
+            ("- **Кто платит?** Покупатель.", True),
+            ("| Кто платит? | Покупатель |", True),
+            ("Адрес (?) из заказа.", True),
+            ("Кто платит??", True),
+            ("Кто платит?!", True),
+            ("Кто платит? Покупатель.", True),
+            ("Указана ли Дата?", True),
+            ("Показать «Удалить заказ?».", False),
+            ("Показать `Удалить заказ?`.", False),
+            ("```\nКто платит?\n```", False),
+            ("```\nКод\n```\nКто платит?", True),
+            ("| Срок | Дата? |", False),
+            ("| Цена | Число(7, 2)? |", False),
+            ('| Заказ | [Ссылка."Заказ"?](Заказ.md) |', False),
+            ("| Даты | Список.Дата? |", False),
+            ("### Закрыть(Срок: Дата?)", False),
+            ("Открыть https://example.com/?заказ=1.", False),
+            ("Адрес ???", False),  # no-stubs says it
+            ("_Кто платит?_ Покупатель.", True),
+            ("| Число? Или название |", True),
+            ("| Имя | Строка? |", False),
+            ("| Имя | Строка(20)? = Пусто |", False),
+            ("| Срочная | Булево? |", False),
+            ("Показать «Удалить заказ «Лампа»?».", False),
+            ("Показать «Удалить?» Кто показывает?", True),
+            ("Вызвать [закрытие](Заказ.md#Закрыть(Вес:%20Число(5,%202),%20Срок:%20Дата?)).", False),
+            ("Открыть /orders?page=1.", False),
+            ("Комиссия ?%.", True),
+            ("Открыть https://example.com/orders?$top=5.", False),
+            ("Открыть https://example.com/orders?", True),
+            ("```Код``` стоит в строке.\nКто платит?", True),
+            ("~~~\nКто платит?\n~~~", False),
+            ("```\nКто платит?", False),
+            ('| Почта | [Ссылка."Почта"](Интеграции/Почта.md)? |', False),
+        ):
+            with self.subTest(text=text):
+                report = wording.check("Доставка", True, f"# Доставка\n\n{text}\n", OTHERS)
+                self.assertEqual(
+                    [n.id for n in report.errors if n.id == "no-questions"], ["no-questions"] * asked
+                )
+                notes = wording.check("Доставка", False, f"# Доставка\n\n{text}\n", OTHERS)
+                self.assertEqual([n.id for n in notes.errors if n.id == "no-questions"], [])
+                self.assertEqual("no-questions" in [n.id for n in notes.questions], asked)
+
+    def test_a_remark_shows_the_question(self) -> None:
+        text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
+        self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])
+        self.assertEqual(self.asked("| Зона | «Центр» входит в зону? | да |"), ["«Центр» входит в зону?"])
+        self.assertEqual(self.asked("Склад закрыт. «Срочная» нужна?"), ["«Срочная» нужна?"])
+        self.assertEqual(self.asked("| Вес | Вес посылки | ? |"), ["| Вес | Вес посылки | ?"])
+        row = "| ДатаЗакрытия | Когда закрыта; пусто, пока открыта | Дата? | ? |"
+        self.assertEqual(self.asked(row), ["| ДатаЗакрытия | Когда закрыта…сто, пока открыта | Дата? | ?"])
+        self.assertEqual(self.asked(f"Нужен ли {'склад ' * 20}?"), [f"Нужен ли {'склад ' * 20}"[:60] + "…"])
+
+    def asked(self, text: str, is_algorithm: bool = False, stubs: bool = False) -> list[str]:
+        found = wording.check_questions(text, is_algorithm, stubs).errors
+        return [note.text.partition(": ")[2] for note in found]
+
+    def test_questions_of_a_proposed_change(self) -> None:
+        step = "| Изменение | Заполняется | Действие | Пример |\n|---|---|---|---|\n"
+        self.assertEqual(self.asked(f"{step}| Добавить | Просьба | Найти просьбу. | Can you help? |"), [])
+        self.assertEqual(self.asked(f"{step}| Добавить | Просьба | Нужна? | Can you help? |"), ["Нужна?"])
+        self.assertEqual(
+            self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"), []
+        )
+        self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
+
+    def test_data_of_an_algorithm_is_not_a_question(self) -> None:
+        for old, new, asked in (
+            ("| Тверская, 5 — центр |", "| Can you help? |", 0),
+            ("| 1 | Чайник, Тверская, 5 |", "| 1 | Can you help? |", 0),
+            (SUM, "Кто складывает?", 1),
+            ("**Шаг 2. Подпись**", "**Шаг 2. Подпись?**", 1),
+            ("Как подписать посылку", "Как подписать посылку?", 1),
+            ("# Отправка\n", "# Отправка?\n", 1),
+        ):
+            with self.subTest(new=new):
+                self.assertIn(old, SHIPMENT)
+                found = wording.check("Отправка", True, SHIPMENT.replace(old, new, 1), OTHERS).errors
+                self.assertEqual([n.id for n in found].count("no-questions"), asked)
+        bold = SHIPMENT.replace(
+            "| Заполняется | Действие | Пример |", "| **Заполняется** | **Действие** | **Пример** |"
+        )
+        self.assertEqual(self.asked(bold.replace("Тверская, 5 — центр", "Can you help?"), True), [])
+        numbered = "| № | Описание |\n|---|---|\n| 1 | Кто платит? |"
+        self.assertEqual(self.asked(numbered), ["Кто платит?"])
+
     def test_measures(self) -> None:
         for text, expected in (
             ("Для дорогих товаров нужна страховка.", ["measure-has-limit"]),
@@ -252,6 +344,37 @@ class CommandLine(unittest.TestCase):
         self.assertIn(
             "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n", out
         )
+
+    def test_questions_in_objects_and_in_proposed_changes(self) -> None:
+        files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
+        change = "предлагаемые-изменения/срок.md"
+        files["Задача.md"] = files["Задача.md"].replace("| Модуль | `", "| Модуль | Какой??? `")
+        files[change] = "# Срок\n\nTODO ???\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
+        version = "предлагаемые-изменения/Отправка.md"
+        files[version] = SHIPMENT.replace("| 1 | Чайник, Тверская, 5 |", "| 1 | Can you help? |").replace(
+            SUM, "Нужна?"
+        )
+        code, out = self.run_on(files)
+        self.assertEqual(code, 0)
+        found = [line for line in out.split("\n") if "[no-questions]" in line]
+        self.assertEqual(
+            [line.partition(":")[0] + line.rpartition(":")[2] for line in found],
+            [
+                "Задача.md Какой? [no-questions]",
+                f"{version} Нужна? [no-questions]",
+                f"{change} TODO? [no-questions]",
+                f"{change} Нужен ли срок? [no-questions]",
+            ],
+        )
+        self.assertEqual([line for line in out.split("\n") if change in line], found[2:])
+        self.assertIn("4 documents: 0 errors", out)
+        self.assertNotIn("Пропущено", out)
+        del files[version]
+        for section in (change, "предлагаемые-изменения/*"):
+            code, out = self.run_on({**files, "rules.ini": f"[{section}]\nno-questions = off\n"})
+            self.assertEqual(code, 0)
+            self.assertIn("2 documents: 0 errors", out)
+            self.assertNotIn(change, out)
 
 
 if __name__ == "__main__":

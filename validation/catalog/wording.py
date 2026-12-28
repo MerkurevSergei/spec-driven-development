@@ -484,6 +484,22 @@ CHECKS = [
         ),
     ),
     Check(
+        "no-questions",
+        en=(
+            "The text has no questions",
+            "A question means that the decision is not made yet. The answer is written as a statement.",
+        ),
+        ru=(
+            "Текст не содержит вопросов",
+            "Вопрос означает, что решение не принято. Ответ записывают утверждением.",
+        ),
+        example=about(
+            good="Покупка: товар и адрес",
+            bad="Покупка: товар и адрес или только товар?",
+            underline="или только товар?",
+        ),
+    ),
+    Check(
         "paired-marks",
         en=(
             "Every bracket and quotation mark is closed",

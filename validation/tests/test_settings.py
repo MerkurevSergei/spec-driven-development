@@ -242,10 +242,21 @@ class OfDocuments(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("«Слова» [known-types] (на этот документ ссылаются", out)
 
+    def test_a_section_for_proposed_changes_stays_without_them(self) -> None:
+        for section in ("предлагаемые-изменения/*", "предлагаемые-изменения/*.md"):
+            self.write("rules.ini", f"[{section}]\nno-questions = off\n")
+            for step in (check_main, cases_main, generation_main):
+                with self.subTest(section=section, step=step.__module__):
+                    self.assertEqual(self.run_step(step)[0], 0)
+        for section in ("предлагаемые-изменения", "предлагаемые-изменения/"):  # these would do nothing
+            self.write("rules.ini", f"[{section}]\nno-questions = off\n")
+            self.assertIn("может быть, «предлагаемые-изменения/*.md»?", self.run_step(check_main)[1])
+
     def test_wrong_paths(self) -> None:
         self.assertIn("нет такой папки или документа", self.run_step(check_main, "Нет.md")[1])
         self.write("предлагаемые-изменения/Задача.md", TASK)
-        self.assertIn("не читаются", self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1])
+        self.assertIn("только всей папкой", self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1])
+        self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Задача.md")[1])
         for one in ("а", "б"):
             self.write(f"{one}/Дело.md", CASE)
             self.write(f"{one}/rules.ini", "[rules]\nall = check")
