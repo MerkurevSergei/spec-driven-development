@@ -10,6 +10,7 @@ import validation
 from validation.catalog.__main__ import SCRIPTS, build, known_rules
 from validation.catalog.fixtures import SHIPMENT, TASK
 from validation.catalog.model import BadExample, as_json
+from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
 from validation.catalog.steps import reached
 from validation.settings import CASES, KNOWN, TESTS
@@ -69,6 +70,15 @@ class Catalog(unittest.TestCase):
             as_json(replace(next(check for check in checks if check.checked), checked=False))
         with self.assertRaisesRegex(BadExample, "the bad example gives"):
             as_json(replace(next(check for check in checks if not check.checked), checked=True))
+
+    def test_a_requirement_belongs_to_a_rule_and_both_languages_have_the_same_rows(self) -> None:
+        self.assertLessEqual(
+            REQUIREMENTS.keys(), {check.id for checks in SCRIPTS.values() for check in checks}
+        )
+        for rule, text in REQUIREMENTS.items():
+            with self.subTest(rule=rule):
+                en, ru = (re.findall(r"^\|", text[language], re.MULTILINE) for language in ("en", "ru"))
+                self.assertEqual(len(en), len(ru))
 
     def test_every_rule_stands_in_one_group_and_groups_are_short(self) -> None:
         groups = [group for section in SECTIONS for group in section.groups]

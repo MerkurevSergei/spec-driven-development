@@ -195,11 +195,11 @@ CHECKS = [
         "text-in-tables",
         en=(
             "The rules of an object are only in tables",
-            "A rule in a paragraph is not checked. An explanation starts with \\#.",
+            "A rule in a paragraph is not checked.",
         ),
         ru=(
             "Правила объекта записаны только в таблицах",
-            "Правило из абзаца не проверяется. Пояснение начинают с \\#.",
+            "Правило из абзаца не проверяется.",
         ),
         example=change(
             good="### Закрыть()\n\n\\# Задачу закрывают один раз.\n",
@@ -212,11 +212,11 @@ CHECKS = [
         "heading-levels",
         en=(
             "A document has at most four levels of headings",
-            "The levels: document, section, subsection, item.",
+            "The standard gives no meaning to the fifth level.",
         ),
         ru=(
             "В документе не больше четырёх уровней заголовков",
-            "Уровни: документ, раздел, подраздел, пункт.",
+            "У заголовка пятого уровня в стандарте нет значения.",
         ),
         example=change(
             good="#### Решения",
@@ -228,11 +228,11 @@ CHECKS = [
         "known-subsections",
         en=(
             "The names of subsections follow the standard",
-            "The data section can have “Реквизиты” (fields) and “Инварианты” (invariants).",
+            "The data section cannot have a subsection “Правила” (rules).",
         ),
         ru=(
             "Названия подразделов соответствуют стандарту",
-            "В разделе данных допустимы «Реквизиты» и «Инварианты».",
+            "В разделе данных нет подраздела «Правила».",
         ),
         example=change(
             good="### Инварианты",
@@ -263,11 +263,11 @@ CHECKS = [
         "tables-in-items",
         en=(
             "A method with examples has two items",
-            "The first item is “Решения” (decisions) or “Шаги” (steps), the second is “Примеры” (examples).",
+            "Each table needs its own heading.",
         ),
         ru=(
             "Метод с примерами разделён на два пункта",
-            "Первый пункт — «Решения» или «Шаги», второй — «Примеры».",
+            "Каждой таблице нужен свой заголовок.",
         ),
         example=change(
             good="#### Решения\n\n",
@@ -430,11 +430,11 @@ CHECKS = [
         "known-kind",
         en=(
             "The kind of the document is in the list of allowed kinds",
-            "Allowed: “Объект” (object) and “Внешний объект” (external object). The rules depend on the kind.",
+            "The kind decides which sections the document needs.",
         ),
         ru=(
             "Вид документа указан из списка допустимых",
-            "Допустимы «Объект» и «Внешний объект». От вида зависят правила.",
+            "От вида зависит, какие разделы нужны документу.",
         ),
         example=change(
             good="| Вид | Объект |",
@@ -446,9 +446,12 @@ CHECKS = [
         "known-properties",
         en=(
             "The properties of the document are in the list of allowed ones",
-            "Allowed: kind, module and storage.",
+            "A property with a typo in its name would look missing.",
         ),
-        ru=("Свойства документа указаны из списка допустимых", "Допустимы вид, модуль и хранение."),
+        ru=(
+            "Свойства документа указаны из списка допустимых",
+            "Свойство с опечаткой в названии считалось бы пропущенным.",
+        ),
         example=change(good="| Модуль |", bad="| Файл |", underline="Файл"),
     ),
     Check(
@@ -552,6 +555,43 @@ CHECKS = [
         checked=False,
     ),
     Check(
+        "no-work-status",
+        en=(
+            "The specification has no statuses of work",
+            "The document says how the system must work, and not who does what now.",
+        ),
+        ru=(
+            "Спецификация не содержит статусов работы",
+            "Документ описывает, как должна работать система, а не ход разработки.",
+        ),
+        example=change(
+            good="| Статус | Открыта или закрыта |",
+            bad="| Статус | Открыта или закрыта (в разработке) |",
+            underline="(в разработке)",
+        ),
+        checked=False,
+    ),
+    Check(
+        "change-file-place",
+        en=(
+            "A proposed change is in its own folder",
+            "Next to the documents the change reads like a second document of the object.",
+        ),
+        ru=(
+            "Предлагаемое изменение находится в отдельной папке",
+            "Рядом с документами изменение выглядит как ещё один документ объекта.",
+        ),
+        example=change(
+            good="# Срок",
+            bad="# Срок",
+            underline="срок.md",
+            shown=(lines("срок.md"), lines(PROPOSED)),
+            base=CHANGE,
+            file=PROPOSED,
+        ),
+        checked=False,
+    ),
+    Check(
         "change-names-its-place",
         en=(
             "The heading of a change links to the changed part",
@@ -574,9 +614,12 @@ CHECKS = [
         "change-action",
         en=(
             "Every row has a kind of change",
-            "Allowed: “Добавить” (add), “Изменить” (change) and “Удалить” (delete).",
+            "The kind says what to do with the row of the document.",
         ),
-        ru=("Для каждой строки указан вид изменения", "Допустимы «Добавить», «Изменить» и «Удалить»."),
+        ru=(
+            "Для каждой строки указан вид изменения",
+            "Вид изменения показывает, что сделать со строкой документа.",
+        ),
         example=change(
             good="| Изменить |",
             bad="| Поправить |",
@@ -638,6 +681,29 @@ CHECKS = [
                     "предлагаемые-изменения/срок.md\n## [Задача: Закрыть()](../Задача.md#Закрыть())\n"
                     + CHANGE_ROW.strip()
                 ),
+            ),
+            base=CHANGE,
+            file=PROPOSED,
+        ),
+        checked=False,
+    ),
+    Check(
+        "new-version-file",
+        en=(
+            "The new version of a whole document stands next to the document",
+            "The current version stays in force until the work is finished.",
+        ),
+        ru=(
+            "Новая редакция всего документа находится рядом с ним",
+            "Прежняя редакция действует, пока работа не закончена.",
+        ),
+        example=change(
+            good="# Срок",
+            bad="# Срок",
+            underline="предлагаемые-изменения/Задача.md",
+            shown=(
+                lines("предлагаемые-изменения/Задача.md"),
+                lines("Задача.md\nЗадача.предлагаемое-изменение.md"),
             ),
             base=CHANGE,
             file=PROPOSED,

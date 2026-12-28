@@ -1,103 +1,84 @@
 # Document structure
 
-One document describes one object: its data and its behavior. The number of classes in the code does not matter.
-
-The kind of the document is written in the row `Вид` (kind) of the section “Техническое соответствие” (technical part). There are two kinds: `Объект` (object) and `Внешний объект` (external object). A complete document: [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md).
+A specification is a folder with Markdown documents. One document describes one object: for example, an order, an account or a customer.
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.
 
-## Folder structure
+## Parts of a document
 
-| Content | Location |
+| Section | Which question it answers |
 |---|---|
-| The specification | All `.md` files in the folder of the specification and in its subfolders |
-| External objects | `Интеграции/` (integrations) |
-| Proposed changes | `предлагаемые-изменения/` (proposed changes). They give no tests |
+| Реквизиты и инварианты (fields and invariants) | What is known about the object, and what is always true for it |
+| Методы (methods) | What the object does |
+| Типы и перечисления (types and enums) | Which values are allowed: for example, the stages of an order |
+| Техническое соответствие (technical part) | Which code implements the object |
 
-The file has the name of the object, and so does the heading of the document: `Заказ.md`, `# Заказ` (order). The class in the code and the names of the tests use this name too.
+Everything that a script checks is written in tables. A line that starts with `\#` is a comment for a person.
 
-## Heading levels
+## Example
 
-| Heading | Part | Where it ends |
-|---|---|---|
-| `#` | Document | At the end of the file |
-| `##` | Section | Before the next `##` |
-| `###` | Subsection | Before the next `###` or `##` |
-| `####` | Item | Before the next `####`, `###` or `##` |
+An order is created with the status “Новый” (new). The method “Оплатить” (pay) makes it “Оплачен” (paid) and refuses a second payment.
 
-A part has either one table or smaller parts. The only other thing allowed is a comment: a line that starts with `\#`. The generator skips comments, so no rules are written there.
+```markdown
+# Заказ
 
-## Sections of an object document
+\# Покупка в магазине: заказ оформляют и оплачивают.
 
-| Section | What it holds | Subsections | Required |
+## Реквизиты и инварианты
+
+### Реквизиты
+
+| Имя | Описание | Тип | Ограничение |
 |---|---|---|---|
-| Реквизиты и инварианты (fields and invariants) | The data of the object and the rules that keep it consistent | Реквизиты (fields), Инварианты (invariants) | Yes, with the subsection “Реквизиты” |
-| Методы (methods) | The behavior of the object | One for each method | If there is behavior |
-| Типы и перечисления (types and enums) | Enums and nested types of this object | One for each type | If there are any |
-| Техническое соответствие (technical part) | Kind, module, storage | None | Yes |
+| Статус | Стадия заказа | [Ссылка."СтатусЗаказа"](#СтатусЗаказа) = Новый | — |
+| Сумма | Цена в рублях | Число(7) | ≥ 0 |
 
-## Table columns
+## Методы
 
-The generator recognises a table by the names and the order of its columns. A cell without a value holds `—`.
+### Оплатить()
 
-| Where | Columns | In English |
-|---|---|---|
-| Fields | `Имя \| Описание \| Тип \| Ограничение` | Name, description, type, constraint |
-| Invariants | `Правило \| Условие \| Ошибка` | Rule, condition, error |
-| Method with a decision table | `Правило \| Условие \| Действия \| Ответ` | Rule, condition, actions, answer |
-| Method with a step table | `Правило \| Шаг \| Условие \| Действия \| Компенсация` | Rule, step, condition, actions, compensation |
-| Examples of a method | `Правило \| Реквизиты \| Параметры` | Rule, fields, parameters |
-| Enum | `Имя \| Описание`, then columns of properties | Name, description |
-| Technical part | `Свойство \| Значение` | Property, value |
+| Правило | Условие | Действия | Ответ |
+|---|---|---|---|
+| ПовторнаяОплата | Статус ≠ Новый | — | Ошибка «Заказ уже оплачен» |
+| Оплата | — | Статус := Оплачен | — |
 
-The table of a method stands right in its subsection. If the method has examples, both tables move into items: “Решения” (decisions) or “Шаги” (steps), then “Примеры” (examples). A nested type always has items: “Реквизиты”, then, if needed, “Инварианты”.
+## Типы и перечисления
 
-## Technical part
+### СтатусЗаказа
 
-| Property | Value | When it is needed |
-|---|---|---|
-| Вид (kind) | `Объект` or `Внешний объект` | Always |
-| Модуль (module) | The code file with the class of the object | Always |
-| Хранение (storage) | Where and how the object is stored | Only for an object that is stored |
+\# Стадии заказа.
 
-Names from the code stand only here. The rest of the document is read without knowing the code.
-
-## External object
-
-An external object is a mail server, a payment gateway, a log: a system whose behavior the specification does not describe. Its document names only the methods that the code calls.
-
-| Section | What it holds | Required |
-|---|---|---|
-| Методы (methods) | Headings of methods, without tables | Yes |
-| Типы и перечисления (types and enums) | Only enums for parameters and answers | If there are any |
-| Техническое соответствие (technical part) | `Вид` and `Модуль` | Yes |
-
-## Links
-
-A link looks like this: `[Clear name](path.md#Heading)`. The path starts from the document, a space in the heading is `%20`. A linked heading is used once in its document. HTML anchors are not used: some editors, such as Obsidian, do not support them.
-
-## Proposed changes
-
-A specification has no statuses. CI shows the state of the work: a passed check means that the code agrees with the specification, a failed one means that the work is not finished. Ideas for the future are kept outside the specification.
-
-A proposed change is work that starts now. It is a file `предлагаемые-изменения/<topic>.md`. It has one section for each changed part, and the heading of the section is a link to that part. The table is the same as in the changed part, with the column `Изменение` (change) in front.
-
-Example: `### [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay)
-
-| Изменение | Правило | Условие | Действия | Ответ |
-|---|---|---|---|---|
-| Изменить | Оплата | — | Статус := Оплачен; ДатаОплаты := Сейчас | — |
-
-| Kind of change | Content of the row |
+| Имя | Описание |
 |---|---|
-| Добавить (add) | A new row |
-| Изменить (change) | The whole new version of the row |
-| Удалить (delete) | The row to delete |
+| Новый | Оформлен, не оплачен |
+| Оплачен | Оплата получена, конечное состояние |
 
-When the change is done, the row moves into the document and leaves the change. An empty file is removed.
+## Техническое соответствие
 
-When the whole document changes, its new version stands next to it: `<name of the document>.предлагаемое-изменение.md`, in the usual format, without the column `Изменение`. If the name changes too, first rename the document and all links to it in a separate commit.
+| Свойство | Значение |
+|---|---|
+| Вид | Объект |
+| Модуль | `код/заказ.py` |
+```
 
-Not working yet: test generation stops when it meets such a file ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
+A larger document: [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md) (task).
 
-Rules with examples: [document parts](https://merkurevsergei.github.io/spec-driven-development/format/document-parts/), [hierarchy of sections](https://merkurevsergei.github.io/spec-driven-development/format/headings/), [tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/), [links](https://merkurevsergei.github.io/spec-driven-development/format/links/), [proposed changes](https://merkurevsergei.github.io/spec-driven-development/format/proposed-changes/), [external objects](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/), [link to the code](https://merkurevsergei.github.io/spec-driven-development/model/code/).
+## Other documents
+
+| Document | Purpose |
+|---|---|
+| External object | A system outside the project, such as a mail server. It names only the methods that the code calls |
+| [Algorithm](algorithms.md) | A way to find a value, written in sentences |
+| Proposed change | A change that is in work but is not in the code yet |
+
+## Exact requirements
+
+| About | Rules |
+|---|---|
+| File name, kind of document, list of sections and properties | [Document parts](https://merkurevsergei.github.io/spec-driven-development/format/document-parts/) |
+| Heading levels, subsections, place of tables | [Hierarchy of sections](https://merkurevsergei.github.io/spec-driven-development/format/headings/) |
+| Columns of each table | [Tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
+| How to write links | [Links](https://merkurevsergei.github.io/spec-driven-development/format/links/) |
+| External object | [External objects](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) |
+| Names from the code | [Link to the code](https://merkurevsergei.github.io/spec-driven-development/model/code/) |
+| Proposed change | [Proposed changes](https://merkurevsergei.github.io/spec-driven-development/format/proposed-changes/) |

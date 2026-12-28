@@ -164,11 +164,11 @@ CHECKS = [
         "field-columns",
         en=(
             "The columns of a data table follow the standard",
-            "The columns of fields: name, description, type, constraint.",
+            "The script recognizes a table by the names and the order of its columns.",
         ),
         ru=(
             "Колонки таблицы данных соответствуют стандарту",
-            "Колонки реквизитов: имя, описание, тип, ограничение.",
+            "Скрипт определяет таблицу по названиям и порядку колонок.",
         ),
         example=change(
             good="| Имя | Описание | Тип | Ограничение |",
