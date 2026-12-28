@@ -93,11 +93,11 @@ STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(
 FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
 OPTIONAL_TYPE = re.compile(
-    r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\")\?(?= *(?:[|\]),=]|$))"
+    r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\" *)\?(?= *(?:[|\]),=]|$))"
 )
 INNER_QUOTE = re.compile(r"«[^«»]*»")
 LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
-ASKED = re.compile(r"(?<!\?)\?{1,2}(?![^\W_]|[?/=&%])")  # not a stub «???» and not a part of an address
+ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&%])")  # not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
 HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
 
@@ -154,17 +154,23 @@ def check_notes(notes: Collection[str], rest: Documents) -> Report:
     return report.as_questions()
 
 
-def check_questions(text: str, is_algorithm: bool = False) -> Report:
-    """Questions of the author. A text for the user, code, an address and the type «Дата?» are not questions."""
+def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) -> Report:
+    """Questions of the author. A text for the user, code, an address and the type «Дата?» are not questions.
+
+    stubs: «???» is a question too. It is for the texts where nobody looks for `no-stubs`.
+    """
+    screen = "записать как `код`" if is_algorithm else "взять в «ёлочки»"  # there «quotes» are for names
+    what = f"вопрос в тексте, записать ответ утверждением, а текст экрана {screen}"
     report = Report()
-    for line in FENCED.sub("", _without_data(text) if is_algorithm else text).split("\n"):
+    for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
         bare = re.sub(r"`[^`]*`", _blank, line)
         for allowed in (INNER_QUOTE, INNER_QUOTE, LINK_ADDRESS, OPTIONAL_TYPE):  # twice: «Удалить «Лампу»?»
             bare = allowed.sub(_blank, bare)
         for mark in ASKED.finditer(bare):
-            starts = [end.end() for end in re.finditer(r"[.!?|]\s+", bare[: mark.start()])]
+            if len(mark[0]) > 2 and not stubs:
+                continue
+            starts = [end.start() + 1 for end in re.finditer(r"[.!?|]\s", bare[: mark.start()])]
             asked = line[starts[-1] if starts else 0 : mark.start()].strip(" #|>*_\\-")
-            what = "вопрос в тексте, записать ответ утверждением, а текст экрана взять в «ёлочки»"
             report.error("no-questions", f"{what}: {asked[-60:]}?")
     return report
 
@@ -174,15 +180,21 @@ def _blank(match: re.Match[str]) -> str:
     return " " * len(match[0])
 
 
-def _without_data(text: str) -> str:
-    """An algorithm without its examples: «Can you help?» in «Пример» and «Результат» is a value."""
+def _without_data(text: str, is_algorithm: bool) -> str:
+    """The text without examples of an algorithm: «Can you help?» in «Пример» and «Результат» is a value.
+
+    A proposed change has the same tables with «Изменение» before them.
+    """
     kept = [text[: len(text) - len(without_title(text))].strip()]
     for block in blocks_of(text):
         rows = table(block)
-        if rows and rows[0][0] == "№":
-            continue
-        if rows and rows[0] == STEP_HEAD:
-            block = "\n".join(f"| {' | '.join(row[:2])} |" for row in rows)
+        if rows:
+            head = [cell.strip("*") for cell in rows[0]]
+            changed = head[0] == "Изменение"
+            if head[changed:] == STEP_HEAD:
+                block = "\n".join(f"| {' | '.join(row[:-1])} |" for row in rows)
+            elif head[changed : changed + 1] == ["№"] and (is_algorithm or changed):
+                continue
         kept.append(block)
     return "\n\n".join(kept)
 

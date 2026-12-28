@@ -171,6 +171,7 @@ class Wording(unittest.TestCase):
             ("```Код``` стоит в строке.\nКто платит?", True),
             ("~~~\nКто платит?\n~~~", False),
             ("```\nКто платит?", False),
+            ('| Почта | [Ссылка."Почта"](Интеграции/Почта.md)? |', False),
         ):
             with self.subTest(text=text):
                 report = wording.check("Доставка", True, f"# Доставка\n\n{text}\n", OTHERS)
@@ -183,8 +184,27 @@ class Wording(unittest.TestCase):
 
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
-        found = [note.text.partition(": ")[2] for note in wording.check_questions(text).errors]
-        self.assertEqual(found, ["Кто оплачивает «Доставку»?", "Когда?"])
+        self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])
+        self.assertEqual(self.asked("| Зона | «Центр» входит в зону? | да |"), ["«Центр» входит в зону?"])
+        self.assertEqual(self.asked("Склад закрыт. «Срочная» нужна?"), ["«Срочная» нужна?"])
+
+    def asked(self, text: str, is_algorithm: bool = False, stubs: bool = False) -> list[str]:
+        found = wording.check_questions(text, is_algorithm, stubs).errors
+        return [note.text.partition(": ")[2] for note in found]
+
+    def test_a_text_of_the_screen_is_code_in_an_algorithm(self) -> None:
+        for is_algorithm, hint in ((True, "как `код`"), (False, "в «ёлочки»")):
+            (note,) = wording.check_questions("Кто платит?", is_algorithm).errors
+            self.assertIn(hint, note.text)
+
+    def test_questions_of_a_proposed_change(self) -> None:
+        step = "| Изменение | Заполняется | Действие | Пример |\n|---|---|---|---|\n"
+        self.assertEqual(self.asked(f"{step}| Добавить | Просьба | Найти просьбу. | Can you help? |"), [])
+        self.assertEqual(self.asked(f"{step}| Добавить | Просьба | Нужна? | Can you help? |"), ["Нужна?"])
+        self.assertEqual(
+            self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"), []
+        )
+        self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
 
     def test_data_of_an_algorithm_is_not_a_question(self) -> None:
         for old, new, asked in (
@@ -193,11 +213,18 @@ class Wording(unittest.TestCase):
             (SUM, "Кто складывает?", 1),
             ("**Шаг 2. Подпись**", "**Шаг 2. Подпись?**", 1),
             ("Как подписать посылку", "Как подписать посылку?", 1),
+            ("# Отправка\n", "# Отправка?\n", 1),
         ):
             with self.subTest(new=new):
                 self.assertIn(old, SHIPMENT)
                 found = wording.check("Отправка", True, SHIPMENT.replace(old, new, 1), OTHERS).errors
                 self.assertEqual([n.id for n in found].count("no-questions"), asked)
+        bold = SHIPMENT.replace(
+            "| Заполняется | Действие | Пример |", "| **Заполняется** | **Действие** | **Пример** |"
+        )
+        self.assertEqual(self.asked(bold.replace("Тверская, 5 — центр", "Can you help?"), True), [])
+        numbered = "| № | Описание |\n|---|---|\n| 1 | Кто платит? |"
+        self.assertEqual(self.asked(numbered), ["Кто платит?"])
 
     def test_measures(self) -> None:
         for text, expected in (
@@ -320,18 +347,27 @@ class CommandLine(unittest.TestCase):
     def test_questions_in_objects_and_in_proposed_changes(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
         change = "предлагаемые-изменения/срок.md"
-        files["Задача.md"] += "\n\\# Кто закрывает задачу?\n"
-        files[change] = "# Срок\n\nTODO\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
+        files["Задача.md"] = files["Задача.md"].replace("| Модуль | `", "| Модуль | Какой? `")
+        files[change] = "# Срок\n\nTODO ???\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
         code, out = self.run_on(files)
         self.assertEqual(code, 0)
         found = [line for line in out.split("\n") if "[no-questions]" in line]
-        self.assertEqual(len(found), 2, found)
-        self.assertIn("«ёлочки»: Кто закрывает задачу? [no-questions]", found[0])
-        self.assertTrue(found[1].startswith(f"{change}: question: "), found[1])
-        self.assertIn("Нужен ли срок?", found[1])
+        self.assertEqual(
+            [line.partition(":")[0] + line.rpartition(":")[2] for line in found],
+            [
+                "Задача.md Какой? [no-questions]",
+                f"{change} TODO? [no-questions]",
+                f"{change} Нужен ли срок? [no-questions]",
+            ],
+        )
         self.assertEqual([line for line in out.split("\n") if change in line], found[1:])
-        off = {**files, "rules.ini": f"[{change}]\nno-questions = off\n"}
-        self.assertNotIn(change, self.run_on(off)[1])
+        self.assertIn("3 documents: 0 errors", out)
+        self.assertNotIn("Пропущено", out)
+        for section in (change, "предлагаемые-изменения/*"):
+            code, out = self.run_on({**files, "rules.ini": f"[{section}]\nno-questions = off\n"})
+            self.assertEqual(code, 0)
+            self.assertIn("2 documents: 0 errors", out)
+            self.assertNotIn(change, out)
 
 
 if __name__ == "__main__":

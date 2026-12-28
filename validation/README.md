@@ -4,7 +4,7 @@ Three scripts read a specification before the tests are generated. They only rea
 
 | Script | Reads | Finds |
 |---|---|---|
-| Wording | The text of any document. In an object document, only comments and descriptions | Words that two people understand differently |
+| Wording | The text of any document. In an object document, only comments and descriptions. Questions of the author are found in the whole object document and in proposed changes | Words that two people understand differently |
 | Algorithm | A document with `**Вход:**`, steps and `**Выход:**` | Missing cases, values from nowhere, examples that contradict the rules |
 | Object | A folder of documents with `## Техническое соответствие` | Sections, tables, types and expressions that are written wrong. Asks about what is forgotten: a state without a way in, an empty field, an undo that misses something |
 

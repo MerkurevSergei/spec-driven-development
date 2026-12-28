@@ -2,8 +2,9 @@
 
 A document with «**Вход:**» is an algorithm: "Wording" and "Algorithm". A document with «## Техническое
 соответствие» describes an object: "Wording" for its comments and descriptions, "Object" for the rest. Any other
-document gets "Wording", and "Object" too if there are objects next to it. A proposed change is only searched for
-questions of the author. Exit code 1 means there are errors; questions do not change it.
+document gets "Wording", and "Object" too if there are objects next to it. Questions of the author are looked for
+in the whole document of an object and in proposed changes, which nothing else reads. Exit code 1 means there are
+errors; questions do not change it.
 
 `rules.ini` in the folder says which rules are off and for which documents: see validation/settings.py.
 """
@@ -37,7 +38,7 @@ def check(documents: Documents) -> dict[str, Report]:
         rest = wording.Documents(texts={names[p]: t for p, t in texts.items() if p != path})
         if documents.is_object(path):
             report = wording.check_notes(notes_of(text), rest)
-            report.add(wording.check_questions(text).as_questions())
+            report.add(wording.check_questions(text, stubs=True).as_questions())
         elif path in algorithms:
             callable_ = {names[p]: texts[p] for p in algorithms if p != path}
             report = algorithm.check(names[path], text, callable_, fields)
@@ -52,7 +53,8 @@ def check(documents: Documents) -> dict[str, Report]:
         reports[path] = report.without(checked[path])
     for path, text in documents.proposed.items():
         if QUESTIONS not in documents.settings.of(path).silent(CHECK):
-            reports[path] = wording.check_questions(text).as_questions()
+            report = wording.check_questions(text, documents.is_algorithm(path), stubs=True)
+            reports[path] = report.as_questions()
     return reports
 
 

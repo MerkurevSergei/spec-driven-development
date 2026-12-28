@@ -35,10 +35,13 @@ class Documents:
         }
 
     def is_algorithm(self, path: str) -> bool:
-        return bool(ALGORITHM.search(self.texts[path])) and not self.is_object(path)
+        return bool(ALGORITHM.search(self._text(path))) and not self.is_object(path)
 
     def is_object(self, path: str) -> bool:
-        return bool(OBJECT.search(self.texts[path]))
+        return bool(OBJECT.search(self._text(path)))
+
+    def _text(self, path: str) -> str:
+        return self.texts[path] if path in self.texts else self.proposed[path]
 
     def as_objects(self, step: str) -> dict[str, str]:
         """Texts for the reader of objects. Documents of the step go first: a repeat is a mistake of the other one."""
@@ -66,7 +69,9 @@ def open_documents(paths: Sequence[Path]) -> Documents:
     for given, path in zip(paths, full):
         if path.is_file() and path.relative_to(root).as_posix() not in chosen:
             raise SettingsError(f"{given}: документы из папки «{PROPOSED}» проверяются только всей папкой")
-    return Documents(texts, chosen, read_settings(root, [*texts, *changes]), proposed)
+    # a section for all the proposed changes stays when the last of them is done
+    settings = read_settings(root, [*texts, *changes, f"{PROPOSED}/"])
+    return Documents(texts, chosen, settings, proposed)
 
 
 def _root(paths: list[Path]) -> Path:

@@ -351,11 +351,13 @@ The script finds a question by the sign `?`. The sign is allowed in five places:
 
 | Place | Example |
 |---|---|
-| Text of the screen in quotation marks | “Delete the order?” |
-| Code | `Delete the order?` |
+| Text of the screen in the quotation marks « » | «Удалить заказ?» (delete the order?) |
+| Code | `Удалить заказ?` |
 | Type of a value that can be empty | `Дата?` (a date) |
 | Address of a link | `https://example.com/?page=1` |
 | Data in the column `Пример` (example) and in the table `Результат` (result) of an algorithm | Can you help? |
+
+In an algorithm quotation marks are for names from the documents, so a text of the screen is written as code.
 
 Proposed changes are checked too.
 """,
@@ -364,11 +366,13 @@ Proposed changes are checked too.
 
 | Место | Пример |
 |---|---|
-| Текст экрана в кавычках | «Удалить заказ?» |
+| Текст экрана в кавычках « » | «Удалить заказ?» |
 | Код | `Удалить заказ?` |
 | Тип значения, которое может быть пустым | `Дата?` |
 | Адрес ссылки | `https://example.com/?page=1` |
 | Данные в колонке `Пример` и в таблице `Результат` алгоритма | Can you help? |
+
+В алгоритме кавычки обозначают название из документов, поэтому текст экрана записывают как код.
 
 Предлагаемые изменения тоже проверяются.
 """,
