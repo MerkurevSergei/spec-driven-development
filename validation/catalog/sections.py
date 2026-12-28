@@ -43,15 +43,15 @@ SECTIONS = [
             Group(
                 "document-start",
                 block=PARTS,
-                en=("Beginning of the document", "Is it clear what the document describes?"),
-                ru=("Начало документа", "Понятно ли, что описывает документ?"),
+                en=("Beginning of the document", "Are the name and the purpose of the object given?"),
+                ru=("Начало документа", "Указаны ли название и назначение объекта?"),
                 rules="title-first title-matches-file purpose-line",
             ),
             Group(
                 "sections",
                 block=PARTS,
                 en=("Sections", "Are all sections present and in the right order?"),
-                ru=("Разделы", "Есть ли все разделы и в правильном ли они порядке?"),
+                ru=("Разделы", "Соответствуют ли состав и порядок разделов стандарту?"),
                 rules="required-sections known-sections section-order known-subsections",
             ),
             Group(
@@ -87,7 +87,7 @@ SECTIONS = [
                 "algorithm",
                 block=PARTS,
                 en=("Algorithm", "Are all parts of an algorithm present and written correctly?"),
-                ru=("Алгоритм", "Есть ли все части алгоритма и верно ли они записаны?"),
+                ru=("Алгоритм", "Соответствуют ли состав и запись частей алгоритма стандарту?"),
                 rules="definition-shape required-parts part-order no-extra-text table-columns no-empty-cells"
                 " call-shape",
             ),
@@ -155,7 +155,7 @@ SECTIONS = [
             Group(
                 "action-wording",
                 en=("Action wording", "Is it clear what to do?"),
-                ru=("Формулировка действий", "Понятно ли, что нужно сделать?"),
+                ru=("Формулировка действий", "Указано ли в предложении точное действие?"),
                 rules="condition-first verb-first result-verb say-what-to-do no-reasons no-order-words",
             ),
             Group(
@@ -170,7 +170,7 @@ SECTIONS = [
     Section(
         "model",
         en=("Domain model", "Which objects and concepts exist, and how are they related?"),
-        ru=("Модель предметной области", "Какие есть объекты и понятия и как они связаны?"),
+        ru=("Модель предметной области", "Определены ли объекты, понятия и связи между объектами?"),
         groups=[
             Group(
                 "definitions",
@@ -181,7 +181,10 @@ SECTIONS = [
             Group(
                 "terms",
                 en=("Terms and abbreviations", "Is every term defined once and used?"),
-                ru=("Термины и сокращения", "Определён ли термин один раз и используется ли он?"),
+                ru=(
+                    "Термины и сокращения",
+                    "Есть ли у термина одно определение и хотя бы одно использование?",
+                ),
                 rules="one-definition term-is-used known-names concept-is-used short-forms-explained",
             ),
             Group(
@@ -194,7 +197,7 @@ SECTIONS = [
             Group(
                 "object-boundaries",
                 en=("Object boundaries", "Which data belongs to an object, and who changes it?"),
-                ru=("Границы объекта", "Какие данные принадлежат объекту и кто их изменяет?"),
+                ru=("Границы объекта", "Определены ли данные объекта и методы, которые изменяют данные?"),
                 rules="own-fields-only nested-type-owner invariant-own-fields link-instead-of-copy"
                 " choice-belongs-to-object ready-field",
             ),
@@ -240,7 +243,10 @@ SECTIONS = [
             Group(
                 "selection",
                 en=("Selection of one value", "What happens if no value or several values are found?"),
-                ru=("Выбор одного значения", "Что делать, если значение не найдено или их несколько?"),
+                ru=(
+                    "Выбор одного значения",
+                    "Указан ли результат, если значение не найдено или найдены два значения?",
+                ),
                 rules="nothing-found-is-covered tie-is-broken",
             ),
             Group(
@@ -265,7 +271,10 @@ SECTIONS = [
             Group(
                 "life-cycle",
                 en=("Object life cycle", "Which states does an object have, and how do they change?"),
-                ru=("Жизненный цикл объекта", "Какие состояния есть у объекта и как они меняются?"),
+                ru=(
+                    "Жизненный цикл объекта",
+                    "Определены ли состояния объекта и переходы между состояниями?",
+                ),
                 rules="first-state state-change-names-its-start state-is-reachable last-state-is-named",
             ),
             Group(
@@ -279,12 +288,12 @@ SECTIONS = [
     Section(
         "data",
         en=("Data and calls", "Where does each value come from, and where is it used?"),
-        ru=("Данные и вызовы", "Откуда берётся каждое значение и где оно используется?"),
+        ru=("Данные и вызовы", "Указаны ли источник и использование каждого значения?"),
         groups=[
             Group(
                 "input",
                 en=("Input parameters", "Which data is needed to start?"),
-                ru=("Входные параметры", "Какие данные нужны для начала работы?"),
+                ru=("Входные параметры", "Определены ли входные данные и требования к входным данным?"),
                 rules="input-is-used parameter-is-used typed-parameters required-values condition-on-parameter"
                 " missing-parameter parameter-order bad-argument-refused",
             ),
@@ -316,7 +325,7 @@ SECTIONS = [
             Group(
                 "calls",
                 en=("Calls of algorithms and methods", "Is the call written correctly?"),
-                ru=("Вызов алгоритмов и методов", "Правильно ли записан вызов?"),
+                ru=("Вызов алгоритмов и методов", "Соответствует ли вызов описанию метода или алгоритма?"),
                 rules="call-not-mention called-exists known-methods call-ready-values call-arguments"
                 " argument-count call-output callers-still-work",
             ),
@@ -337,7 +346,7 @@ SECTIONS = [
             Group(
                 "completeness",
                 en=("Completeness of an example", "Does the example show all data and actions?"),
-                ru=("Полнота примера", "Показаны ли в примере все данные и действия?"),
+                ru=("Полнота примера", "Показаны ли в примере каждое значение и каждое действие?"),
                 rules="own-example result-columns result-is-complete row-numbers example-rows-exist"
                 " example-rule-exists example-input",
             ),

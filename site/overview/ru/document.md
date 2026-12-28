@@ -1,6 +1,6 @@
 # Формат документа
 
-Один документ описывает один объект: например, заказ, счёт или покупателя.
+Один документ описывает один объект. Примеры объектов: заказ, алгоритм выбора службы доставки, термин «Район».
 
 ## Пример
 
@@ -46,7 +46,7 @@
 | Модуль | `код/заказ.py` |
 ```
 
-Документ побольше — [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md).
+Пример документа с каждым разделом — [Задача.md](https://github.com/MerkurevSergei/spec-driven-development/blob/main/пример/спеки/Задача.md).
 
 ## Другие документы
 
@@ -61,7 +61,7 @@
 | О чём | Правила |
 |---|---|
 | Заголовок, имя файла, назначение | [Начало документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) |
-| Список разделов, их порядок и подразделы | [Разделы](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) |
+| Состав и порядок разделов, подразделы | [Разделы](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) |
 | Данные объекта | [Реквизиты и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/format/fields/) |
 | Таблица и примеры метода | [Методы](https://merkurevsergei.github.io/spec-driven-development/ru/format/methods/) |
 | Вложенные типы и списки значений | [Типы и перечисления](https://merkurevsergei.github.io/spec-driven-development/ru/format/nested-types/) |
