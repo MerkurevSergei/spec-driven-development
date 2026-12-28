@@ -189,17 +189,14 @@ class Wording(unittest.TestCase):
         self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])
         self.assertEqual(self.asked("| Зона | «Центр» входит в зону? | да |"), ["«Центр» входит в зону?"])
         self.assertEqual(self.asked("Склад закрыт. «Срочная» нужна?"), ["«Срочная» нужна?"])
-        self.assertEqual(self.asked("| Вес | Вес посылки | ? |"), ["| Вес | Вес посылки | ? |"])
+        self.assertEqual(self.asked("| Вес | Вес посылки | ? |"), ["| Вес | Вес посылки | ?"])
+        row = "| ДатаЗакрытия | Когда закрыта; пусто, пока открыта | Дата? | ? |"
+        self.assertEqual(self.asked(row), ["| ДатаЗакрытия | Когда закрыта…сто, пока открыта | Дата? | ?"])
         self.assertEqual(self.asked(f"Нужен ли {'склад ' * 20}?"), [f"Нужен ли {'склад ' * 20}"[:60] + "…"])
 
     def asked(self, text: str, is_algorithm: bool = False, stubs: bool = False) -> list[str]:
         found = wording.check_questions(text, is_algorithm, stubs).errors
         return [note.text.partition(": ")[2] for note in found]
-
-    def test_a_text_of_the_screen_is_code_in_an_algorithm(self) -> None:
-        for is_algorithm, hint in ((True, "как `код`"), (False, "в «ёлочки»")):
-            (note,) = wording.check_questions("Кто платит?", is_algorithm).errors
-            self.assertIn(hint, note.text)
 
     def test_questions_of_a_proposed_change(self) -> None:
         step = "| Изменение | Заполняется | Действие | Пример |\n|---|---|---|---|\n"
@@ -209,8 +206,6 @@ class Wording(unittest.TestCase):
             self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"), []
         )
         self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
-        (note,) = wording.check_questions(f"{step}| Добавить | Просьба | Нужна? | да |").errors
-        self.assertIn("как `код`", note.text)
 
     def test_data_of_an_algorithm_is_not_a_question(self) -> None:
         for old, new, asked in (

@@ -95,7 +95,6 @@ FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | 
 OPTIONAL_TYPE = re.compile(
     r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\" *)\?(?= *(?:[|\]),=]|$))"
 )
-STEP_COLUMN = f"| {STEP_HEAD[0]} |"  # a proposed change can have a step without «**Вход:**»
 INNER_QUOTE = re.compile(r"«[^«»]*»")
 LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
 ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&])")  # not a part of an address
@@ -160,9 +159,9 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
 
     stubs: «???» is a question too. It is for the texts where nobody looks for `no-stubs`.
     """
-    has_steps = is_algorithm or STEP_COLUMN in text  # there «quotes» are for names
-    screen = "записать как `код`" if has_steps else "взять в «ёлочки»"
-    what = f"вопрос в тексте, записать ответ утверждением, а текст экрана {screen}"
+    what = (
+        "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках», в алгоритме — как `код`)"
+    )
     report = Report()
     for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
         bare = re.sub(r"`[^`]*`", _blank, line)
@@ -173,10 +172,10 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
                 continue
             starts = [end.start() + 1 for end in re.finditer(r"[.!?|]\s", bare[: mark.start()])]
             asked = line[starts[-1] if starts else 0 : mark.start()].strip(" #|>*_\\-")
-            if not asked:  # a cell «?»: only the whole line says where it is
-                shown = line.strip()[:60]
-            else:
-                shown = f"{asked}?" if len(asked) < 60 else f"{asked[:60]}…"
+            shown = f"{asked}?" if len(asked) <= 60 else f"{asked[:60]}…"
+            if not re.search(r"\w", asked):  # a cell «?»: only the line up to the mark says where it is
+                before = line[: mark.end()].strip()
+                shown = before if len(before) <= 60 else f"{before[:30]}…{before[-29:]}"
             report.error("no-questions", f"{what}: {shown}")
     return report
 
