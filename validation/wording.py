@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
-from validation.algorithm import CALL, Action, blocks_of, parse, table, without_title
+from validation.algorithm import CALL, STEP_HEAD, Action, blocks_of, parse, table, without_title
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -90,12 +90,14 @@ DOUBLE_NOT = re.compile(r"\bне может не\b|\bнельзя не\b")
 ORDER = re.compile(r"\b(?:затем|потом|сначала|позже|после этого)\b")
 PURPOSE = re.compile(r"\b(?:чтобы|потому что|так как|поскольку|то есть|например)\b")
 STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$", re.IGNORECASE)
-FENCED = re.compile(r"^ *```.*?(?:^ *```|\Z)", re.MULTILINE | re.DOTALL)
+FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
 OPTIONAL_TYPE = re.compile(
-    r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\")\?"
+    r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\")\?(?= *(?:[|\]),=]|$))"
 )
-ASKED = re.compile(r"(?<!\?)\?{1,2}(?![\w?/=&%])")  # not a stub «???» and not a part of an address
+INNER_QUOTE = re.compile(r"«[^«»]*»")
+LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
+ASKED = re.compile(r"(?<!\?)\?{1,2}(?![^\W_]|[?/=&%])")  # not a stub «???» and not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
 HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
 
@@ -126,6 +128,7 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
             found.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
         report.add(found, after=f": {sentence[:60]}")
     _check_marks(text, report)
+    report.add(check_questions(text, is_algorithm))
     _check_first(name, is_algorithm, text, report)
     if is_algorithm:  # elsewhere «quotes» are both a citation and a reference: a program cannot tell
         _check_quoted(name, text, rest, report)
@@ -137,7 +140,10 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
 
 
 def check_notes(notes: Collection[str], rest: Documents) -> Report:
-    """Check separate notes, such as comments and descriptions in the document of an object. All are questions."""
+    """Check separate notes, such as comments and descriptions in the document of an object. All are questions.
+
+    `check_questions` is a separate call: it needs the whole document.
+    """
     report, text = Report(), "\n\n".join(notes)
     for sentence in _sentences(text):
         report.add(_wording(sentence), after=f": {sentence[:60]}")
@@ -146,6 +152,39 @@ def check_notes(notes: Collection[str], rest: Documents) -> Report:
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
     return report.as_questions()
+
+
+def check_questions(text: str, is_algorithm: bool = False) -> Report:
+    """Questions of the author. A text for the user, code, an address and the type «Дата?» are not questions."""
+    report = Report()
+    for line in FENCED.sub("", _without_data(text) if is_algorithm else text).split("\n"):
+        bare = re.sub(r"`[^`]*`", _blank, line)
+        for allowed in (INNER_QUOTE, INNER_QUOTE, LINK_ADDRESS, OPTIONAL_TYPE):  # twice: «Удалить «Лампу»?»
+            bare = allowed.sub(_blank, bare)
+        for mark in ASKED.finditer(bare):
+            starts = [end.end() for end in re.finditer(r"[.!?|]\s+", bare[: mark.start()])]
+            asked = line[starts[-1] if starts else 0 : mark.start()].strip(" #|>*_\\-")
+            what = "вопрос в тексте, записать ответ утверждением, а текст экрана взять в «ёлочки»"
+            report.error("no-questions", f"{what}: {asked[-60:]}?")
+    return report
+
+
+def _blank(match: re.Match[str]) -> str:
+    """Spaces of the same length: places in the line stay the same."""
+    return " " * len(match[0])
+
+
+def _without_data(text: str) -> str:
+    """An algorithm without its examples: «Can you help?» in «Пример» and «Результат» is a value."""
+    kept = [text[: len(text) - len(without_title(text))].strip()]
+    for block in blocks_of(text):
+        rows = table(block)
+        if rows and rows[0][0] == "№":
+            continue
+        if rows and rows[0] == STEP_HEAD:
+            block = "\n".join(f"| {' | '.join(row[:2])} |" for row in rows)
+        kept.append(block)
+    return "\n\n".join(kept)
 
 
 def _prose(text: str) -> str:
@@ -361,7 +400,7 @@ def _sentences(text: str) -> list[str]:
 
 
 def _check_marks(text: str, report: Report) -> None:
-    """Placeholders, paired marks, typos in marks, questions, decision history."""
+    """Placeholders, paired marks, typos in marks, decision history."""
     for line in text.split("\n"):
         start = line.strip()[:60]
         if any(STUB.search(cell.strip()) for cell in line.split("|")):
@@ -380,9 +419,6 @@ def _check_marks(text: str, report: Report) -> None:
             report.error("typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):
             report.error("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
-    for line in FENCED.sub("", text).split("\n"):
-        if ASKED.search(OPTIONAL_TYPE.sub(" ", QUOTED.sub(" ", line))):
-            report.error("no-questions", f"вопрос в тексте: записать ответ утверждением: {line.strip()[:60]}")
     if HISTORY.search(text):
         report.question("no-history", "дата или история решения: в документе не нужна")
 

@@ -159,10 +159,13 @@ SECTIONS = [
             ),
             Group(
                 "sentence-structure",
-                en=("Sentence structure", "Requirements for a sentence: one sentence describes one action."),
+                en=(
+                    "Sentence structure",
+                    "Requirements for a sentence: one sentence describes one action and is a statement.",
+                ),
                 ru=(
                     "Построение предложений",
-                    "Требования к предложению: одно предложение описывает одно действие.",
+                    "Требования к предложению: одно предложение описывает одно действие и записано утверждением.",
                 ),
                 rules="one-sentence one-action-per-row one-condition-per-row single-meaning-condition"
                 " no-parentheses no-questions length-limit",

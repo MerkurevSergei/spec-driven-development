@@ -12,7 +12,8 @@ This page names the published works behind the standard. The wording of the rule
 
 | Block | Source | Common idea | Relation |
 |---|---|---|---|
-| [Wording](https://merkurevsergei.github.io/spec-driven-development/wording/quantities/) | INCOSE, ISO/IEC/IEEE 29148, NASA, W3C | Exact amounts and units, one thought in a sentence, a requirement in the form of a statement, a ban on vague words, escape clauses and pronouns | Taken |
+| [Wording](https://merkurevsergei.github.io/spec-driven-development/wording/quantities/) | INCOSE, ISO/IEC/IEEE 29148, NASA | Exact amounts and units, one thought in a sentence, a ban on vague words, escape clauses and pronouns | Taken |
+| [Sentence structure](https://merkurevsergei.github.io/spec-driven-development/wording/sentence-structure/) | W3C; the textbook “Russian Language and Speech Culture” | A requirement in the form of a statement, no interrogative sentences | Similar |
 | [Check of the wording by a script](https://merkurevsergei.github.io/spec-driven-development/wording/ambiguous-expressions/) | Femmer et al. | The search for signs of ambiguity by words | Similar |
 | [Sections of a document](https://merkurevsergei.github.io/spec-driven-development/format/sections/) | GOST R 2.105-2019 | The notion of a document element: a part with its own purpose | Taken |
 | [Object boundaries](https://merkurevsergei.github.io/spec-driven-development/model/object-boundaries/) | Vernon; Evans | An invariant is checked inside one object, and another object is given by a link. The terms “aggregate” and “ubiquitous language” | Taken |
@@ -62,7 +63,7 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 | [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html), requirements engineering | The criteria for the wording of requirements, from the paper by Femmer et al. The full text is paid |
 | [NASA Systems Engineering Handbook, Appendix C](https://www.nasa.gov/reference/system-engineering-handbook-appendix/) | Advice on the wording of requirements |
 | [Understanding WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/intro), W3C | A criterion in the form of a statement that is true or false |
-| [Russian language and standard of speech](https://studme.org/259668/literatura/ofitsialno_delovoy_stil), a textbook in Russian, the chapter about the official style | No interrogative sentences |
+| [Russian Language and Speech Culture («Русский язык и культура речи»)](https://studme.org/259668/literatura/ofitsialno_delovoy_stil), a textbook in Russian, the chapter about the official style | No interrogative sentences |
 | [Femmer et al. Rapid Quality Assurance with Requirements Smells](https://arxiv.org/abs/1611.08847) | The section about the signs of poor requirements |
 | [GOST R 2.105-2019](https://protect.gost.ru/gost/details/0dd3cdfa-c15a-47b3-9e3b-4a90a43005c8), general requirements for text documents | Clause 3.1.7 |
 | [Vernon. Effective Aggregate Design](https://dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf) | Parts 1 and 2 |

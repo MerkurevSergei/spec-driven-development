@@ -2,8 +2,8 @@
 
 A document with «**Вход:**» is an algorithm: "Wording" and "Algorithm". A document with «## Техническое
 соответствие» describes an object: "Wording" for its comments and descriptions, "Object" for the rest. Any other
-document gets "Wording", and "Object" too if there are objects next to it. Exit code 1 means there are errors;
-questions do not change it.
+document gets "Wording", and "Object" too if there are objects next to it. A proposed change is only searched for
+questions of the author. Exit code 1 means there are errors; questions do not change it.
 
 `rules.ini` in the folder says which rules are off and for which documents: see validation/settings.py.
 """
@@ -18,6 +18,8 @@ from validation import algorithm, javascript, object, wording
 from validation.documents import Documents, open_documents
 from validation.report import Report
 from validation.settings import CHECK, FILE, OFF, TITLES, Rules, SettingsError
+
+QUESTIONS = "no-questions"  # the only rule for the text of a proposed change
 
 
 def check(documents: Documents) -> dict[str, Report]:
@@ -35,6 +37,7 @@ def check(documents: Documents) -> dict[str, Report]:
         rest = wording.Documents(texts={names[p]: t for p, t in texts.items() if p != path})
         if documents.is_object(path):
             report = wording.check_notes(notes_of(text), rest)
+            report.add(wording.check_questions(text).as_questions())
         elif path in algorithms:
             callable_ = {names[p]: texts[p] for p in algorithms if p != path}
             report = algorithm.check(names[path], text, callable_, fields)
@@ -47,6 +50,9 @@ def check(documents: Documents) -> dict[str, Report]:
             for note in javascript.check(text, path):
                 report.error(note.id, note.text)
         reports[path] = report.without(checked[path])
+    for path, text in documents.proposed.items():
+        if QUESTIONS not in documents.settings.of(path).silent(CHECK):
+            reports[path] = wording.check_questions(text).as_questions()
     return reports
 
 
@@ -81,7 +87,7 @@ def main(arguments: list[str]) -> int:
     errors = sum(len(r.errors) for r in reports.values())
     questions = sum(len(r.questions) for r in reports.values())
     print(f"{len(reports)} documents: {errors} errors, {questions} questions")
-    for line in _what_is_off(documents, list(reports)):
+    for line in _what_is_off(documents, [path for path in reports if path in documents.texts]):
         print(line)
     return 1 if errors else 0
 

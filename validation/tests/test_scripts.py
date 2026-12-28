@@ -158,6 +158,19 @@ class Wording(unittest.TestCase):
             ("### Закрыть(Срок: Дата?)", False),
             ("Открыть https://example.com/?заказ=1.", False),
             ("Адрес ???", False),  # no-stubs says it
+            ("_Кто платит?_ Покупатель.", True),
+            ("| Число? Или название |", True),
+            ("| Имя | Строка? |", False),
+            ("| Имя | Строка(20)? = Пусто |", False),
+            ("| Срочная | Булево? |", False),
+            ("Показать «Удалить заказ «Лампа»?».", False),
+            ("Показать «Удалить?» Кто показывает?", True),
+            ("Вызвать [закрытие](Заказ.md#Закрыть(Срок:%20Дата?)).", False),
+            ("Открыть https://example.com/orders?$top=5.", False),
+            ("Открыть https://example.com/orders?", True),
+            ("```Код``` стоит в строке.\nКто платит?", True),
+            ("~~~\nКто платит?\n~~~", False),
+            ("```\nКто платит?", False),
         ):
             with self.subTest(text=text):
                 report = wording.check("Доставка", True, f"# Доставка\n\n{text}\n", OTHERS)
@@ -167,6 +180,24 @@ class Wording(unittest.TestCase):
                 notes = wording.check("Доставка", False, f"# Доставка\n\n{text}\n", OTHERS)
                 self.assertEqual([n.id for n in notes.errors if n.id == "no-questions"], [])
                 self.assertEqual("no-questions" in [n.id for n in notes.questions], asked)
+
+    def test_a_remark_shows_the_question(self) -> None:
+        text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
+        found = [note.text.partition(": ")[2] for note in wording.check_questions(text).errors]
+        self.assertEqual(found, ["Кто оплачивает «Доставку»?", "Когда?"])
+
+    def test_data_of_an_algorithm_is_not_a_question(self) -> None:
+        for old, new, asked in (
+            ("| Тверская, 5 — центр |", "| Can you help? |", 0),
+            ("| 1 | Чайник, Тверская, 5 |", "| 1 | Can you help? |", 0),
+            (SUM, "Кто складывает?", 1),
+            ("**Шаг 2. Подпись**", "**Шаг 2. Подпись?**", 1),
+            ("Как подписать посылку", "Как подписать посылку?", 1),
+        ):
+            with self.subTest(new=new):
+                self.assertIn(old, SHIPMENT)
+                found = wording.check("Отправка", True, SHIPMENT.replace(old, new, 1), OTHERS).errors
+                self.assertEqual([n.id for n in found].count("no-questions"), asked)
 
     def test_measures(self) -> None:
         for text, expected in (
@@ -285,6 +316,22 @@ class CommandLine(unittest.TestCase):
         self.assertIn(
             "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n", out
         )
+
+    def test_questions_in_objects_and_in_proposed_changes(self) -> None:
+        files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
+        change = "предлагаемые-изменения/срок.md"
+        files["Задача.md"] += "\n\\# Кто закрывает задачу?\n"
+        files[change] = "# Срок\n\nTODO\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
+        code, out = self.run_on(files)
+        self.assertEqual(code, 0)
+        found = [line for line in out.split("\n") if "[no-questions]" in line]
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("«ёлочки»: Кто закрывает задачу? [no-questions]", found[0])
+        self.assertTrue(found[1].startswith(f"{change}: question: "), found[1])
+        self.assertIn("Нужен ли срок?", found[1])
+        self.assertEqual([line for line in out.split("\n") if change in line], found[1:])
+        off = {**files, "rules.ini": f"[{change}]\nno-questions = off\n"}
+        self.assertNotIn(change, self.run_on(off)[1])
 
 
 if __name__ == "__main__":

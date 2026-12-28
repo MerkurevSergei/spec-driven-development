@@ -245,7 +245,7 @@ class OfDocuments(unittest.TestCase):
     def test_wrong_paths(self) -> None:
         self.assertIn("нет такой папки или документа", self.run_step(check_main, "Нет.md")[1])
         self.write("предлагаемые-изменения/Задача.md", TASK)
-        self.assertIn("не читаются", self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1])
+        self.assertIn("только всей папкой", self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1])
         for one in ("а", "б"):
             self.write(f"{one}/Дело.md", CASE)
             self.write(f"{one}/rules.ini", "[rules]\nall = check")
