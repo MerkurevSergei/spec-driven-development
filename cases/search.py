@@ -121,6 +121,7 @@ class Search:
             where = f"{one.name}.{method.name}.{parameter.name}"
             values.append(_candidates(parameter.type, constants, run, where))
         for chosen in itertools.islice(itertools.product(*values), STATES_LIMIT):
+            run.steps = 0  # every state is a run of its own
             state = {field.name: value for field, value in zip(fields, chosen)}
             if run.broken_rule(run.create(one.name, state)) is None:
                 yield state, {p.name: value for p, value in zip(method.parameters, chosen[len(fields) :])}

@@ -233,14 +233,22 @@ class Questions(unittest.TestCase):
 class Refusals(unittest.TestCase):
     """The second step finds the input after which something is left."""
 
-    def left(self, rows: str) -> str:
-        documents = texts(PAY, GIVE, decide(rows))
+    def left(self, rows: str, **changes: str) -> str:
+        documents = texts(PAY, GIVE, decide(rows), **changes)
         try:
             build(accept(read_texts(documents), dict.fromkeys(documents, frozenset[str]())))
         except SpecError as error:
             self.assertEqual(error.id, "refusal-changes-nothing")
             return str(error)
         return ""
+
+    def test_other_limits_do_not_exhaust_the_search(self) -> None:
+        last = "| Сумма | Сколько стоит | Число(5) | ≥ 0 |\n"
+        more = "".join(f"| Число{n} | Счёт | Число(5) = 5 | ≥ 1; ≤ 90 |\n" for n in range(6))
+        letter = "| Всё | — | Почта.Отправить(«Да») | — |"
+        self.assertEqual(self.left(letter, **{last: more + last}), "")
+        letter = "| Всё | — | Почта.Отправить(«Да»); Сумма := Сумма - 1 | — |"
+        self.assertIn("остаётся: Почта.Отправить", self.left(letter, **{last: more + last}))
 
     def test_a_refusal_after_an_action(self) -> None:
         for rows, says in (

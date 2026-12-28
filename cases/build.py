@@ -160,7 +160,8 @@ class _MethodCases:
         before it are already done. Steps are not here: they have «Компенсация»."""
         if not any(isinstance(part, Call) for node in actions_of(self.method) for part in walk(node)):
             return
-        rules = [rule.condition for _, rule in _rules(self.object)]
+        changed = changed_by(actions_of(self.method), self.object)
+        rules = [r.condition for _, r in _rules(self.object) if names_in(r.condition) & changed]
         for fields, parameters in self.search.inputs(
             self.object, self.method, [*(row.condition for row in self.method.rows), *rules]
         ):
