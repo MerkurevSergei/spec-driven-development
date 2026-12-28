@@ -19,6 +19,8 @@ A project that keeps its texts outside of files installs the scripts as a packag
 pip install https://github.com/MerkurevSergei/spec-driven-development/archive/<commit>.tar.gz
 ```
 
+The rules in JavaScript are called with `javascript.check(text, only={"title-first"})`. They need Node.js: the one of the system, or the package from `spec-validation[node] @ <the same address>`.
+
 An **error** makes the exit code 1. Wording reports errors only in an algorithm, elsewhere every remark is a question. A **question** is for the author to answer and does not change the exit code.
 
 Some mistakes show only when the rules run: a row that never happens, a rule that never ends. They are found in the next step, `python -m cases <folder>`.

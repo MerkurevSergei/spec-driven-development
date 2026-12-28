@@ -67,10 +67,10 @@ def main(arguments: list[str]) -> int:
         return 2
     try:
         documents = open_documents([Path(argument) for argument in arguments])
+        reports = check(documents)
     except SettingsError as error:
         print(error, file=sys.stderr)
         return 1
-    reports = check(documents)
     if documents.chosen and not reports:
         print(f"Этап «{TITLES[CHECK]}» выключен в {FILE}")
         return 0
