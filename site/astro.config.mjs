@@ -4,6 +4,8 @@ import { OVERVIEW, overview, sections } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 export default defineConfig({
   site: 'https://merkurevsergei.github.io', base: '/spec-driven-development',
+  // Styles and fonts have names without a hash: a browser keeps a page for 10 minutes, and after a release it must still find them
+  vite: { build: { rollupOptions: { output: { assetFileNames: '_astro/[name][extname]' } } } },
   integrations: [starlight({
     title: 'Strict Spec-Driven Development', logo: { src: './public/icon.svg', alt: '' }, favicon: '/icon.svg',
     // PNG for browsers without SVG tab icons, for search results and for the phone home screen

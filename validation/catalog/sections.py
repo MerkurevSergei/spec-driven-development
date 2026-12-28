@@ -31,6 +31,62 @@ class Section:
 
 SECTIONS = [
     Section(
+        "format",
+        en=("Document format", "Does the document follow the format of the standard?"),
+        ru=("Формат документа", "Соответствует ли документ формату стандарта?"),
+        groups=[
+            Group(
+                "document-parts",
+                en=("Document parts", "Are all parts present and in the right order?"),
+                ru=("Состав документа", "Есть ли все части и в правильном ли они порядке?"),
+                rules="title-matches-file known-kind known-properties known-sections section-order required-sections"
+                " required-parts part-order",
+            ),
+            Group(
+                "headings",
+                en=("Hierarchy of sections", "Are the levels and names of headings correct?"),
+                ru=("Иерархия разделов", "Верны ли уровни и названия заголовков?"),
+                rules="heading-levels known-subsections one-table-per-part tables-in-items nested-type-items"
+                " examples-table",
+            ),
+            Group(
+                "tables",
+                en=("Tables", "Are the columns and cells correct?"),
+                ru=("Таблицы", "Верны ли колонки и заполнены ли ячейки?"),
+                rules="text-in-tables no-extra-text table-columns field-columns decision-columns full-rows"
+                " no-empty-cells",
+            ),
+            Group(
+                "expressions",
+                en=("Notation of conditions and actions", "Can a script read the condition and the action?"),
+                ru=("Запись условий и действий", "Может ли скрипт прочитать условие и действие?"),
+                rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison action-does-something"
+                " call-shape",
+            ),
+            Group(
+                "signs",
+                en=("Signs and formats", "Does a cell use only the signs of the standard?"),
+                ru=("Обозначения и форматы", "Использованы ли только обозначения стандарта?"),
+                rules="known-notation capital-names date-format method-header constraint-starts-with-comparison"
+                " limit-text-in-quotes invariant-error-text list-property-name",
+            ),
+            Group(
+                "links",
+                en=("Links", "Does the link lead to an existing place?"),
+                ru=("Ссылки", "Ведёт ли ссылка на существующее место?"),
+                rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors"
+                " links-in-type-column no-links-to-changes",
+            ),
+            Group(
+                "proposed-changes",
+                en=("Proposed changes", "Can the change be moved to the document?"),
+                ru=("Предлагаемые изменения", "Можно ли перенести изменение в документ?"),
+                rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
+                " moved-rows-are-removed empty-change-is-removed new-version-file",
+            ),
+        ],
+    ),
+    Section(
         "wording",
         en=("Wording", "Can a sentence be understood in only one way?"),
         ru=("Формулировки", "Однозначно ли сформулировано предложение?"),
@@ -248,62 +304,6 @@ SECTIONS = [
                 ru=("Полнота примера", "Показаны ли в примере все данные и действия?"),
                 rules="own-example result-columns result-is-complete row-numbers example-rows-exist"
                 " example-rule-exists example-input",
-            ),
-        ],
-    ),
-    Section(
-        "format",
-        en=("Document format", "Does the document follow the format of the standard?"),
-        ru=("Формат документа", "Соответствует ли документ формату стандарта?"),
-        groups=[
-            Group(
-                "document-parts",
-                en=("Document parts", "Are all parts present and in the right order?"),
-                ru=("Состав документа", "Есть ли все части и в правильном ли они порядке?"),
-                rules="title-matches-file known-kind known-properties known-sections section-order required-sections"
-                " required-parts part-order",
-            ),
-            Group(
-                "headings",
-                en=("Hierarchy of sections", "Are the levels and names of headings correct?"),
-                ru=("Иерархия разделов", "Верны ли уровни и названия заголовков?"),
-                rules="heading-levels known-subsections one-table-per-part tables-in-items nested-type-items"
-                " examples-table",
-            ),
-            Group(
-                "tables",
-                en=("Tables", "Are the columns and cells correct?"),
-                ru=("Таблицы", "Верны ли колонки и заполнены ли ячейки?"),
-                rules="text-in-tables no-extra-text table-columns field-columns decision-columns full-rows"
-                " no-empty-cells",
-            ),
-            Group(
-                "expressions",
-                en=("Notation of conditions and actions", "Can a script read the condition and the action?"),
-                ru=("Запись условий и действий", "Может ли скрипт прочитать условие и действие?"),
-                rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison action-does-something"
-                " call-shape",
-            ),
-            Group(
-                "signs",
-                en=("Signs and formats", "Does a cell use only the signs of the standard?"),
-                ru=("Обозначения и форматы", "Использованы ли только обозначения стандарта?"),
-                rules="known-notation capital-names date-format method-header constraint-starts-with-comparison"
-                " limit-text-in-quotes invariant-error-text list-property-name",
-            ),
-            Group(
-                "links",
-                en=("Links", "Does the link lead to an existing place?"),
-                ru=("Ссылки", "Ведёт ли ссылка на существующее место?"),
-                rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors"
-                " links-in-type-column no-links-to-changes",
-            ),
-            Group(
-                "proposed-changes",
-                en=("Proposed changes", "Can the change be moved to the document?"),
-                ru=("Предлагаемые изменения", "Можно ли перенести изменение в документ?"),
-                rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
-                " moved-rows-are-removed empty-change-is-removed new-version-file",
             ),
         ],
     ),

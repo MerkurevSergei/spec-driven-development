@@ -1,19 +1,8 @@
 # Document format
 
-A specification is a folder with Markdown documents. One document describes one object: for example, an order, an account or a customer.
+One document describes one object: for example, an order, an invoice or a customer.
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.
-
-## Parts of a document
-
-| Section | Which question it answers |
-|---|---|
-| Реквизиты и инварианты (fields and invariants) | What is known about the object, and what is always true for it |
-| Методы (methods) | What the object does |
-| Типы и перечисления (types and enums) | Which values are allowed: for example, the stages of an order |
-| Техническое соответствие (technical part) | Which code implements the object |
-
-Everything that a script checks is written in tables. A line that starts with `\#` is a comment for a person.
 
 ## Example
 
