@@ -72,11 +72,11 @@ CHECKS = [
         where="any",
         en=(
             "The document starts with a title",
-            "The first line is `# Название` (title), only empty lines may stand above it.",
+            "The first line is `# Название документа` (title of the document), only empty lines may stand above it.",
         ),
         ru=(
             "Документ начинается с заголовка",
-            "Первая строка — `# Название`, выше допустимы только пустые строки.",
+            "Первая строка — `# Название документа`, выше допустимы только пустые строки.",
         ),
         example=change(
             good="# Задача\n\n",
