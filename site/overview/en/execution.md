@@ -42,4 +42,4 @@ An object calls it through a field: `Почта.Отправить(Адрес, �
 
 ## Execution limit
 
-The number of steps and nested calls is limited. Above the limit, generation stops with the message «правило не завершается» (the rule does not end). This finds an endless loop.
+One rule takes at most 10 000 steps and 100 nested calls. Above the limit, generation stops with the message «правило не завершается» (the rule does not end). The usual reason is an endless loop.

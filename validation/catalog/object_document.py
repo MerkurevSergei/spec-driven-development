@@ -95,7 +95,7 @@ CHECKS = [
                 Part(
                     [
                         "# Задача",
-                        "# Дело из списка: его можно закрыть один раз…",
+                        "\\# Дело из списка: его можно закрыть один раз…",
                         "## Реквизиты и инварианты",
                     ]
                 ),
@@ -104,8 +104,14 @@ CHECKS = [
     ),
     Check(
         "known-sections",
-        en=("The names of sections follow the standard", "The standard has no section “Behaviour”."),
-        ru=("Названия разделов соответствуют стандарту", "Раздела «Поведение» в стандарте нет."),
+        en=(
+            "The names of sections follow the standard",
+            "The standard has no section “Behaviour”. The behaviour of an object belongs to the section “Methods”.",
+        ),
+        ru=(
+            "Названия разделов соответствуют стандарту",
+            "Раздела «Поведение» в стандарте нет. Поведение объекта описывают в разделе «Методы».",
+        ),
         example=change(
             good="## Методы",
             bad="## Поведение",
@@ -152,8 +158,8 @@ CHECKS = [
     ),
     Check(
         "module-is-named",
-        en=("The module is given", "The tests look for the class of the object in this file."),
-        ru=("Модуль указан", "В этом файле тесты ищут класс объекта."),
+        en=("The module file is given", "The tests look for the class of the object in this file."),
+        ru=("Указан файл модуля", "В этом файле тесты ищут класс объекта."),
         example=change(
             good=MODULE + "\n",
             bad="",
@@ -168,8 +174,8 @@ CHECKS = [
     ),
     Check(
         "full-rows",
-        en=("A row has a cell for every column", "The value “Closed” has no description."),
-        ru=("В строке заполнена каждая колонка", "У значения «Закрыта» нет описания."),
+        en=("A row has as many cells as the table has columns", "The value “Closed” has no description."),
+        ru=("Число ячеек в строке равно числу колонок", "У значения «Закрыта» нет описания."),
         example=change(
             good="| Закрыта | Сделана, конечное состояние |",
             bad="| Закрыта |",
@@ -195,11 +201,11 @@ CHECKS = [
         "text-in-tables",
         en=(
             "The rules of an object are only in tables",
-            "A rule in a paragraph is not checked.",
+            "A rule in a paragraph is not checked. A note for people starts with `\\#`.",
         ),
         ru=(
             "Правила объекта записаны только в таблицах",
-            "Правило из абзаца не проверяется.",
+            "Правило из абзаца не проверяется. Пояснение для человека начинают с `\\#`.",
         ),
         example=change(
             good="### Закрыть()\n\n\\# Задачу закрывают один раз.\n",
@@ -242,8 +248,8 @@ CHECKS = [
     ),
     Check(
         "one-table-per-part",
-        en=("Every part has one table", "A second table needs its own heading."),
-        ru=("В каждой части одна таблица", "Для второй таблицы нужен отдельный заголовок."),
+        en=("Every part has at most one table", "A second table needs its own heading."),
+        ru=("В каждой части не больше одной таблицы", "Для второй таблицы нужен отдельный заголовок."),
         example=change(
             good=IMPORTANCE,
             bad=IMPORTANCE.replace("### Важность\n\n\\# Ступени важности.\n\n", ""),
@@ -372,8 +378,8 @@ CHECKS = [
             underline="(#Реквизиты)",
             base=WITH_PART,
             shown=(
-                lines("### Часть\n# Кусок задачи: [Реквизиты](#Реквизиты)."),
-                lines("### Часть\n# Кусок задачи."),
+                lines("### Часть\n\\# Кусок задачи: [Реквизиты](#Реквизиты)."),
+                lines("### Часть\n\\# Кусок задачи."),
             ),
         ),
         checked=False,
@@ -464,11 +470,11 @@ CHECKS = [
     Check(
         "external-folder",
         en=(
-            "External objects are in a separate folder",
+            "Documents of external objects are in the folder “Интеграции” (integrations)",
             "The folder Интеграции/ shows which systems the project depends on.",
         ),
         ru=(
-            "Внешние объекты находятся в отдельной папке",
+            "Документы внешних объектов находятся в папке «Интеграции»",
             "Папка Интеграции/ показывает, от каких систем зависит проект.",
         ),
         example=change(
@@ -518,8 +524,11 @@ CHECKS = [
     ),
     Check(
         "external-properties",
-        en=("An external object has no storage property", "An external system keeps its data itself."),
-        ru=("Для внешнего объекта не указано хранение", "Внешняя система хранит свои данные сама."),
+        en=(
+            "An external object has no property “Хранение” (storage)",
+            "An external system keeps its data itself.",
+        ),
+        ru=("У внешнего объекта нет свойства «Хранение»", "Внешняя система хранит свои данные сама."),
         example=change(
             good="| Вид | Внешний объект |\n",
             bad="| Вид | Внешний объект |\n| Хранение | таблица `журнал` |\n",
@@ -538,11 +547,11 @@ CHECKS = [
     Check(
         "external-module-folder",
         en=(
-            "The module of an external object is in a separate folder",
+            "The module of an external object is in the folder “интеграции” (integrations)",
             "The folder код/интеграции/ holds the code that talks to external systems.",
         ),
         ru=(
-            "Модуль внешнего объекта находится в отдельной папке",
+            "Модуль внешнего объекта находится в папке «интеграции»",
             "В папке код/интеграции/ находится код обмена с внешними системами.",
         ),
         example=change(

@@ -19,7 +19,7 @@ A type defines how a value is stored. Constraints and invariants define which va
 | Type | Meaning |
 |---|---|
 | `Строка`, `Строка(100)` (string) | Text. The number is the maximum length |
-| `Число(10)`, `Число(15,2)` (number) | The first number is how many digits in total, the second is how many of them stand after the decimal point |
+| `Число(10)`, `Число(15,2)` (number) | The first number is the maximum number of digits, the second is how many of them stand after the decimal point |
 | `Булево` (boolean) | True or false |
 | `Дата` (date) | Date and time |
 
@@ -31,10 +31,10 @@ An example, the object “Заказ” (order):
 |---|---|---|---|
 | Статус | Стадия заказа | [Ссылка."СтатусЗаказа"](#статусзаказа) = Новый | — |
 | Сумма | Сумма к оплате в рублях | Число(15,2) | ≥ 0 |
-| Оплачено | Сколько оплачено | Число(15,2) | ≥ 0 |
-| Долг | Сколько осталось оплатить | Число(15,2) | ≥ 0 «Оплата больше долга» |
+| Оплачено | Оплаченная сумма в рублях | Число(15,2) | ≥ 0 |
+| Долг | Остаток к оплате в рублях | Число(15,2) | ≥ 0 «Оплата больше долга» |
 | Комментарий | Пожелание покупателя | Строка(500) | Длина ≤ 300 «Не больше 300 символов»; ≠ «—» |
-| ДатаОплаты | Когда оплачен; пусто до оплаты | Дата? | — |
+| ДатаОплаты | Дата оплаты. До оплаты значения нет | Дата? | — |
 
 The fields are the status, the total, the paid sum, the debt, the comment and the payment date.
 
@@ -87,7 +87,7 @@ Not working yet: a rule cannot read a property ([#33](https://github.com/Merkure
 | The thing is shown, searched for or counted separately | A separate document |
 | The thing does not exist without another object: a line of an order | A nested type in the document of that object, even if the database has a separate table for it |
 | Another object already describes this data | A link to that object, not a copy of its fields |
-| A rule must hold after every change: `Оплачено + Долг = Сумма` (paid plus debt is the total) | All data of the rule is in one document, because an invariant checks only its own object |
+| A rule must hold after every method: `Оплачено + Долг = Сумма` (paid plus debt is the total) | All data of the rule is in one document, because an invariant checks only its own object |
 
 One concept has one name in descriptions, fields, methods, code and speech. A script does not find synonyms: “client” and “buyer” are different words for it.
 

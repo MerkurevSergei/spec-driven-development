@@ -91,10 +91,10 @@ CHECKS = [
     Check(
         "required-parts",
         en=(
-            "An algorithm has an input, an output and steps",
+            "An algorithm has an input, an output and at least one step",
             "There is no table under the heading “Output”.",
         ),
-        ru=("Алгоритм содержит вход, выход и шаги", "Под заголовком «Выход» нет таблицы."),
+        ru=("Алгоритм содержит вход, выход и хотя бы один шаг", "Под заголовком «Выход» нет таблицы."),
         example=change(
             good=OUTPUT,
             bad="",
@@ -108,11 +108,11 @@ CHECKS = [
         "part-order",
         en=(
             "The order of the parts of an algorithm follows the standard",
-            "The order: input, output, concepts, steps.",
+            "The order: input, output, concepts, steps. Every step is followed by its result.",
         ),
         ru=(
             "Порядок частей алгоритма соответствует стандарту",
-            "Порядок: вход, выход, понятия, шаги.",
+            "Порядок: вход, выход, понятия, шаги. После каждого шага стоит его результат.",
         ),
         example=Example(
             run=run_shipment,
@@ -129,11 +129,11 @@ CHECKS = [
         "no-extra-text",
         en=(
             "The rules of an algorithm are only in tables",
-            "A rule in a paragraph is neither checked nor carried out.",
+            "A rule in a paragraph is neither checked nor carried out. It belongs to the table of a step, as an action.",
         ),
         ru=(
             "Правила алгоритма записаны только в таблицах",
-            "Правило из абзаца не проверяется и не выполняется.",
+            "Правило из абзаца не проверяется и не выполняется. Его записывают действием в таблице шага.",
         ),
         example=change(
             good="**Шаг 2. Подпись**",
@@ -175,8 +175,11 @@ CHECKS = [
     ),
     Check(
         "step-numbers",
-        en=("Steps are numbered in sequence", "Step 3 follows step 1, and step 2 is missing."),
-        ru=("Шаги пронумерованы подряд", "После шага 1 идёт шаг 3, шага 2 нет."),
+        en=(
+            "The steps of an algorithm are numbered in sequence from 1",
+            "Step 3 follows step 1, and step 2 is missing.",
+        ),
+        ru=("Шаги алгоритма пронумерованы подряд, начиная с 1", "После шага 1 идёт шаг 3, шага 2 нет."),
         example=change(
             good="**Шаг 2. Подпись**",
             bad="**Шаг 3. Подпись**",
@@ -185,8 +188,14 @@ CHECKS = [
     ),
     Check(
         "no-empty-cells",
-        en=("A table has no empty cells", "An empty cell can mean “no” or an omission."),
-        ru=("Таблица не содержит пустых ячеек", "Пустая ячейка может означать «нет» или пропуск."),
+        en=(
+            "The required cells in the tables of an algorithm are filled",
+            "An empty cell can mean “no” or an omission.",
+        ),
+        ru=(
+            "Обязательные ячейки таблиц алгоритма заполнены",
+            "Пустая ячейка может означать «нет» или пропуск.",
+        ),
         example=change(
             good="| Покупка: товар и адрес | да |",
             bad="| Покупка: товар и адрес |  |",
@@ -212,9 +221,12 @@ CHECKS = [
         "link-instead-of-copy",
         en=(
             "A link to the object replaces a copy of its fields",
-            "The fields are listed in the document of the object.",
+            "The fields are already listed in the document of the object.",
         ),
-        ru=("Вместо копии полей указана ссылка на объект", "Поля перечислены в документе объекта."),
+        ru=(
+            "Вместо копии реквизитов указана ссылка на объект",
+            "Реквизиты уже перечислены в документе объекта.",
+        ),
         example=change(
             place=ABOUT,
             good="«Товар» каталога",
@@ -226,11 +238,11 @@ CHECKS = [
     Check(
         "required-values",
         en=(
-            "“Обязателен” (required) holds yes, no or a condition",
+            "“Обязателен” (required) holds “да” (yes), “нет” (no) or “да, если …” (yes, if …)",
             "The script checks every call against this cell.",
         ),
         ru=(
-            "В колонке «Обязателен» указано «да», «нет» или условие",
+            "В колонке «Обязателен» указано «да», «нет» или «да, если …»",
             "По этой ячейке скрипт проверяет каждый вызов.",
         ),
         example=change(
@@ -268,8 +280,14 @@ CHECKS = [
     ),
     Check(
         "input-is-used",
-        en=("Every input is used", "An unused input is not needed, or the algorithm misses a rule."),
-        ru=("Каждый вход используется", "Вход без использования лишний, или в алгоритме пропущено правило."),
+        en=(
+            "Every input parameter of an algorithm is used",
+            "An unused parameter is not needed, or the algorithm misses a rule.",
+        ),
+        ru=(
+            "Каждый входной параметр алгоритма используется",
+            "Неиспользуемый параметр лишний, или в алгоритме пропущено правило.",
+        ),
         example=change(
             good="адрес | да |",
             bad="адрес | да |\n| Подарок | Нужна ли упаковка | да |",
@@ -279,11 +297,11 @@ CHECKS = [
     Check(
         "missing-parameter",
         en=(
-            "The case without an optional parameter is described",
+            "The case when an optional parameter is not passed is described",
             "The parameter can be left out, but no action covers this case.",
         ),
         ru=(
-            "Описан случай без необязательного параметра",
+            "Описан случай, когда необязательный параметр не передан",
             "Параметр можно не передать, но действия для этого случая нет.",
         ),
         example=change(
@@ -294,8 +312,11 @@ CHECKS = [
     ),
     Check(
         "output-is-filled",
-        en=("Every output is filled", "No action fills the output “Weight”."),
-        ru=("Каждый выход заполняется", "Выход «Вес» не заполняет ни одно действие."),
+        en=("Every output has an action that fills it", "No action fills the output “Weight”."),
+        ru=(
+            "Для каждого выхода есть действие, которое его заполняет",
+            "Выход «Вес» не заполняет ни одно действие.",
+        ),
         example=change(
             good="| Метка | Как подписать посылку |",
             bad="| Вес | Вес посылки |",
@@ -304,8 +325,14 @@ CHECKS = [
     ),
     Check(
         "column-is-used",
-        en=("Every column is used", "Step 1 fills the column “Zone”, but nothing uses it later."),
-        ru=("Каждая колонка используется", "Колонку «Зона» заполняет шаг 1, но дальше она не используется."),
+        en=(
+            "Every column is used later or belongs to the output",
+            "Step 1 fills the column “Zone”, but nothing uses it later.",
+        ),
+        ru=(
+            "Каждая колонка используется дальше или входит в выход",
+            "Колонку «Зона» заполняет шаг 1, но дальше она не используется.",
+        ),
         example=change(
             good=SUM,
             bad="Сложить срочность и службу.",
@@ -383,11 +410,11 @@ CHECKS = [
         "remaining-case",
         en=(
             "The case when no condition is true is described",
-            "Without this row it is not known which value to write.",
+            "Without this row the column gets “нет” (no), and it is not known whether this is intended.",
         ),
         ru=(
             "Описан случай, когда ни одно условие не выполнено",
-            "Без этой строки неизвестно, какое значение записать.",
+            "Без этой строки колонка получит значение «нет», и неизвестно, задумано ли это.",
         ),
         example=change(
             good=f"|  | {OTHERWISE} |  |\n",
@@ -471,7 +498,7 @@ CHECKS = [
             "“Product” has a price, a discount and a weight. It has no brand.",
         ),
         ru=(
-            "Алгоритм использует существующее поле объекта",
+            "Алгоритм использует существующий реквизит объекта",
             "У объекта «Товар» есть цена, скидка и вес. Бренда нет.",
         ),
         example=change(
@@ -489,7 +516,7 @@ CHECKS = [
             "It is a rule of “Product”, so it belongs to that document.",
         ),
         ru=(
-            "Выбор между полями объекта описан в самом объекте",
+            "Выбор между реквизитами объекта описан в самом объекте",
             "Это правило объекта «Товар», поэтому его место — в документе «Товар».",
         ),
         example=change(
@@ -503,10 +530,13 @@ CHECKS = [
     Check(
         "ready-field",
         en=(
-            "A field is used without conversion",
-            "The conversion of the weight belongs to the document of the object.",
+            "An algorithm takes the value of a field without conversion",
+            "The conversion of the weight belongs to a method of the object “Товар” (product).",
         ),
-        ru=("Поле используется без пересчёта", "Пересчёт веса описывают в документе объекта."),
+        ru=(
+            "Алгоритм берёт значение реквизита без пересчёта",
+            "Пересчёт веса описывают в методе объекта «Товар».",
+        ),
         example=change(
             place=SUM,
             good="Если у товара есть вес, записать вес товара.",
@@ -563,8 +593,14 @@ CHECKS = [
     ),
     Check(
         "call-arguments",
-        en=("All required parameters are passed", "“Choice of service” needs two parameters."),
-        ru=("Переданы все обязательные параметры", "Алгоритму «Выбор службы» нужны два параметра."),
+        en=(
+            "The values in a call match the input of the algorithm",
+            "“Choice of service” needs two parameters.",
+        ),
+        ru=(
+            "Значения в вызове соответствуют входу алгоритма",
+            "Алгоритму «Выбор службы» нужны два параметра.",
+        ),
         example=change(
             good="(заказ, срочность)",
             bad="(заказ)",
@@ -670,12 +706,12 @@ CHECKS = [
     Check(
         "result-is-complete",
         en=(
-            "The last table holds every output",
-            "The table has no output “Label”.",
+            "The table of the result holds every column it needs",
+            "The first table needs the input, every table needs the columns of its step, the last one needs the output. Here the output “Label” is missing.",
         ),
         ru=(
-            "Последняя таблица содержит каждый выход",
-            "В таблице нет выхода «Метка».",
+            "Таблица результата содержит каждую нужную колонку",
+            "В первой таблице нужен вход, в каждой — колонки шага, в последней — выход. Здесь нет выхода «Метка».",
         ),
         example=change(
             good="| **Служба** | **Метка** |",
@@ -702,11 +738,11 @@ CHECKS = [
     Check(
         "split-is-declared",
         en=(
-            "Only an action splits a row",
+            "The action “Разделить строку” (split the row) or a call of an algorithm splits a row",
             "The example has rows 1.1 and 1.2, but no action splits the row.",
         ),
         ru=(
-            "Строку делит только действие",
+            "Строку делит действие «Разделить строку» или вызов алгоритма",
             "В примере есть строки 1.1 и 1.2, но действия «Разделить строку» нет.",
         ),
         example=change(
@@ -745,8 +781,8 @@ CHECKS = [
     ),
     Check(
         "nothing-found-is-covered",
-        en=("The case when nothing is found is described", "The price list may have no such district."),
-        ru=("Описан случай, когда значение не найдено", "Такого района может не быть в тарифах."),
+        en=("The case when a search finds nothing is described", "The price list may have no such district."),
+        ru=("Описан случай, когда поиск не дал результата", "Такого района может не быть в тарифах."),
         example=change(
             good=f"{FIND} | Тверская, 5 — центр |\n|  | {NOT_FOUND} |  |",
             bad=f"{FIND} | Тверская, 5 — центр |",
@@ -755,8 +791,8 @@ CHECKS = [
     ),
     Check(
         "tie-is-broken",
-        en=("A tie has a rule", "Two districts can be equally near."),
-        ru=("Указано, что выбрать при равенстве", "Два района могут быть на одинаковом расстоянии."),
+        en=("The text says which of equal values to take", "Two districts can be equally near."),
+        ru=("Указано, какое из равных значений выбрать", "Два района могут быть на одинаковом расстоянии."),
         example=change(
             place=FIND,
             good="Найти ближайший к адресу заказа район, а из равных — первый по алфавиту.",
