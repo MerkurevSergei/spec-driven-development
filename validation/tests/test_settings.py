@@ -252,6 +252,10 @@ class OfDocuments(unittest.TestCase):
             self.write("rules.ini", f"[{section}]\nno-questions = off\n")
             self.assertIn("может быть, «предлагаемые-изменения/*.md»?", self.run_step(check_main)[1])
 
+    def test_a_document_in_another_encoding(self) -> None:
+        (self.folder / "Старая.md").write_bytes("Заметка".encode("cp1251"))
+        self.assertEqual(self.run_step(check_main), (1, "Старая.md: файл не в кодировке UTF-8\n"))
+
     def test_wrong_paths(self) -> None:
         self.assertIn("нет такой папки или документа", self.run_step(check_main, "Нет.md")[1])
         self.write("предлагаемые-изменения/Задача.md", TASK)

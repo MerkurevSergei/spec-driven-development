@@ -420,9 +420,9 @@ def _check_marks(text: str, report: Report) -> None:
     """Placeholders, paired marks, typos in marks, decision history."""
     for line in text.split("\n"):
         start = line.strip()[:60]
-        if any(STUB.search(cell.strip()) for cell in line.split("|")):
-            report.error("no-stubs", f"заглушка: {start}")
         bare = re.sub(r"`[^`]*`", " ", line)
+        if any(STUB.search(cell.strip()) for cell in bare.split("|")):
+            report.error("no-stubs", f"заглушка: {start}")
         lists = re.sub(r"(?<!\w)\w\)", "", bare)  # «а)», «1)» is a number in a list
         if any(lists.count(a) != lists.count(b) for a, b in ("()", "«»", "[]")):
             report.error("paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
