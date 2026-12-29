@@ -215,6 +215,21 @@ CHECKS = [
         ),
     ),
     Check(
+        "no-empty-cells",
+        en=(
+            "A table has no empty cells",
+            "If there is no value, the cell holds a dash: `—`. An empty cell can mean an omission.",
+        ),
+        ru=(
+            "В таблице нет пустых ячеек",
+            "Если значения нет, в ячейке ставят тире: `—`. Пустая ячейка может означать пропуск.",
+        ),
+        example=change(
+            good="| ЗакрытиеЗакрытой | Статус ≠ Открыта | — | Ошибка «Задача уже закрыта» |",
+            bad="| ЗакрытиеЗакрытой |  | — | Ошибка «Задача уже закрыта» |",
+        ),
+    ),
+    Check(
         "object-once",
         en=(
             "An object is described once",

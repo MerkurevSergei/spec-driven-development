@@ -20,7 +20,8 @@ from validation.catalog.fixtures import (
     STOCK,
     SUM,
 )
-from validation.report import Note, Report
+from validation.markdown import read_sections
+from validation.report import Note, Place, Report
 
 OTHERS = wording.Documents(texts={"Справочники": GUIDES})
 DOCUMENTS = {"Отправка": SHIPMENT, "Выбор службы": SERVICE, "День доставки": DAY}
@@ -45,8 +46,6 @@ class Algorithm(unittest.TestCase):
     def test_errors(self) -> None:
         for old, new, error in (
             ("| Метка | Как", "| Метка | Имя |\n| Метка | Как", "«Метка» стоит дважды"),
-            (f"{SUM} | «Срочная, центр, курьер»", f"{SUM} | ", "нет примера"),
-            ("| 1 | Срочная | `центр` | `курьер`", "| 1 | Срочная |  | `курьер`", "строка 1: пустая клетка"),
             ("| № | Заказ | **Срочность**", "| № | Тон | **Срочность**", "нет колонки «Заказ»"),
             ("| `курьер` | Срочная, центр, курьер |", "| `курьер` | нет |", "а такого значения не бывает"),
         ):
@@ -384,6 +383,21 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual((code, len(errors)), (1, 1), out)
                 self.assertIn(said, errors[0])
                 self.assertIn("[method-has-rules]", errors[0])
+
+    def test_every_empty_cell_is_reported(self) -> None:
+        for path in sorted(SPECS.rglob("*.md")):
+            lines = path.read_text(encoding="utf-8").split("\n")
+            for i, line in enumerate(lines):
+                row = line.startswith("|") and i > 1 and lines[i - 1].startswith("|")
+                if not row or line.startswith("|---"):
+                    continue
+                cells = line.split("|")
+                for n in range(1, len(cells) - 1):
+                    emptied = "|".join([*cells[:n], "  ", *cells[n + 1 :]])
+                    with self.subTest(document=path.name, row=emptied):
+                        report = Report()
+                        read_sections("\n".join([*lines[:i], emptied, *lines[i + 1 :]]), Place(report))
+                        self.assertEqual([note.id for note in report.errors], ["no-empty-cells"])
 
     def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
         task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")

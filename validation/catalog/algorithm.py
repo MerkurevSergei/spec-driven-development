@@ -100,21 +100,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-empty-cells",
-        en=(
-            "The required cells in the tables of an algorithm are filled",
-            "An empty cell can mean “no” or an omission.",
-        ),
-        ru=(
-            "Обязательные ячейки таблиц алгоритма заполнены",
-            "Пустая ячейка может означать «нет» или пропуск.",
-        ),
-        example=change(
-            good="| Покупка: товар и адрес | да |",
-            bad="| Покупка: товар и адрес |  |",
-        ),
-    ),
-    Check(
         "unique-names",
         en=(
             "Inputs and columns have different names",

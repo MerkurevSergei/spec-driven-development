@@ -91,14 +91,14 @@ SECTIONS = [
                 block=PARTS,
                 en=("Algorithm", "Requirements for the parts of an algorithm and their notation."),
                 ru=("Алгоритм", "Требования к составу и записи частей алгоритма."),
-                rules="no-empty-cells call-shape",
+                rules="call-shape",
             ),
             Group(
                 "tables",
                 block=COMMON,
                 en=("Headings and tables", "Requirements for heading levels, columns, and rows of tables."),
                 ru=("Заголовки и таблицы", "Требования к уровням заголовков, колонкам и строкам таблиц."),
-                rules="heading-levels one-table-per-part text-in-tables field-columns full-rows",
+                rules="heading-levels one-table-per-part text-in-tables field-columns full-rows no-empty-cells",
             ),
             Group(
                 "expressions",

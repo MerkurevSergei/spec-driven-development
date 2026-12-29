@@ -85,6 +85,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     for section in sections:
         for rows in section.tables:
             section.unread |= _drop_wrong_rows(rows, place.at(section.title))
+            section.unread |= _check_empty_cells(rows, place.at(section.title))
     return title, sections
 
 
@@ -95,6 +96,19 @@ def _drop_wrong_rows(table: Table, where: Place) -> bool:
         where.lost("full-rows", f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}")
         table.remove(row)
     return bool(wrong)
+
+
+def _check_empty_cells(table: Table, where: Place) -> bool:
+    """A row without a name is dropped: nothing can refer to it."""
+    nameless = [row for row in table[1:] if not row[0]]
+    for row in nameless:
+        where.lost("no-empty-cells", f"в строке «{' | '.join(row)}» пуста первая ячейка")
+        table.remove(row)
+    for row in table[1:]:
+        for name, cell in zip(header(table), row, strict=True):
+            if not cell:
+                where.error("no-empty-cells", f"строка «{row[0]}»: пуста ячейка «{name}»")
+    return bool(nameless)
 
 
 def header(table: Table) -> list[str]:
