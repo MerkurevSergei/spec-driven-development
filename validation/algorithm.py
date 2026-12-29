@@ -235,8 +235,6 @@ def parse(text: str) -> Algorithm:
         if rows is None:
             step = STEP.fullmatch(block)
             if step or block in PARTS:
-                if part:
-                    found.broken.append(Note("required-parts", f"под «{part}» ничего нет"))
                 part = "Шаг" if step else block.strip("*:")
                 found.order.append(part)
                 if step:
@@ -249,8 +247,6 @@ def parse(text: str) -> Algorithm:
             continue
         _read_table(found, part, [_plain(c) for c in rows[0]], rows[1:])
         part = ""
-    if part:
-        found.broken.append(Note("required-parts", f"под «{part}» ничего нет"))
     return found
 
 
@@ -335,19 +331,13 @@ def _check_parts(found: Algorithm, report: Report) -> None:
             "порядок частей: вход, выход, понятия, шаги; каждая по разу, после каждого шага — результат",
         )
     for title, rows in (("Вход", found.inputs), ("Выход", found.outputs)):
-        if not rows:
-            report.error("required-parts", f"{title}: нет таблицы параметров")
-        elif any(cell in EMPTY for row in rows for cell in row):
+        if any(cell in EMPTY for row in rows for cell in row):
             report.error("no-empty-cells", f"{title}: есть пустая клетка")
-    if not found.steps:
-        report.error("required-parts", "нет ни одного шага")
     if [s.number for s in found.steps] != list(range(1, len(found.steps) + 1)):
         report.error("step-numbers", "шаги нумеруются подряд с 1")
     for repeated in _twice([s.name for s in found.steps]):
         report.error("no-duplicates", f"имя шага «{repeated}» стоит дважды")
     for step in found.steps:
-        if not step.columns:
-            report.error("required-parts", f"шаг {step.number}: нет таблицы действий")
         for column in step.columns:
             where = f"шаг {step.number}, {column.name}"
             for action in column.actions:
@@ -619,7 +609,6 @@ def _check_result(step: Step, filled: list[str], found: Algorithm, report: Repor
     """The worked example shows the columns of this step and the earlier ones still needed; no empty cells."""
     where = f"шаг {step.number}, результат"
     if not step.rows:
-        report.error("required-parts", f"{where}: нет таблицы")
         return
     after = " ".join(
         a.text for s in found.steps if s.number > step.number for c in s.columns for a in c.actions

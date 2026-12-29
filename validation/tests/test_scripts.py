@@ -193,6 +193,15 @@ class Wording(unittest.TestCase):
                 self.assertEqual(shipment(changed).errors, shipment(SHIPMENT).errors)
                 self.assertEqual(wording.check("Отправка", True, changed, OTHERS).errors, [])
 
+    def test_an_algorithm_without_any_of_its_blocks_is_read_to_the_end(self) -> None:
+        blocks = SHIPMENT.split("\n\n")
+        for first in range(1, len(blocks)):
+            for last in range(first + 1, len(blocks) + 1):
+                text = "\n\n".join([*blocks[:first], *blocks[last:]])
+                with self.subTest(without=blocks[first:last]):
+                    shipment(text)
+                    wording.check("Отправка", True, text, OTHERS)
+
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
         self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])

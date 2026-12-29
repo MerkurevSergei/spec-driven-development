@@ -73,22 +73,6 @@ def change(
 
 CHECKS = [
     Check(
-        "required-parts",
-        en=(
-            "An algorithm has an input, an output and at least one step",
-            "There is no table under the heading “Output”.",
-        ),
-        ru=("Алгоритм содержит вход, выход и хотя бы один шаг", "Под заголовком «Выход» нет таблицы."),
-        example=change(
-            good=OUTPUT,
-            bad="",
-            shown=(
-                Part(["**Выход:**", "**Понятия:**"]),
-                Part(["**Выход:**"], ["Параметр", "Описание"], [["Метка", "Как подписать посылку"]]),
-            ),
-        ),
-    ),
-    Check(
         "part-order",
         en=(
             "The order of the parts of an algorithm follows the standard",
