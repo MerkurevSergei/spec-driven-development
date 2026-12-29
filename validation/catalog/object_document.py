@@ -31,7 +31,7 @@ MAIL = """# Журнал
 
 ### Записать(Текст: Строка(200))
 
-Текст — описание события.
+Записать событие в журнал.
 
 ## Техническое соответствие
 
@@ -69,7 +69,7 @@ IMPORTANCE = """
 TWO_LISTS = add("| Закрыта | Сделана, конечное состояние |\n", IMPORTANCE)
 CLOSED = "| Закрытая | Статус = Закрыта | — | Ошибка «Задача в архиве» |"
 GUARDED = add(
-    "### ПовыситьПриоритет()\n\nОхранной строки нет: если приоритет уже 5, метод отвечает ошибкой по ограничению реквизита.\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n",
+    "### ПовыситьПриоритет()\n\nПовысить приоритет на 1. Охранной строки нет: если приоритет уже 5, метод отвечает ошибкой по ограничению реквизита.\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n",
     CLOSED + "\n",
 )
 EXAMPLES = "| Правило | Реквизиты | Параметры |\n|---|---|---|\n| Шаг | — | {N: 5} |"
@@ -130,11 +130,11 @@ CHECKS = [
         "document-description",
         en=(
             "A document has a description under the title",
-            "The description says what the object is and why it is needed.",
+            "The description holds a definition of the object, for example “An item on a list”.",
         ),
         ru=(
             "Под заголовком документа указано описание",
-            "Описание объясняет, что представляет собой объект и для чего объект нужен.",
+            "Описание содержит определение объекта, например «Дело из списка».",
         ),
         example=change(
             good=DESCRIPTION + "\n\n",
@@ -155,11 +155,11 @@ CHECKS = [
         "type-description",
         en=(
             "A type has a description under the heading",
-            "The description says what the type means, for example “Stages of a task”.",
+            "The description holds a definition of the type, for example “Stages of a task”.",
         ),
         ru=(
             "Под заголовком типа указано описание",
-            "Описание объясняет, что означает тип, например «Стадии задачи».",
+            "Описание содержит определение типа, например «Стадии задачи».",
         ),
         example=change(
             good=f"### СтатусЗадачи\n\n{STATUS_DESCRIPTION}\n\n",
@@ -175,11 +175,11 @@ CHECKS = [
         "method-description",
         en=(
             "A method has a description under the heading",
-            "The description says why the method is called and what the name of the method does not show.",
+            "The description names the action of the method, for example “Mark the task as done and record the closing date”.",
         ),
         ru=(
             "Под заголовком метода указано описание",
-            "Описание объясняет, для чего вызывают метод и чего не видно из имени метода.",
+            "Описание называет действие метода, например «Отметить задачу выполненной и записать дату закрытия».",
         ),
         example=change(
             good=f"### Закрыть()\n\n{CLOSE_DESCRIPTION}\n\n",
@@ -713,8 +713,8 @@ CHECKS = [
             "Внутреннюю работу внешней системы спецификация не описывает.",
         ),
         example=change(
-            good="Текст — описание события.\n",
-            bad="Текст — описание события.\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Запись | Текст ≠ null | — | — |\n",
+            good="Записать событие в журнал.\n",
+            bad="Записать событие в журнал.\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Запись | Текст ≠ null | — | — |\n",
             underline="| Запись | Текст ≠ null | — | — |",
             base=MAIL,
             file=OUTSIDE,
