@@ -184,6 +184,15 @@ class Wording(unittest.TestCase):
                 self.assertEqual([n.id for n in notes.errors if n.id == "no-questions"], [])
                 self.assertEqual("no-questions" in [n.id for n in notes.questions], asked)
 
+    def test_the_purpose_of_an_algorithm_is_free_and_not_required(self) -> None:
+        purpose = "**Отправка** — алгоритм, который находит службу и метку заказа.\n\n"
+        self.assertIn(purpose, SHIPMENT)
+        for text in ("", "\\# Находит службу и метку заказа.\n\n"):
+            with self.subTest(text=text):
+                changed = SHIPMENT.replace(purpose, text)
+                self.assertEqual(shipment(changed).errors, shipment(SHIPMENT).errors)
+                self.assertEqual(wording.check("Отправка", True, changed, OTHERS).errors, [])
+
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
         self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])

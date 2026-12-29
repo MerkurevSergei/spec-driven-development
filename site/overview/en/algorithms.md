@@ -30,7 +30,7 @@ Not working yet: the standard has no common diagram of a process and no time lim
 
 ## Parts of the document “Алгоритм”
 
-The document begins with a title that is the name of the file, `# Отправка`. Under it stands a definition: `**Отправка** — алгоритм, который находит службу доставки.` (Shipment is an algorithm that finds the delivery service.) Then the parts go in this order:
+The document begins with a title that is the name of the file, `# Отправка`. One line under it can give the purpose: `\# Находит службу доставки для заказа.` (Finds the delivery service for an order.) The line is optional. Then the parts go in this order:
 
 | Part | Content | Required |
 |---|---|---|
