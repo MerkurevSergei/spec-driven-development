@@ -60,7 +60,7 @@ A document with every section: [Задача.md](https://github.com/MerkurevSerg
 |---|---|
 | Entity | Describes the data and the behavior of an object of the subject area |
 | [External object](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) | Describes the methods of an outside system that the project calls |
-| [Term](https://merkurevsergei.github.io/spec-driven-development/model/definitions/) | Defines a concept of the subject area |
+| [Term](https://merkurevsergei.github.io/spec-driven-development/model/terms/) | Defines a concept of the subject area |
 
 Only the documents of an entity and of an external object have the row `Вид` (kind).
 

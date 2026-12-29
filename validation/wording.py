@@ -120,7 +120,8 @@ KNOWN_FORM = re.compile(r"TODO|[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
 # «Партия — это не заказ», but not «Партия — не менее десяти упаковок»
 NOT_WHAT_IT_IS = re.compile(
-    r"(?:это )?не (?!(?:менее|более|больше|меньше|выше|ниже|позже|позднее|раньше|ранее|дольше|короче|дальше|ближе)\b)"
+    r"(?:это )?не (?!(?:менее|более|больше|меньше|выше|ниже|позже|позднее|раньше|ранее|дольше|короче|дальше|ближе)\b)",
+    re.IGNORECASE,
 )
 DOUBLE_NOT = re.compile(r"\bне (?:мо[гж][а-я]*|мочь|вправе|име[а-я]+ права) не\b|\bнельзя не\b")
 STUB = re.compile(
@@ -171,7 +172,7 @@ def check(name: str, text: str, rest: Documents) -> Report:
         report.add(found, after=f": {sentence[:60]}")
     _check_marks(text, report)
     report.add(check_questions(text))
-    _check_first(name, text, report)
+    _check_definitions(text, report)
     _check_concepts(name, text, rest, report)
     _check_short_forms(_texts(text), text, rest, report)
     _check_repeats(text, rest, report)
@@ -517,12 +518,11 @@ def _is_paired(text: str, opening: str, closing: str) -> bool:
     return depth == 0
 
 
-def _check_first(name: str, text: str, report: Report) -> None:
+def _check_definitions(text: str, report: Report) -> None:
+    """The first sentence says what the document is about, a line «**Термин** — …» what the term is."""
     first = next(iter(_sentences(text)), "")
-    if not re.match(rf"\*\*{re.escape(name)}\*\*(?: \([^)]+\))? — .*\w", first):
-        report.question("definition-first", f"первая фраза — «**{name}** — род понятия и отличие»")
-    rest = [line for line in text.split("\n") if DEFINITION.match(line)]
-    if any(NOT_WHAT_IT_IS.match(one.partition(" — ")[2]) for one in [first, *rest]):
+    lines = [line for line in (first, *text.split("\n")) if DEFINITION.match(line)]
+    if any(NOT_WHAT_IT_IS.match(one) for one in (first, *(line.partition(" — ")[2] for line in lines))):
         report.question(
             "definition-says-what",
             "определение говорит, что это, а не чем это не является",

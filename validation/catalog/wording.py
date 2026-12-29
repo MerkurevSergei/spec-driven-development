@@ -245,22 +245,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "definition-first",
-        where="text",
-        en=(
-            "The first sentence defines the term",
-            "The term is bold, an explanation follows the dash.",
-        ),
-        ru=(
-            "Первое предложение определяет термин",
-            "Термин выделяют жирным шрифтом, после тире записывают объяснение.",
-        ),
-        example=term(
-            good="**Возврат** — заказ, который вернул покупатель.",
-            bad="Покупатель вернул заказ.",
-        ),
-    ),
-    Check(
         "one-definition",
         where="text",
         en=(

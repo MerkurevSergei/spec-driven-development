@@ -73,7 +73,7 @@ class Catalog(unittest.TestCase):
                     if (
                         check.id == "required-sections"
                     ):  # without its last section it is not an object any more
-                        found -= {"typing-slips", "definition-first"}
+                        found -= {"typing-slips"}
                     self.assertLessEqual(found, own)
 
     def test_every_remark_has_a_page_and_every_page_has_a_remark(self) -> None:
