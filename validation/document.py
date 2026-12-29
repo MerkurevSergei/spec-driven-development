@@ -572,9 +572,7 @@ def _type_without_default(text: str, where: Place) -> Type:
 
 def _ask_description(section: Section, where: Place) -> None:
     if not section.has_note:
-        where.question(
-            "method-description", "для чего вызывают метод? Записать описание абзацем под заголовком"
-        )
+        where.question("method-description", "что делает метод? Записать описание абзацем под заголовком")
 
 
 def _check_description(section: Section, where: Place) -> None:
