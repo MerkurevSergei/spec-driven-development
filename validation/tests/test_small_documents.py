@@ -78,7 +78,7 @@ class SmallDocuments(unittest.TestCase):
                 self.assertEqual(tidy(expected), expected)
 
     def test_quotes_and_signs_in_cells(self) -> None:
-        for fields, methods, *rules in (
+        for fields, methods in (
             ("| К | Код «А\\|Б» | Число(1) | — |\n", ""),
             (" | К | Код | Число(1) | — |\n", ""),
             ("| К | Код | Строка | = «а» + «б» |\n", ""),
@@ -86,7 +86,7 @@ class SmallDocuments(unittest.TestCase):
             (NUMBER, decide("М(П: Строка = «(»)", "Р | П = «а» | К := 1 | —", "Н | — | — | —")),
         ):
             with self.subTest(fields=fields, methods=methods):
-                self.assertEqual(self.found(document(fields, methods)), rules)
+                self.assertEqual(self.found(document(fields, methods)), [])
 
     def test_fields_and_types(self) -> None:
         for text, *rules in (
