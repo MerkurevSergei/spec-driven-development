@@ -59,10 +59,11 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
       const reflect = () => { mirror.textContent = `${area.value}\n`; };
       const clean = () => say('clean', `✓ ${words.clean}`);
       const check = inPage[`../../../validation/js/rules/${this.dataset.id}.mjs`];
+      const noTitle = inPage['../../../validation/js/rules/title-first.mjs']; // other rules say nothing about a text without a title
       let timer = 0;
       let last = 0;
       const run = () => {
-        if (check) { const [first] = check(area.value, path?.value ?? ''); return first ? say(this.dataset.level!, brief(first, area.value), words[this.dataset.level!]) : clean(); }
+        if (check) { const [first] = [...check(area.value, path?.value ?? ''), ...noTitle(area.value, '')]; return first ? say(this.dataset.level!, brief(first, area.value), words[this.dataset.level!]) : clean(); }
         const mine = ++last;
         loading.add(wait); wait();
         ask(this.dataset.worker!, { id: this.dataset.id, text: area.value, file: path?.value ?? '' }, ({ failed, own: [first] }) => {

@@ -24,7 +24,6 @@ OF_EXTERNAL_TOO = frozenset(
         "known-kind",
         "module-is-named",
         "module-exists",
-        "document-description",
         "type-description",
         "method-description",
         "code-in-technical-part",
