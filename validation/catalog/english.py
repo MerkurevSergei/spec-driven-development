@@ -72,7 +72,7 @@ ENGLISH = {
     "# Дело": "# Errand",
     "# Задача": "# Task",
     "## Реквизиты и инварианты": "## Fields and invariants",
-    "Дело из списка. Задачу закрывают один раз…": "An item of a list. A task is closed once…",
+    "Дело из списка.": "An item on a list.",
     "## Поведение": "## Behaviour",
     "## Методы": "## Methods",
     "## Техническое соответствие": "## Technical part",

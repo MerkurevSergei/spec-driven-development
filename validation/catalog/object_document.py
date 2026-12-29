@@ -94,14 +94,14 @@ CHECKS = [
             shown=(
                 Part(
                     [
-                        "Дело из списка. Задачу закрывают один раз…",
+                        "Дело из списка.",
                         "## Реквизиты и инварианты",
                     ]
                 ),
                 Part(
                     [
                         "# Задача",
-                        "Дело из списка. Задачу закрывают один раз…",
+                        "Дело из списка.",
                         "## Реквизиты и инварианты",
                     ]
                 ),
@@ -128,23 +128,25 @@ CHECKS = [
     ),
     Check(
         "document-description",
+        where="any",
         en=(
             "A document has a description under the title",
-            "The description holds a definition of the object, for example “An item on a list”.",
+            "The description names the subject of the document, for example “An item on a list” or “How orders are delivered”.",
         ),
         ru=(
             "Под заголовком документа указано описание",
-            "Описание содержит определение объекта, например «Дело из списка».",
+            "Описание называет предмет документа, например «Дело из списка» или «Порядок доставки заказов».",
         ),
         example=change(
             good=DESCRIPTION + "\n\n",
             bad="",
+            underline="# Задача",
             shown=(
                 Part(["# Задача", "## Реквизиты и инварианты"]),
                 Part(
                     [
                         "# Задача",
-                        "Дело из списка. Задачу закрывают один раз…",
+                        "Дело из списка.",
                         "## Реквизиты и инварианты",
                     ]
                 ),

@@ -48,6 +48,23 @@ FIRST_LINES = [  # a document, is the title its first line
     ("## Методы\n\n# Задача", False),
     ("Дело из списка.\n\n# Задача", False),
 ]
+DESCRIBED = [  # a document, is there a paragraph right under its title
+    ("# Задача\n\nДело из списка.", True),
+    ("# Задача\nДело из списка.\n\n## Методы", True),
+    ("# Задача\n\n**Задача** — дело из списка.", True),
+    ("# Задача\n\n<!-- заметка -->\n\nДело из списка.", True),
+    ("```\n# Пример\n```\n\n# Задача\n\nДело из списка.", True),
+    ("Дело из списка.", True),  # no title at all: another rule says it
+    ("Дело из списка.\n\n# Задача\n\n## Методы", False),
+    ("# Задача", False),
+    ("# Задача\n\n## Методы\n\nДело из списка.", False),
+    ("# Задача\n\n- Дело из списка.", False),
+    ("# Задача\n\n1. Дело из списка.", False),
+    ("# Задача\n\n| Имя | Описание |\n|---|---|", False),
+    ("# Задача\n\n> Дело из списка.", False),
+    ("# Задача\n\n<!-- Дело\nиз списка -->", False),
+    ("# Задача\n\n—", False),
+]
 TITLE_RULES = ("title-first", "title-matches-file")
 KINDS = {"объект": TASK, "текст": GUIDES}
 
@@ -78,6 +95,12 @@ class JavaScript(unittest.TestCase):
             with self.subTest(text=text):
                 said = [note.text for note in javascript.check(text, "Задача.md") if note.id == "title-first"]
                 self.assertEqual(said, [] if right else [NOT_FIRST])
+
+    def test_the_description_is_under_the_title(self) -> None:
+        for text, right in DESCRIBED:
+            with self.subTest(text=text):
+                said = [note.id for note in javascript.check(text) if note.id == "document-description"]
+                self.assertEqual(said, [] if right else ["document-description"])
 
     def test_every_kind_of_document_has_a_title(self) -> None:
         for kind, text in KINDS.items():
@@ -131,7 +154,7 @@ class JavaScript(unittest.TestCase):
         process.wait()
         with self.assertRaises(RuntimeError):
             javascript.check("# Задача")
-        self.assertEqual(javascript.check("# Задача", "Задача.md"), [])
+        self.assertEqual(javascript.check("# Задача\n\nДело.", "Задача.md"), [])
 
     def test_many_checks_at_once(self) -> None:
         texts = ["# Задача" if n % 3 else "Задача" for n in range(300)]
