@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from validation.algorithm import table
 from validation.catalog.fixtures import TASK
 from validation.catalog.model import Example, Part
 from validation.catalog.steps import Others
+from validation.markdown import table_of
 
 DECISIONS = "| Правило | Условие | Действия | Ответ |"
 FIELDS = "| Имя | Описание | Тип | Ограничение |"
@@ -89,7 +89,7 @@ def add(after: str, text: str, base: str = TASK) -> str:
 
 def decisions(*rows: str) -> Part:
     """An example that shows several rows of a table of decisions."""
-    head, *cells = table("\n".join([DECISIONS, "|---|---|---|---|", *rows])) or [[]]
+    head, *cells = table_of("\n".join([DECISIONS, "|---|---|---|---|", *rows])) or [[]]
     return Part(head=head, rows=cells)
 
 

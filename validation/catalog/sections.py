@@ -1,7 +1,7 @@
 """Where a rule stands on the site and in known_rules.ini.
 
 A section is a subject of requirements, not a kind of document: two rules about one mistake stand side by
-side even when one is about an algorithm and the other is about an object. The kind is a mark of the rule: `where`.
+side even when one is about a text and the other is about an object. The kind is a mark of the rule: `where`.
 """
 
 from __future__ import annotations
@@ -48,11 +48,11 @@ SECTIONS = [
                 block=PARTS,
                 en=(
                     "Title and purpose",
-                    "Requirements for the title, the file name, and the purpose of the object.",
+                    "Requirements for the title, the file name, and the purpose of an object and a type.",
                 ),
                 ru=(
                     "Заголовок и назначение",
-                    "Требования к заголовку, имени файла и назначению объекта.",
+                    "Требования к заголовку, имени файла, назначению объекта и типа.",
                 ),
                 rules="title-first title-matches-file purpose-line",
             ),
@@ -253,14 +253,14 @@ SECTIONS = [
             Group(
                 "definitions",
                 en=(
-                    "Definitions and purpose",
-                    "Requirements for the definition of an object, a type, and a term.",
+                    "Definitions",
+                    "Requirements for the definition of a term.",
                 ),
                 ru=(
-                    "Определения и назначение",
-                    "Требования к определению объекта, типа и термина.",
+                    "Определения",
+                    "Требования к определению термина.",
                 ),
-                rules="definition-first definition-says-what type-purpose",
+                rules="definition-first definition-says-what",
             ),
             Group(
                 "terms",
@@ -272,7 +272,7 @@ SECTIONS = [
                     "Термины и сокращения",
                     "Требования к определению и использованию термина и сокращения.",
                 ),
-                rules="one-definition term-is-used concept-is-used short-forms-explained",
+                rules="one-definition term-is-used short-forms-explained",
             ),
             Group(
                 "unique-names",
@@ -297,8 +297,7 @@ SECTIONS = [
                     "Границы объекта",
                     "Требования к распределению данных и методов между объектами.",
                 ),
-                rules="own-fields-only nested-type-owner invariant-own-fields link-instead-of-copy"
-                " choice-belongs-to-object ready-field",
+                rules="own-fields-only nested-type-owner invariant-own-fields",
             ),
             Group(
                 "external-objects",
@@ -367,18 +366,6 @@ SECTIONS = [
                     "Требования к описанию действия для каждого случая.",
                 ),
                 rules="last-row-open empty-value-is-covered no-repeated-rows reachable-row",
-            ),
-            Group(
-                "selection",
-                en=(
-                    "Selection of one value",
-                    "Requirements for the action when a search finds nothing, and for the choice between equal values.",
-                ),
-                ru=(
-                    "Выбор одного значения",
-                    "Требования к действию, если поиск не дал результата, и к выбору одного из равных значений.",
-                ),
-                rules="nothing-found-is-covered tie-is-broken",
             ),
             Group(
                 "steps",
@@ -455,20 +442,19 @@ SECTIONS = [
                 "input",
                 en=("Input parameters", "Requirements for describing the input data."),
                 ru=("Входные параметры", "Требования к описанию входных данных."),
-                rules="parameter-is-used typed-parameters required-values condition-on-parameter missing-parameter"
-                " parameter-order bad-argument-refused",
+                rules="parameter-is-used typed-parameters bad-argument-refused",
             ),
             Group(
                 "output",
                 en=(
                     "Output data",
-                    "Requirements for describing the data that an algorithm or a method returns.",
+                    "Requirements for describing the data that a method returns.",
                 ),
                 ru=(
                     "Выходные данные",
-                    "Требования к описанию данных, которые возвращает алгоритм или метод.",
+                    "Требования к описанию данных, которые возвращает метод.",
                 ),
-                rules="answer-is-given answer-needs-type steps-do-not-answer column-is-used",
+                rules="answer-is-given answer-needs-type steps-do-not-answer",
             ),
             Group(
                 "names",
@@ -481,15 +467,6 @@ SECTIONS = [
                     "Требования к определению реквизитов и имён.",
                 ),
                 rules="names-exist nested-names-exist known-fields linked-field-exists",
-            ),
-            Group(
-                "value-sources",
-                en=(
-                    "Sources of values",
-                    "Requirements for giving the source of a value.",
-                ),
-                ru=("Источники значений", "Требования к указанию источника значения."),
-                rules="value-source how-to-find condition-source no-early-use one-place-per-column",
             ),
             Group(
                 "allowed-values",
@@ -507,14 +484,14 @@ SECTIONS = [
             Group(
                 "calls",
                 en=(
-                    "Calls of algorithms and methods",
-                    "Requirements for a call to match the description of the method or the algorithm.",
+                    "Calls of methods",
+                    "Requirements for a call to match the description of the method.",
                 ),
                 ru=(
-                    "Вызов алгоритмов и методов",
-                    "Требования к соответствию вызова описанию метода или алгоритма.",
+                    "Вызов методов",
+                    "Требования к соответствию вызова описанию метода.",
                 ),
-                rules="known-methods argument-count call-output callers-still-work",
+                rules="known-methods argument-count",
             ),
         ],
     ),
@@ -530,28 +507,25 @@ SECTIONS = [
                 "correctness",
                 en=(
                     "Correctness of an example",
-                    (
-                        "Requirements for the result of a step in an algorithm example"
-                        " and for the input data in a method example."
-                    ),
+                    "Requirements for the input data in a method example.",
                 ),
                 ru=(
                     "Корректность примера",
-                    "Требования к результату шага в примере алгоритма и к входным данным в примере метода.",
+                    "Требования к входным данным в примере метода.",
                 ),
-                rules="result-follows-conditions example-hits-its-row example-keeps-limits split-is-declared stable-values",
+                rules="example-hits-its-row example-keeps-limits",
             ),
             Group(
                 "completeness",
                 en=(
                     "Completeness of an example",
-                    "Requirements for a complete example: it shows every value and every action.",
+                    "Requirements for a complete example: it names an existing rule and gives every input value.",
                 ),
                 ru=(
                     "Полнота примера",
-                    "Требования к полноте примера: пример показывает каждое значение и каждое действие.",
+                    "Требования к полноте примера: пример называет существующее правило и задаёт каждое входное значение.",
                 ),
-                rules="own-example result-columns result-is-complete row-numbers example-rule-exists example-input",
+                rules="example-rule-exists example-input",
             ),
         ],
     ),

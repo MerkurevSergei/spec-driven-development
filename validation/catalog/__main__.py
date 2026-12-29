@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from validation.catalog import algorithm, object, wording
+from validation.catalog import object, wording
 from validation.catalog.english import ENGLISH
 from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
 from validation.catalog.requirements import REQUIREMENTS
@@ -22,12 +22,10 @@ from validation.settings import CHECK, KNOWN, OFF, TESTS
 
 SCRIPTS = {
     "wording": wording.CHECKS,
-    "algorithm": algorithm.CHECKS,
     "object": object.CHECKS,
 }
 USUAL_PLACE = {
     "wording": "any",
-    "algorithm": "algorithm",
     "object": "object",
 }  # keys of WHERE
 

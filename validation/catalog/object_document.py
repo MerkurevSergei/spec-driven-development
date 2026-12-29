@@ -125,12 +125,12 @@ CHECKS = [
     Check(
         "purpose-line",
         en=(
-            "The purpose of the object follows the title",
-            "The purpose is one paragraph under the title, above the first section.",
+            "An object and a type have a purpose under the heading",
+            "The purpose is one paragraph right under the heading.",
         ),
         ru=(
-            "После заголовка указано назначение объекта",
-            "Назначение записывают одним абзацем под заголовком, до первого раздела.",
+            "Под заголовком объекта и типа указано назначение",
+            "Назначение записывают одним абзацем сразу под заголовком.",
         ),
         example=change(
             good=PURPOSE + "\n\n",

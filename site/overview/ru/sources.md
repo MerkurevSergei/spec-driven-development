@@ -22,7 +22,7 @@
 | [Отказы и компенсации](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/failures/) | Garcia-Molina, Salem | Компенсация выполненных шагов в обратном порядке | Совпадает |
 | [Жизненный цикл объекта](https://merkurevsergei.github.io/spec-driven-development/ru/behavior/life-cycle/) | Harel и др.; Mroczek, Ligęza | Начальное и конечное состояния, переходы по событиям, недостижимые действия | Взято |
 | Подбор входных данных для тестов | ISTQB | Значения на границе и рядом с границей, отдельный тест для каждой строки таблицы решений | Совпадает |
-| [Данные и вызовы](https://merkurevsergei.github.io/spec-driven-development/ru/data/value-sources/) | — | Проверка, что значение получено до использования | Собственное решение |
+| [Данные и вызовы](https://merkurevsergei.github.io/spec-driven-development/ru/data/names/) | — | Сравнение каждого имени с описанием реквизитов и методов | Собственное решение |
 | [Примеры в спецификации](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/) | — | Сравнение примера с результатом правил | Собственное решение |
 | [Пустые ячейки таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | Broman, Woo | Пустых ячеек нет, отсутствие значения отмечают одним знаком | Совпадает |
 | [Таблицы и язык выражений](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | — | Состав колонок, обозначения, порядок вычислений | Собственное решение |

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "spec-validation"
 version = "0.18.0"
-description = "Checks of a specification in Russian: wording, algorithms, objects"
+description = "Checks of a specification in Russian: wording and objects"
 requires-python = ">=3.10"
 dependencies = ["pymorphy3>=2.0.6,<3"]
 

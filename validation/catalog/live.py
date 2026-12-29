@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import json
 
-from validation.catalog import algorithm, object, wording
+from validation.catalog import object, wording
 from validation.catalog.model import fragments, script
 from validation.catalog.steps import picking
 
 EXAMPLES = {
-    check.id: check.example
-    for module in (wording, algorithm, object)
-    for check in module.CHECKS
-    if check.checked
+    check.id: check.example for module in (wording, object) for check in module.CHECKS if check.checked
 }
 
 

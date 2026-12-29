@@ -14,7 +14,6 @@ from pathlib import Path
 from validation.document import INTEGRATIONS, PROPOSED
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
-ALGORITHM = re.compile(r"^\*\*Вход:\*\*[ \t]*$", re.MULTILINE)
 OBJECT = re.compile(r"^##[^\S\n]+Техническое соответствие[^\S\n]*$", re.MULTILINE)
 CODE = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
 
@@ -27,16 +26,9 @@ class Documents:
     proposed: dict[str, str] = field(default_factory=dict)  # changes that are not in force: path → text
 
     def at(self, step: str) -> dict[str, frozenset[str]]:
-        """Documents that the step works with → rules that say nothing. Algorithms have only the check."""
+        """Documents that the step works with → rules that say nothing."""
         rules = {path: self.settings.of(path) for path in self.chosen}
-        return {
-            path: its.silent(step)
-            for path, its in rules.items()
-            if its.runs(step) and (step == CHECK or not self.is_algorithm(path))
-        }
-
-    def is_algorithm(self, path: str) -> bool:
-        return bool(ALGORITHM.search(self._text(path))) and not self.is_object(path)
+        return {path: its.silent(step) for path, its in rules.items() if its.runs(step)}
 
     def is_object(self, path: str) -> bool:
         return bool(OBJECT.search(self._text(path)))
@@ -50,7 +42,7 @@ class Documents:
 
     def as_objects(self, step: str) -> dict[str, str]:
         """Texts for the reader of objects. Documents of the step go first: a repeat is a mistake of the other one."""
-        first = [path for path in self.at(step) if not self.is_algorithm(path)]
+        first = [*self.at(step)]
         rest = [path for path in self.texts if path not in first and self.is_object(path)]
         return {path: self.texts[path] for path in (*first, *rest)}
 

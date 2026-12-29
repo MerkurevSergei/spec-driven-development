@@ -8,7 +8,7 @@ export const rules = sections.flatMap(rulesOf);
 export const find = (id) => rules.find((c) => c.id === id);
 export const withLevel = (list, level) => list.filter((c) => c.level === level).length;
 export const STEPS = ['check', 'cases', 'tests'];
-export const KINDS = ['object', 'algorithm', 'text'];
+export const KINDS = ['object', 'text'];
 // what a script can not check: pages in overview/<language>/, readable in the repository too
 export const OVERVIEW = ['document', 'types', 'methods', 'execution', 'algorithms', 'tests', 'settings', 'project', 'sources'];
 export const overview = (lang, name) => {

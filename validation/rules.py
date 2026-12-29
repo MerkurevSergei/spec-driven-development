@@ -16,7 +16,6 @@ SITE = "https://merkurevsergei.github.io/spec-driven-development/ru"
 LEVELS = {"error": "Ошибка", "question": "Вопрос", "unchecked": "Без проверки"}
 KINDS = {
     "object": "Сущность, внешний объект",
-    "algorithm": "Алгоритм",
     "text": "Обычный текст",
 }
 

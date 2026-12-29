@@ -10,7 +10,7 @@ from pathlib import Path
 
 import validation
 from validation import javascript
-from validation.catalog.fixtures import DAY, GUIDES, TASK
+from validation.catalog.fixtures import GUIDES, TASK
 
 ROOT = Path(validation.__file__).parents[1]
 NOT_FIRST, OTHER = (
@@ -49,7 +49,7 @@ FIRST_LINES = [  # a document, is the title its first line
     ("Дело из списка.\n\n# Задача", False),
 ]
 TITLE_RULES = ("title-first", "title-matches-file")
-KINDS = {"объект": TASK, "алгоритм": DAY, "текст": GUIDES}
+KINDS = {"объект": TASK, "текст": GUIDES}
 
 
 def command(step: str, *arguments: str, path: str = os.environ["PATH"]) -> tuple[int, str]:

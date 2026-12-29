@@ -5,29 +5,22 @@ from __future__ import annotations
 from functools import partial
 
 from validation import wording
-from validation.catalog.fixtures import ABOUT, GUIDES, SHIPMENT, SUM
+from validation.catalog.fixtures import GUIDES, TASK
 from validation.catalog.model import Check, Example, Part
+from validation.catalog.object_example import change
 
 OTHERS = wording.Documents(texts={"Справочники": GUIDES})
-run_action = partial(wording.check, "Отправка", True, rest=OTHERS)
-run_term = partial(wording.check, "Возврат", False, rest=OTHERS)
+run_delivery = partial(wording.check, "Доставка", rest=OTHERS)
+run_term = partial(wording.check, "Возврат", rest=OTHERS)
 
 
-def act(*, good: str, bad: str, underline: str = "") -> Example:
-    """The place that changes is the last action of the algorithm."""
-    return _in_shipment(SUM, good, bad, underline)
-
-
-def about(*, good: str, bad: str, underline: str = "") -> Example:
-    """The place that changes is the description of the input."""
-    return _in_shipment(ABOUT, good, bad, underline)
-
-
-def _in_shipment(place: str, good: str, bad: str, underline: str) -> Example:
+def sentence(*, good: str, bad: str, underline: str = "") -> Example:
+    """The place that changes is one sentence of a correct document."""
+    document = "# Доставка\n\n**Доставка** — перевозка заказа покупателю.\n\n{}\n"
     return Example(
-        run=run_action,
-        good=SHIPMENT.replace(place, good),
-        bad=SHIPMENT.replace(place, bad),
+        run=run_delivery,
+        good=document.format(good),
+        bad=document.format(bad),
         underline=underline,
         shown=(Part([bad]), Part([good])),
     )
@@ -45,18 +38,18 @@ def term(*, good: str, bad: str, underline: str = "") -> Example:
 CHECKS = [
     Check(
         "length-limit",
-        where="prose",
+        where="text",
         en=(
-            "An action has at most 110 characters",
-            "A long action usually consists of two. The limit for other sentences is 200.",
+            "A sentence has at most 200 characters",
+            "A long sentence is split into two.",
         ),
         ru=(
-            "Длина действия — не больше 110 знаков",
-            "Длинное действие разделяют на два. Длина предложения, которое не описывает действие, — не больше 200 знаков.",
+            "Длина предложения — не больше 200 знаков",
+            "Длинное предложение разделяют на два.",
         ),
-        example=act(
-            good="Сложить адрес, зону и службу.",
-            bad="Сложить адрес, зону и службу в том порядке, в котором каждая колонка стоит в таблице результата первого и второго шага.",
+        example=sentence(
+            good="Курьер забирает заказ со склада и привозит по адресу. После доставки курьер отправляет отчёт.",
+            bad="Курьер забирает заказ со склада, проверяет упаковку, отмечает заказ в приложении, звонит покупателю, уточняет время, привозит заказ по адресу, получает подпись и отправляет отчёт о доставке менеджеру магазина.",
         ),
     ),
     Check(
@@ -69,10 +62,10 @@ CHECKS = [
             "Текст написан безлично",
             "Правило не зависит от исполнителя, поэтому «мы» и «вы» не используют.",
         ),
-        example=about(
-            good="Заказ, взятый из корзины",
-            bad="Заказ, который мы берём из корзины",
-            underline="мы берём",
+        example=sentence(
+            good="Магазин берёт заказ из корзины.",
+            bad="Мы берём заказ из корзины.",
+            underline="Мы берём",
         ),
     ),
     Check(
@@ -85,9 +78,9 @@ CHECKS = [
             "Предложение не содержит двойного отрицания",
             "Два «не» в одном предложении легко понять неверно.",
         ),
-        example=about(
-            good="Заказ, который подходит",
-            bad="Заказ, который не может не подойти",
+        example=sentence(
+            good="Покупатель обязан подписать чек.",
+            bad="Покупатель не может не подписать чек.",
             underline="не может не",
         ),
     ),
@@ -101,9 +94,9 @@ CHECKS = [
             "Вместо «все», «любой» и «оба» указано «каждый» с названием предмета",
             "По слову «все» неизвестно, обрабатывать предметы по одному или вместе.",
         ),
-        example=act(
-            good="Сложить каждую цену.",
-            bad="Сложить все цены.",
+        example=sentence(
+            good="Склад проверяет каждый заказ.",
+            bad="Склад проверяет все заказы.",
             underline="все",
         ),
     ),
@@ -117,25 +110,25 @@ CHECKS = [
             "После «каждый» указан предмет",
             "Без названия предмета неизвестно, к чему относится правило.",
         ),
-        example=act(
-            good="Записать каждый адрес.",
-            bad="Записать каждый.",
-            underline="каждый",
+        example=sentence(
+            good="Курьер звонит каждому покупателю.",
+            bad="Курьер звонит каждому.",
+            underline="каждому",
         ),
     ),
     Check(
         "no-pronouns",
         en=(
             "A name replaces a pronoun",
-            "A pronoun can refer to any item in the row above.",
+            "A pronoun does not show the thing when the text names two things.",
         ),
         ru=(
             "Вместо местоимения указано название",
-            "Местоимение может относиться к каждому предмету из строки выше.",
+            "По местоимению нельзя определить предмет, если в тексте названы два предмета.",
         ),
-        example=act(
-            good="Сложить адрес с зоной.",
-            bad="Сложить его с зоной.",
+        example=sentence(
+            good="Курьер привозит заказ покупателю.",
+            bad="Курьер привозит его покупателю.",
             underline="его",
         ),
     ),
@@ -149,9 +142,9 @@ CHECKS = [
             "Указано, о каком предмете идёт речь",
             "По словам «остальные товары» неизвестно, какие товары исключены.",
         ),
-        example=act(
-            good="Записать цену каждого товара.",
-            bad="Записать цену остальных товаров.",
+        example=sentence(
+            good="Склад проверяет вес каждого товара.",
+            bad="Склад проверяет вес остальных товаров.",
             underline="остальных",
         ),
     ),
@@ -165,10 +158,10 @@ CHECKS = [
             "Вместо оговорки указано условие",
             "Оговорка «при необходимости» не указывает условие действия.",
         ),
-        example=act(
-            good="Если зона есть, сложить адрес и зону.",
-            bad="Сложить адрес и при необходимости зону.",
-            underline="при необходимости",
+        example=sentence(
+            good="Если покупатель не отвечает, курьер звонит ещё раз.",
+            bad="При необходимости курьер звонит ещё раз.",
+            underline="При необходимости",
         ),
     ),
     Check(
@@ -181,9 +174,9 @@ CHECKS = [
             "Перечень приведён полностью",
             "После «и т. п.» состав перечня определяет читатель.",
         ),
-        example=act(
-            good="Сложить адрес, зону и службу.",
-            bad="Сложить адрес, зону и т. п.",
+        example=sentence(
+            good="Курьер привозит заказ, чек и договор.",
+            bad="Курьер привозит заказ, чек и т. п.",
             underline="и т. п.",
         ),
     ),
@@ -197,10 +190,10 @@ CHECKS = [
             "Оценочные слова не используются",
             "«Подходящий» — это оценка. Проверить оценку нельзя.",
         ),
-        example=act(
-            good="Выбрать службу по зоне.",
-            bad="Выбрать подходящую службу.",
-            underline="подходящую",
+        example=sentence(
+            good="Заказ везёт служба с наименьшей ценой.",
+            bad="Заказ везёт подходящая служба.",
+            underline="подходящая",
         ),
     ),
     Check(
@@ -213,9 +206,9 @@ CHECKS = [
             "Слова «весь», «всегда» и «никогда» не используются",
             "Слово охватывает каждый случай, но случаи не перечислены.",
         ),
-        example=about(
-            good="Заказ, который привозит курьер",
-            bad="Заказ, который всегда привозит курьер",
+        example=sentence(
+            good="Заказ привозит курьер.",
+            bad="Заказ всегда привозит курьер.",
             underline="всегда",
         ),
     ),
@@ -229,9 +222,9 @@ CHECKS = [
             "Количество и частота указаны точно",
             "«Несколько» для одного читателя означает два, для другого — пять.",
         ),
-        example=act(
-            good="Записать два адреса.",
-            bad="Записать несколько адресов.",
+        example=sentence(
+            good="Курьер звонит два раза.",
+            bad="Курьер звонит несколько раз.",
             underline="несколько",
         ),
     ),
@@ -245,9 +238,9 @@ CHECKS = [
             "В сравнении указана каждая сторона",
             "По слову «дешевле» неизвестно, с чем сравнивать.",
         ),
-        example=act(
-            good="Выбрать службу дешевле почты.",
-            bad="Выбрать службу дешевле.",
+        example=sentence(
+            good="Курьер стоит дешевле почты.",
+            bad="Курьер стоит дешевле.",
             underline="дешевле",
         ),
     ),
@@ -269,7 +262,7 @@ CHECKS = [
     ),
     Check(
         "one-definition",
-        where="prose",
+        where="text",
         en=(
             "A term is defined once",
             "The document “Справочники” (reference tables) already defines “Тарифы доставки” (delivery rates). After an edit of one definition the other stays outdated.",
@@ -286,7 +279,7 @@ CHECKS = [
     ),
     Check(
         "term-is-used",
-        where="prose",
+        where="text",
         en=(
             "A defined term is used in the documents",
             "A term that no document needs is removed.",
@@ -303,7 +296,7 @@ CHECKS = [
     ),
     Check(
         "definition-says-what",
-        where="prose",
+        where="text",
         en=(
             "A definition names what the thing is",
             "“Not an order” fits any other thing.",
@@ -328,9 +321,9 @@ CHECKS = [
             "Текст не содержит пометок о незаконченной работе",
             "Незаконченное правило нельзя выполнить.",
         ),
-        example=about(
-            good="Покупка: товар и адрес",
-            bad="Покупка (уточнить)",
+        example=sentence(
+            good="Курьер привозит заказ и чек.",
+            bad="Курьер привозит заказ (уточнить).",
             underline="(уточнить)",
         ),
     ),
@@ -344,10 +337,10 @@ CHECKS = [
             "Текст не содержит вопросов",
             "Вопрос означает, что решение не принято. Ответ записывают утверждением.",
         ),
-        example=about(
-            good="Покупка: товар и адрес",
-            bad="Покупка: товар и адрес или только товар?",
-            underline="или только товар?",
+        example=sentence(
+            good="Курьер привозит заказ и чек.",
+            bad="Курьер привозит заказ и чек или только заказ?",
+            underline="или только заказ?",
         ),
     ),
     Check(
@@ -360,10 +353,10 @@ CHECKS = [
             "Каждая скобка и кавычка закрыта",
             "Без закрывающей скобки неизвестно, где заканчивается пояснение.",
         ),
-        example=about(
-            good="Покупка (товар и адрес)",
-            bad="Покупка (товар и адрес",
-            underline="(товар",
+        example=sentence(
+            good="Курьер привозит документы (чек и договор).",
+            bad="Курьер привозит документы (чек и договор.",
+            underline="(чек",
         ),
     ),
     Check(
@@ -376,10 +369,10 @@ CHECKS = [
             "Пробелы и знаки расставлены верно",
             "Ошибки: нет пробела после точки или запятой, лишний пробел перед точкой или запятой, два пробела подряд, две точки подряд, прямые кавычки, латинская буква в русском слове.",
         ),
-        example=about(
-            good="Покупка: товар и адрес. Оплата отдельно",
-            bad="Покупка: товар и адрес.Оплата отдельно",
-            underline="адрес.Оплата",
+        example=sentence(
+            good="Курьер привозит заказ. Чек приходит по почте.",
+            bad="Курьер привозит заказ.Чек приходит по почте.",
+            underline="заказ.Чек",
         ),
     ),
     Check(
@@ -389,9 +382,9 @@ CHECKS = [
             "Git keeps the history of decisions.",
         ),
         ru=("Документ не содержит истории изменений", "Историю решений хранит git."),
-        example=about(
-            good="Покупка: товар и адрес",
-            bad="Покупка, решено 19.12.2026",
+        example=sentence(
+            good="Заказ привозит курьер.",
+            bad="Заказ привозит курьер, решено 19.12.2026.",
             underline="19.12.2026",
         ),
     ),
@@ -408,24 +401,6 @@ CHECKS = [
         example=term(
             good="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата.",
             bad="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата. Каждый возврат относится к одному заказу и хранит причину возврата.",
-        ),
-    ),
-    Check(
-        "own-example",
-        where="algorithm",
-        en=(
-            "Every action has its own example",
-            "A shared example shows only one of the two actions.",
-        ),
-        ru=(
-            "У каждого действия есть свой пример",
-            "Общий пример показывает только одно из двух действий.",
-        ),
-        example=Example(
-            run=run_action,
-            good=SHIPMENT,
-            bad=SHIPMENT.replace("| Тверская, 5 — центр |", "| чайник в 10:00 — срочная |"),
-            underline="чайник в 10:00 — срочная",
         ),
     ),
     Check(
@@ -454,9 +429,9 @@ CHECKS = [
             "Для признака указан порог",
             "Без порога большим считают и заказ на 5 000 рублей, и заказ на 50 000.",
         ),
-        example=act(
-            good="Если сумма заказа больше 10 000 рублей, записать `курьер`.",
-            bad="Если заказ большой, записать `курьер`.",
+        example=sentence(
+            good="Если сумма заказа больше 10 000 рублей, заказ везёт курьер.",
+            bad="Если заказ большой, заказ везёт курьер.",
             underline="большой",
         ),
     ),
@@ -470,9 +445,9 @@ CHECKS = [
             "Указано, входят ли границы в диапазон",
             "Иначе неизвестно, относится ли правило к заказу ровно на 5 000 рублей.",
         ),
-        example=act(
-            good="Если сумма от 1000 рублей включительно до 5000 рублей не включая, записать `курьер`.",
-            bad="Если сумма от 1000 до 5000 рублей, записать `курьер`.",
+        example=sentence(
+            good="Если сумма от 1000 рублей включительно до 5000 рублей не включая, заказ везёт курьер.",
+            bad="Если сумма от 1000 до 5000 рублей, заказ везёт курьер.",
             underline="от 1000 до 5000",
         ),
     ),
@@ -483,10 +458,12 @@ CHECKS = [
             "У числа указана единица измерения",
             "Срок «2» может означать два часа или два дня.",
         ),
-        example=about(
-            good="Заявка: срок ответа 2 часа",
-            bad="Заявка: срок ответа 2",
+        example=change(
+            good="Служба отвечает за 2 часа",
+            bad="Служба отвечает за 2",
             underline="2",
+            shown=(Part(["Служба отвечает за 2"]), Part(["Служба отвечает за 2 часа"])),
+            base=TASK.replace("Служба отправки писем", "Служба отвечает за 2 часа"),
         ),
         checked=False,
     ),
@@ -500,9 +477,9 @@ CHECKS = [
             "Указано, от чего считается процент",
             "Скидка 10 % от цены товара и от суммы заказа — разные числа.",
         ),
-        example=act(
-            good="Записать скидку 10 % от суммы заказа.",
-            bad="Записать скидку 10 %.",
+        example=sentence(
+            good="Доставка стоит 10 % от суммы заказа.",
+            bad="Доставка стоит 10 %.",
             underline="10 %",
         ),
     ),
@@ -516,9 +493,9 @@ CHECKS = [
             "Срок указан точно",
             "Слово «вовремя» нельзя проверить. Нужен срок или событие.",
         ),
-        example=about(
-            good="Заявка: ответ приходит за 2 часа",
-            bad="Заявка: ответ приходит вовремя",
+        example=sentence(
+            good="Магазин отвечает за 2 часа.",
+            bad="Магазин отвечает вовремя.",
             underline="вовремя",
         ),
     ),
