@@ -34,6 +34,7 @@ from validation.spec import (
     Row,
     Specification,
     changed_by,
+    compare,
     names_in,
     parts_of,
     walk,
@@ -308,18 +309,29 @@ class _Questions:
         )
 
     def _bad_arguments(self, method: Method, where: Place) -> None:
-        conditions = [row.condition for row in method.rows]
-        refusing = [row.condition for row in method.rows if isinstance(row.answer, Refusal)]
-        nodes = [node for row in method.rows for node in (*row.actions, row.answer) if node]
+        compared = _comparisons([row.condition for row in method.rows])
         for parameter in method.parameters:
             name = Name(parameter.name)
-            if parameter.type.kind != "Число" or any(_from_below(c, name) for c in _comparisons(conditions)):
+            if parameter.type.kind != "Число" or any(_allows_negative(part, name) for part in compared):
                 continue
-            if any(_is_less(c, name) for c in _comparisons(refusing)):
-                continue
-            if any(self._takes_any(node, name) for node in nodes):
+            if self._works_with_negative(method, name):
                 text = f"параметр «{parameter.name}»: что ответить на отрицательное число?"
                 where.question("bad-argument-refused", text)
+
+    def _works_with_negative(self, method: Method, name: Name) -> bool:
+        """Goes along the rows as for −1: does a row use the value before some row refuses it."""
+        for row in method.rows:
+            is_true = _for_negative(row.condition, name)
+            if is_true is False:
+                continue
+            if isinstance(row.answer, Refusal):
+                if is_true or any(_is_less(part, name) for part in _comparisons([row.condition])):
+                    return False
+            elif any(self._takes_any(node, name) for node in (*row.actions, row.answer) if node):
+                return True
+            elif is_true:
+                return False
+        return False
 
     def _takes_any(self, node: Node, parameter: Name) -> bool:
         """The value is used as it comes. A field with a limit and a method that gets it check it themselves."""
@@ -485,15 +497,54 @@ def _never_empty(condition: Node | None, denied: bool = False) -> set[Node]:
     return set[Node]().union(*(_never_empty(part, denied != isinstance(condition, Not)) for part in parts))
 
 
-def _from_below(comparison: Compare, parameter: Name) -> bool:
-    """The comparison tells a negative number from the others: `N < 1`, `N > 0`, but not `N < 5`."""
-    sign, other = comparison.sign, comparison.right
-    if comparison.right == parameter:
-        sign, other = MIRRORED.get(sign, sign), comparison.left
-    elif comparison.left != parameter:
-        return False
-    low = isinstance(other, Literal) and isinstance(other.value, (int, float)) and other.value <= 1
-    return sign in "∈∉" or (sign in "<≤>≥" and low)
+def _limit(comparison: Compare, name: Name) -> tuple[str, Node] | None:
+    """`0 < N` → «>» and 0."""
+    if comparison.left == name:
+        return comparison.sign, comparison.right
+    if comparison.right == name:
+        return MIRRORED.get(comparison.sign, comparison.sign), comparison.left
+    return None
+
+
+def _number(node: Node) -> float | None:
+    if (
+        isinstance(node, Literal)
+        and isinstance(node.value, (int, float))
+        and not isinstance(node.value, bool)
+    ):
+        return node.value
+    return None
+
+
+def _allows_negative(comparison: Compare, name: Name) -> bool:
+    """`N < -50`: the author has thought of negative numbers."""
+    limit = _limit(comparison, name)
+    number = _number(limit[1]) if limit else None
+    return number is not None and number < 0
+
+
+def _for_negative(condition: Node | None, name: Name) -> bool | None:
+    """Is the condition true when the parameter is −1. None: it depends on something else."""
+    if condition is None:
+        return True
+    if isinstance(condition, Not):
+        inside = _for_negative(condition.value, name)
+        return None if inside is None else not inside
+    if isinstance(condition, (And, Or)):
+        return _joined(condition, [_for_negative(side, name) for side in (condition.left, condition.right)])
+    limit = _limit(condition, name) if isinstance(condition, Compare) else None
+    if limit is None:
+        return None
+    sign, other = limit
+    if sign in "∈∉":  # a list of allowed numbers
+        return sign == "∉"
+    number = _number(other)
+    return None if number is None else compare(sign, -1, number)
+
+
+def _joined(condition: And | Or, sides: Sequence[bool | None]) -> bool | None:
+    enough = isinstance(condition, Or)  # one true side is enough for «или», one false side for «и»
+    return enough if enough in sides else None if None in sides else not enough
 
 
 def _is_less(comparison: Compare, parameter: Name) -> bool:
@@ -654,9 +705,9 @@ class _LifeCycle:
             inside = self._holds(condition.value, state)
             return None if inside is None else not inside
         if isinstance(condition, (And, Or)):
-            sides = {self._holds(side, state) for side in (condition.left, condition.right)}
-            enough = isinstance(condition, Or)  # one true side is enough for «или», one false side for «и»
-            return enough if enough in sides else None if None in sides else not enough
+            return _joined(
+                condition, [self._holds(side, state) for side in (condition.left, condition.right)]
+            )
         if isinstance(condition, Compare):
             field, other = condition.left, condition.right
             if other == Name(self.field.name):

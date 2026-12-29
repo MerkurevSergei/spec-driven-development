@@ -203,6 +203,68 @@ class SmallDocuments(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.found(document(methods=text)), rules)
 
+    def test_values_of_lists(self) -> None:
+        rate = NUMBER + "| Т | Тариф | {} | — |\n"
+        rates = "### Тариф\n\nТарифы.\n\n| Имя | Описание |\n|---|---|\n| Базовый | Обычный |\n"
+        for kind, *rules in (
+            ('[Ссылка."Тариф"](#Тариф) = Базовый',),
+            ('[Ссылка."Тариф"](#Тариф) = Льготный', "default-from-own-list"),
+            ('[Ссылка."Тариф"](#Тариф) = «Базовый»', "default-from-own-list"),
+            ('[Ссылка."Тариф"](#Тариф)? = null',),
+            ('Список.[Ссылка."Тариф"](#Тариф) = [Базовый]',),
+            ('Список.[Ссылка."Тариф"](#Тариф) = [Базовый, Сайт]', "default-from-own-list"),
+        ):
+            with self.subTest(kind=kind):
+                self.assertEqual(self.found(document(rate.format(kind), types=rates)), rules)
+
+    def test_default_values(self) -> None:
+        for row, *rules in (
+            ("Число(4, 2) = 1 / 10 | ≤ 0.1",),
+            ("Число(4, 2) = 2 / 10 | ≤ 0.1", "default-is-allowed"),
+            ("Дата = Дата«2024-05-01 00:00» | ≤ Сейчас; ≥ Дата«2025-01-01 00:00»", "default-is-allowed"),
+            ("Дата = Дата«2025-05-01 00:00» | ≤ Сейчас; ≥ Дата«2025-01-01 00:00»",),
+        ):
+            with self.subTest(row=row):
+                self.assertEqual(self.found(document(f"| С | Ставка | {row} |\n")), rules)
+
+    def test_negative_arguments(self) -> None:
+        use = "Рост | {} | К := К + П | —"
+        for rows, *rules in (
+            (["Много | П > 0 и К + П > 9 | — | Ошибка «Много»", use.format("—")], "bad-argument-refused"),
+            ([use.format("П ≥ 7"), "Отказ | — | — | Ошибка «Мало»"],),
+            ([use.format("П ∈ [1, 2]"), "Отказ | — | — | Ошибка «Мало»"],),
+            (["Мало | П < 1 | — | Ошибка «Мало»", use.format("—")],),
+            (["Мало | П < -50 | — | Ошибка «Холодно»", use.format("—")],),
+            ([use.format("П > 0"), use.format("—").replace("Рост", "Иначе")], "bad-argument-refused"),
+            (["Ноль | П = 0 | — | Ошибка «Ноль»", use.format("—")], "bad-argument-refused"),
+            (["Мало | П ≤ 0 | — | Ошибка «Мало»", use.format("—")],),
+        ):
+            with self.subTest(rows=rows):
+                self.assertEqual(self.found(document(methods=decide("М(П: Число(1))", *rows))), rules)
+
+    def test_values_in_rows(self) -> None:
+        clear = decide("Очистить()", "Р | — | К := 0 | —")
+        stop = decide("Стоп()", "Р | — | — | Ошибка «Стоп»")
+        for methods, *rules in (
+            (decide("М(): Число(2)", "Р | — | — | К + Ф"), "same-kind-of-values"),
+            (decide("М(): Булево", "Р | — | — | Ф и Сейчас"), "same-kind-of-values"),
+            (decide("М(): Число(1)", "Р | — | — | Очистить()") + "\n" + clear, "answer-is-given"),
+            (decide("М(): Число(1)", "Р | — | — | Стоп()") + "\n" + stop,),
+            (
+                steps("М()", "Р | 1 | — | К := 1 | К := Прежнее(Сумм)", "С | 2 | — | К := 2 | —"),
+                "known-fields",
+            ),
+            (
+                decide("М(П: Число(1)): Число(1)", "Р | П < 1 | — | 0", "С | — | — | П").replace(
+                    DECISIONS, f"#### Решения\n\n{DECISIONS}"
+                )
+                + "\n#### Примеры\n\n| Правило | Реквизиты | Параметры |\n|---|---|---|\n| Р | — | П = 1 |\n",
+                "example-input",
+            ),
+        ):
+            with self.subTest(methods=methods):
+                self.assertEqual(self.found(document(NUMBER + FLAG, methods)), rules)
+
     def test_a_method_of_an_external_object(self) -> None:
         head = "# Почта\n\nСлужба писем.\n\n## Методы\n\n### М()\n\nПояснение.\n\n"
         end = "## Техническое соответствие\n\n| Свойство | Значение |\n|---|---|\n| Вид | Внешний объект |\n| Модуль | `а.py` |\n"

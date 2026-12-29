@@ -314,9 +314,12 @@ CHECKS = [
         "example-input",
         en=(
             "An example gives all parameters of the method",
-            "The method has the parameter N, not M.",
+            "The example and the method header have the same parameters. The method has the parameter N, not M.",
         ),
-        ru=("В примере указан каждый параметр метода", "У метода параметр N, а не M."),
+        ru=(
+            "В примере указан каждый параметр метода",
+            "Набор параметров в примере совпадает с заголовком метода. У метода параметр N, а не M.",
+        ),
         example=change(
             good="{N: 5}",
             bad="{M: 5}",
@@ -355,11 +358,11 @@ CHECKS = [
     Check(
         "known-fields",
         en=(
-            "An action changes an existing field",
+            "The field of the object exists",
             "The object has the field “Status”. It has no field “State”.",
         ),
         ru=(
-            "Действие меняет существующий реквизит",
+            "Реквизит объекта существует",
             "У объекта есть реквизит «Статус». Реквизита «Состояние» нет.",
         ),
         example=change(
