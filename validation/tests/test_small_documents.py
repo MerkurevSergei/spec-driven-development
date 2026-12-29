@@ -32,11 +32,11 @@ def document(
 
 
 def decide(title: str, *rows: str) -> str:
-    return f"### {title}\n\n{DECISIONS}" + "".join(f"| {row} |\n" for row in rows)
+    return f"### {title}\n\nПояснение.\n\n{DECISIONS}" + "".join(f"| {row} |\n" for row in rows)
 
 
 def steps(title: str, *rows: str) -> str:
-    return f"### {title}\n\n{STEPS}" + "".join(f"| {row} |\n" for row in rows)
+    return f"### {title}\n\nПояснение.\n\n{STEPS}" + "".join(f"| {row} |\n" for row in rows)
 
 
 def status(default: str = "") -> str:

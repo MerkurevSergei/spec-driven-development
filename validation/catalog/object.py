@@ -25,6 +25,7 @@ OF_EXTERNAL_TOO = frozenset(
         "module-is-named",
         "module-exists",
         "purpose-line",
+        "method-purpose",
         "code-in-technical-part",
         "link-file-exists",
         "link-heading-exists",

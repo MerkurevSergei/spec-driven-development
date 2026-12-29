@@ -22,6 +22,8 @@
 
 ### Оплатить()
 
+Записать оплату, когда деньги получены. Возврат денег метод не выполняет.
+
 | Правило | Условие | Действия | Ответ |
 |---|---|---|---|
 | ПовторнаяОплата | Статус ≠ Новый | — | Ошибка «Заказ уже оплачен» |
@@ -64,12 +66,13 @@
 
 | О чём | Правила |
 |---|---|
-| Заголовок, имя файла, назначение | [Заголовок и назначение](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) |
+| Заголовок документа и имя файла | [Заголовок документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) |
 | Состав и порядок разделов, подразделы | [Разделы](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) |
 | Данные сущности | [Реквизиты и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/format/fields/) |
 | Таблица и примеры метода | [Методы](https://merkurevsergei.github.io/spec-driven-development/ru/format/methods/) |
 | Вложенные типы и списки значений | [Типы и перечисления](https://merkurevsergei.github.io/spec-driven-development/ru/format/nested-types/) |
 | Свойства и вид документа | [Техническое соответствие](https://merkurevsergei.github.io/spec-driven-development/ru/format/technical/) |
+| Назначение объекта, типа и метода | [Текст под заголовком](https://merkurevsergei.github.io/spec-driven-development/ru/format/text-under-heading/) |
 | Уровни заголовков, колонки и строки таблиц | [Заголовки и таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) |
 | Запись условий, имён и дат | [Условия и обозначения](https://merkurevsergei.github.io/spec-driven-development/ru/format/expressions/) |
 | Запись ссылок | [Ссылки](https://merkurevsergei.github.io/spec-driven-development/ru/format/links/) |
