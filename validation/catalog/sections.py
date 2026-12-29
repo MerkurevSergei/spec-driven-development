@@ -123,14 +123,14 @@ SECTIONS = [
                 "headings",
                 block=COMMON,
                 en=(
-                    "Headings and explanations",
-                    "Requirements for heading levels and the text under a heading.",
+                    "Headings, explanations, and empty lines",
+                    "Requirements for heading levels, the text under a heading, and empty lines.",
                 ),
                 ru=(
-                    "Заголовки и пояснения",
-                    "Требования к уровням заголовков и тексту под заголовком.",
+                    "Заголовки, пояснения и пустые строки",
+                    "Требования к уровням заголовков, тексту под заголовком и пустым строкам.",
                 ),
-                rules="heading-levels text-in-tables",
+                rules="heading-levels text-in-tables no-repeated-empty-lines",
             ),
             Group(
                 "tables",

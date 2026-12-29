@@ -38,8 +38,9 @@ TITLES = [  # a document, its path, what is wrong
 ]
 FIRST_LINES = [  # a document, is the title its first line
     ("# Задача\n\nТекст", True),
-    ("\n  \n# Задача", True),
-    ("\r\n# Задача\r\n", True),
+    ("\n# Задача", False),
+    ("  \n# Задача", False),
+    ("# Задача\r\n", True),
     ("\ufeff# Задача", True),
     ("", False),
     ("Задача", False),
@@ -47,6 +48,18 @@ FIRST_LINES = [  # a document, is the title its first line
     ("# ", False),
     ("## Методы\n\n# Задача", False),
     ("Дело из списка.\n\n# Задача", False),
+]
+EMPTY_LINES = [  # a document, the lines with a remark
+    ("# Задача\n\nТекст\n", []),
+    ("# Задача\n\n\nТекст\n", [3]),
+    ("# Задача\r\n\r\n\r\nТекст\r\n", [3]),
+    ("# Задача\n\n  \n\t\n\nТекст", [3]),
+    ("# Задача\n\n\nТекст\n\n\nТекст", [3, 6]),
+    ("# Задача\n\n```\nа\n\n\nб\n```\n\nТекст", []),
+    ("# Задача\n\n~~~\n```\n\n\n~~~\n\n\nТекст", [9]),
+    ("# Задача\n\nТекст\n\n", []),
+    ("# Задача\n\nТекст\n\n\n", [5]),
+    ("", []),
 ]
 DESCRIBED = [  # a document, is there a paragraph right under its title
     ("# Задача\n\nДело из списка.", True),
@@ -97,6 +110,12 @@ class JavaScript(unittest.TestCase):
             with self.subTest(text=text):
                 said = [note.text for note in javascript.check(text, "Задача.md") if note.id == "title-first"]
                 self.assertEqual(said, [] if right else [NOT_FIRST])
+
+    def test_empty_lines_do_not_repeat(self) -> None:
+        for text, lines in EMPTY_LINES:
+            with self.subTest(text=text):
+                said = [note.text for note in javascript.check(text) if note.id == "no-repeated-empty-lines"]
+                self.assertEqual(said, [f"строка {n}: повторная пустая строка" for n in lines])
 
     def test_the_description_is_under_the_title(self) -> None:
         for text, right in DESCRIBED:

@@ -305,7 +305,7 @@ class CommandLine(unittest.TestCase):
             (steps, "нет ни одного правила"),
         ):
             with self.subTest(table=table):
-                method = f"{head}{table}\n{types}"
+                method = f"{head}{table and table + chr(10)}{types}"
                 code, out = self.run_on({**files, "Задача.md": files["Задача.md"].replace(types, method)})
                 errors = [line for line in out.split("\n") if ": error: " in line]
                 self.assertEqual((code, len(errors)), (1, 1), out)

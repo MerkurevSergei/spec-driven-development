@@ -72,7 +72,7 @@
 | Таблица и примеры метода | [Методы](https://merkurevsergei.github.io/spec-driven-development/ru/format/methods/) |
 | Вложенные типы и списки значений | [Типы и перечисления](https://merkurevsergei.github.io/spec-driven-development/ru/format/nested-types/) |
 | Свойства и вид документа | [Техническое соответствие](https://merkurevsergei.github.io/spec-driven-development/ru/format/technical/) |
-| Уровни заголовков и текст под заголовком | [Заголовки и пояснения](https://merkurevsergei.github.io/spec-driven-development/ru/format/headings/) |
+| Уровни заголовков, текст под заголовком и пустые строки | [Заголовки, пояснения и пустые строки](https://merkurevsergei.github.io/spec-driven-development/ru/format/headings/) |
 | Колонки и строки таблиц | [Таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) |
 | Запись условий, имён и дат | [Условия и обозначения](https://merkurevsergei.github.io/spec-driven-development/ru/format/expressions/) |
 | Запись ссылок | [Ссылки](https://merkurevsergei.github.io/spec-driven-development/ru/format/links/) |
