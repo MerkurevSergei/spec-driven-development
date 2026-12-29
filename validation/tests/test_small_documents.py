@@ -6,6 +6,7 @@ from pathlib import Path
 
 from validation.__main__ import check
 from validation.documents import open_documents
+from validation.markdown import tidy
 
 DECISIONS = "| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n"
 STEPS = "| Правило | Шаг | Условие | Действия | Компенсация |\n|---|---|---|---|---|\n"
@@ -49,6 +50,43 @@ class SmallDocuments(unittest.TestCase):
             (Path(folder) / "А.md").write_text(text, encoding="utf-8")
             report = check(open_documents([Path(folder)]))["А.md"]
         return [note.id for note in (*report.errors, *report.questions)]
+
+    def test_a_paragraph_of_several_lines(self) -> None:
+        for purpose, *rules in (
+            ("Учёт каждого\nзаказа.",),
+            ("Учёт при\nнеобходимости.", "no-escape-clauses"),
+            ("Экран «Удалить\nзаказ?».",),
+            ("Учёт в версии\n2. Поиск.",),
+            ("Учёт в версии\n1. Поиск.", "text-in-tables"),
+            ("Учёт __всех__ заказов.", "each-not-all"),
+        ):
+            with self.subTest(purpose=purpose):
+                self.assertEqual(self.found(document().replace("Учёт.", purpose)), rules)
+
+    def test_tidy(self) -> None:
+        for text, expected in (
+            ("# А\nтекст\nещё\n\nа", "# А\nтекст ещё\n\nа"),
+            ("- раз\n  два\n- три", "- раз два\n- три"),
+            ("1. раз\n2. два\n  три", "1. раз\n2. два три"),
+            ("**А** — раз\n**Б** — два\nтри", "**А** — раз\n**Б** — два три"),
+            ("а\n```\nб\nв\n```\nг\nд", "а\n```\nб\nв\n```\nг д"),
+            (" | а |\n |---|\nб", "| а |\n|---|\nб"),
+            ("а\n---\nб", "а\n---\nб"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(tidy(text), expected)
+                self.assertEqual(tidy(expected), expected)
+
+    def test_quotes_and_signs_in_cells(self) -> None:
+        for fields, methods in (
+            ("| К | Код «А\\|Б» | Число(1) | — |\n", ""),
+            (" | К | Код | Число(1) | — |\n", ""),
+            ("| К | Код | Строка | = «а» + «б» |\n", ""),
+            (NUMBER, decide("М(П: Строка = «,»)", "Р | П = «а» | К := 1 | —", "Н | — | — | —")),
+            (NUMBER, decide("М(П: Строка = «(»)", "Р | П = «а» | К := 1 | —", "Н | — | — | —")),
+        ):
+            with self.subTest(fields=fields, methods=methods):
+                self.assertEqual(self.found(document(fields, methods)), [])
 
     def test_fields_and_types(self) -> None:
         for text, *rules in (

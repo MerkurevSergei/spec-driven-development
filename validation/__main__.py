@@ -17,6 +17,7 @@ from pathlib import Path
 
 from validation import javascript, object, wording
 from validation.documents import Documents, open_documents
+from validation.markdown import tidy
 from validation.report import Report
 from validation.settings import CHECK, FILE, OFF, TITLES, Rules, SettingsError
 
@@ -56,6 +57,7 @@ def check(documents: Documents) -> dict[str, Report]:
 
 def notes_of(text: str) -> list[str]:
     """What people write in the document of an object: paragraphs and cells «Описание». Links become their text."""
+    text = tidy(text)
     notes = [line.strip() for line in text.split("\n") if line.strip() and not line.startswith(("|", "#"))]
     for rows in wording.tables_of(text):
         if "Описание" in rows[0]:

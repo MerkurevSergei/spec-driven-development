@@ -9,12 +9,13 @@ Every remark is a question, and a person decides.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from itertools import dropwhile
 
-from validation.markdown import table_of, without_title
+from validation.markdown import table_of, tidy, without_title
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -122,6 +123,7 @@ FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.
 OPTIONAL_TYPE = re.compile(
     r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\" *)\?(?= *(?:[|\]),=]|$))"
 )
+EMPHASIS = re.compile(r"\*+|(?<!\w)_+(?=\w)|(?<=\w)_+(?!\w)")  # «**каждого** товара», «__каждого__ товара»
 INNER_QUOTE = re.compile(r"«[^«»]*»")
 LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
 ASKED = re.compile(r"(?<!\?)\?+(?![A-Za-z0-9?/=&])")  # not a part of an address
@@ -145,7 +147,7 @@ class Documents:
 
 def check(name: str, text: str, rest: Documents) -> Report:
     """Check a document that is not an object."""
-    report = Report()
+    name, text, report = unicodedata.normalize("NFC", name), tidy(text), Report()
     for sentence in _texts(text):
         found = _wording(sentence, bold_names(text))
         length = len(re.sub(r"`[^`]*`", "", sentence))
@@ -184,7 +186,7 @@ def check_questions(text: str, stubs: bool = False) -> Report:
     """
     what = "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках»)"
     report = Report()
-    for line in FENCED.sub("", text).split("\n"):
+    for line in FENCED.sub("", tidy(text)).split("\n"):
         bare = re.sub(r"`[^`]*`", _blank, line)
         for allowed in (
             INNER_QUOTE,
@@ -228,7 +230,7 @@ def _found(pattern: re.Pattern[str], prose: str) -> Iterable[str]:
 
 def _wording(text: str, terms: Collection[str] = ()) -> Report:
     """Rules for any text. terms: what the document defines, «**Крупный заказ** — от 10 000 рублей»."""
-    text = re.sub(r"\*+", "", text)  # «**каждого** товара»
+    text = EMPHASIS.sub("", text)
     prose, report = _prose(text), Report()
     for word in _found(TOTAL, prose):
         report.question("each-not-all", f"вместо «{word}» — «каждый» и что именно")
@@ -469,7 +471,7 @@ def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> No
         for term in own:
             if term.lower() in both:
                 report.question("one-definition", f"«{term}» определено и в документе «{other}»")
-    for term in dict.fromkeys(own):
+    for term in dict.fromkeys([name, *own]):
         if sum(one.lower() == term.lower() for one in bold_names(text)) > 1:
             report.question("one-definition", f"«{term}» определено в документе дважды")
     body = [_unquoted(DEFINITION.sub("", one)) for one in (text, *rest.texts.values())]
