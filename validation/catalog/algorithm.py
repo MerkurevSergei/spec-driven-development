@@ -72,23 +72,6 @@ def change(
 
 CHECKS = [
     Check(
-        "no-extra-text",
-        en=(
-            "The rules of an algorithm are only in tables",
-            "A rule in a paragraph is neither checked nor carried out. It belongs to the table of a step, as an action.",
-        ),
-        ru=(
-            "Правила алгоритма записаны только в таблицах",
-            "Правило из абзаца не проверяется и не выполняется. Правило записывают действием в таблице шага.",
-        ),
-        example=change(
-            good="**Шаг 2. Подпись**",
-            bad="Это важный шаг.\n\n**Шаг 2. Подпись**",
-            underline="Это важный шаг.",
-            shown=(Part(["Это важный шаг.", "**Шаг 2. Подпись**"]), Part(["**Шаг 2. Подпись**"])),
-        ),
-    ),
-    Check(
         "table-columns",
         en=(
             "The column names of an algorithm follow the standard",

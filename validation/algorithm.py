@@ -239,8 +239,6 @@ def parse(text: str) -> Algorithm:
             elif part == "Понятия" and all(TERM.fullmatch(line) for line in block.split("\n")):
                 found.concepts = [(m[1], m[0]) for m in map(TERM.fullmatch, block.split("\n")) if m]
                 part = ""
-            else:
-                found.broken.append(Note("no-extra-text", f"лишний текст вне таблиц: {block[:60]}"))
             continue
         _read_table(found, part, [_plain(c) for c in rows[0]], rows[1:])
         part = ""

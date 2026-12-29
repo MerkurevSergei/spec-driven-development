@@ -74,7 +74,6 @@ ENGLISH = {
     "Обязателен": "Required",
     "Метка": "Label",
     "Как подписать посылку": "How to mark the parcel",
-    "Это важный шаг.": "This is an important step.",
     "**Шаг 2. Подпись**": "**Step 2. Marking**",
     "**Шаг 3. Подпись**": "**Step 3. Marking**",
     "Поле": "Field",
