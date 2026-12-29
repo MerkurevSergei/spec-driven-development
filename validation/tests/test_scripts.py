@@ -159,6 +159,36 @@ class Wording(unittest.TestCase):
                 found = wording.check("А", f"# А\n\n**А** — вид товара. {phrase}\n", rest).questions
                 self.assertEqual("no-repeats" in [note.id for note in found], asked)
 
+    def test_terms(self) -> None:
+        for name, text, rest, *rules in (
+            ("Партия", "**Партия** — это не заказ.", {}, "definition-says-what"),
+            ("Партия", "**Партия** — не менее десяти упаковок одного товара.", {}),
+            ("Счёт", "**Счёт** — вид документа.", {"Банк/Счёт": "**Счёт** — вид записи."}, "one-definition"),
+            ("Счёт", "**Счёт** — вид документа.", {"Объекты/Счёт": "# Счёт\n\nДеньги покупателя."}),
+            (
+                "Счёт",
+                "**Счёт** — вид документа.\n\n* **Пеня** — вид долга.\n* **Пеня** — вид платы.\n\nПеня растёт.",
+                {},
+                "one-definition",
+            ),
+            ("Счёт", "**Счёт** — вид документа.\n\n- **Пеня** — вид долга.", {}, "term-is-used"),
+            (
+                "Счёт",
+                "**Счёт** — вид документа.\n\n- **Пункт выдачи** (ПВЗ) — вид склада.\n\nПокупатель выбирает ПВЗ.",
+                {},
+            ),
+            ("Счёт", "**Счёт** — вид документа. Срок доставки в ПВЗ — два дня.", {}, "short-forms-explained"),
+            (
+                "Счёт",
+                "**Счёт** — вид документа. Заказ лежит в пункте выдачи (**ПВЗ**). ПВЗ открыт с утра.",
+                {},
+            ),
+            ("Счёт", "**Счёт** — вид документа. ПВЗ — пункт выдачи заказов. ПВЗ открыт с утра.", {}),
+        ):
+            with self.subTest(text=text):
+                found = wording.check(name, f"# {name}\n\n{text}\n", wording.Documents(rest))
+                self.assertEqual([note.id for note in found.questions], rules)
+
     def test_a_sentence_that_starts_with_a_number(self) -> None:
         first, second = f"Магазин {'и склад ' * 13}открыт.", f"15 марта магазин {'и склад ' * 12}закрыт."
         found = wording.check("А", f"# А\n\n**А** — вид товара. {first} {second}\n", wording.Documents())

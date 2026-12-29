@@ -479,7 +479,7 @@ SECTIONS = [
                     "Существование реквизитов и имён",
                     "Требования к определению реквизитов и имён.",
                 ),
-                rules="names-exist nested-names-exist known-fields linked-field-exists",
+                rules="names-exist known-fields linked-field-exists",
             ),
             Group(
                 "allowed-values",

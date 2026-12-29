@@ -42,6 +42,8 @@ from validation.spec import (
 ON_CREATION = "ПриСоздании"
 SPECIAL = {ON_CREATION, "ПередУдалением", "ПриОбновлении", "ПриЗапуске"}
 STATE_NAME = re.compile("статус|состояни|стади|этап", re.IGNORECASE)
+# «Оплачен, конечное состояние», but not «Получен от конечного покупателя»
+FINAL = re.compile(r"\bконечн\w+(?=\s*(?:$|[.,;:()—]|состоян|стади|этап|статус))")
 MIRRORED = {"<": ">", ">": "<", "≤": "≥", "≥": "≤"}
 LIST_SIZE = 3  # two lists of two values, such as «Да» and «Нет», are equal by chance
 
@@ -68,7 +70,8 @@ def _ask_equal_lists(objects: Specification, places: dict[str, Place]) -> None:
             if len(new.values) < LIST_SIZE or new.name in states:
                 continue
             for owner, old in first:
-                same_words = old.about == new.about or old.name in new.name or new.name in old.name
+                same_about = dict(zip(old.values, old.about)) == dict(zip(new.values, new.about))
+                same_words = same_about or old.name in new.name or new.name in old.name
                 if set(old.values) == set(new.values) and same_words:
                     text = f"те же значения у «{old.name}» в «{owner.name}»: оставить один список?"
                     places[one.name].at(new.name).question("one-list-once", text)
@@ -209,22 +212,32 @@ class _Questions:
         self.optional = {field.name for field in one.fields if field.type.optional}
 
     def ask(self) -> None:
-        for field in self.object.fields:
-            where = self.place.at(f"Реквизиты: {field.name}")
-            for constraint in field.constraints:
-                self._stays_true(constraint.condition, where)
+        for title, fields in (("Реквизиты", self.object.fields), *self.object.nested.items()):
+            for field in fields:
+                where = self.place.at(f"{title}: {field.name}")
+                for constraint in field.constraints:
+                    self._stays_true(constraint.condition, where)
         rules = [invariant.condition for invariant in self.object.invariants]
         for invariant in self.object.invariants:
             where = self.place.at(f"Инварианты: {invariant.rule}")
             self._stays_true(invariant.condition, where)
-            self._own_fields(invariant, where)
-            self._empty_values([invariant.condition], [], self.optional, where)
+            self._own_fields(invariant, where, {})
+            self._empty_values([invariant.condition], [], self.optional, where, {})
+        for name, invariants in self.object.nested_invariants.items():
+            inside: Scope = {field.name: field.type for field in self.object.nested[name]}
+            may_be_empty = {field.name for field in self.object.nested[name] if field.type.optional}
+            for invariant in invariants:
+                where = self.place.at(name).at(f"Инварианты: {invariant.rule}")
+                self._stays_true(invariant.condition, where)
+                self._own_fields(invariant, where, inside)
+                self._empty_values([invariant.condition], [], may_be_empty, where, inside)
         for method in self.object.methods.values():
             where = self.place.at(method.title)
             if method.unread:
                 continue
             optional = self.optional | {one.name for one in method.parameters if one.type.optional}
-            self._empty_values([row.condition for row in method.rows], rules, optional, where)
+            conditions = [row.condition for row in method.rows]
+            self._empty_values(conditions, rules, optional, where, _parameters(method))
             if method.kind == "шаги":
                 self._undone(method, where)
             else:
@@ -232,7 +245,7 @@ class _Questions:
                 self._refusals_are_first(method, where)
         for field in self.object.fields:
             if _is_state(field, self.object):
-                _LifeCycle(self.object, field, self.place).ask()
+                _LifeCycle(self.object, field, self.calls, self.place).ask()
 
     # --- always true
     def _stays_true(self, condition: Node | None, where: Place, denied: bool = False) -> None:
@@ -251,10 +264,10 @@ class _Questions:
             for part in parts_of(condition):
                 self._stays_true(part, where, denied != isinstance(condition, Not))
 
-    def _own_fields(self, invariant: Invariant, where: Place) -> None:
+    def _own_fields(self, invariant: Invariant, where: Place, scope: Scope) -> None:
         for part in walk(invariant.condition):
             if isinstance(part, Attribute):
-                owner = self.type_of(part.owner, {})
+                owner = self.type_of(part.owner, scope)
                 if owner and owner.target in self.objects:
                     text = f"«{part.name}» — реквизит объекта «{owner.target}»: он меняется без этой проверки"
                     where.question("invariant-own-fields", text)
@@ -266,19 +279,33 @@ class _Questions:
         rules: Sequence[Node | None],
         optional: set[str],
         where: Place,
+        scope: Scope,
     ) -> None:
-        """rules: invariants. One of them can say when the field is not empty."""
-        compared = [name for part in _comparisons(conditions, "<>≤≥") for name in _roots(part)]
+        """rules: invariants. One of them can say when the field is not empty: «Статус = Новый или Срок ≠ null»."""
+        compared = [path for part in _comparisons(conditions, "<>≤≥") for path in _paths(part)]
         covered = {
-            name
-            for part in _comparisons([*conditions, *rules], "=≠")
+            path
+            for part in _comparisons(conditions, "=≠")
             if Literal(None) in (part.left, part.right)
-            for name in _roots(part)
+            for path in _paths(part)
         }
-        for name in dict.fromkeys(compared):
-            if name in optional - covered:
-                text = f"«{name}» бывает пустым, и сравнение тогда ложно: что делать без него?"
+        covered = covered.union(*map(_never_empty, rules))
+        for path in dict.fromkeys(compared):
+            if path not in covered and self._may_be_empty(path, optional, scope):
+                text = f"«{_as_text(path)}» бывает пустым, и сравнение тогда ложно: что делать без него?"
                 where.question("empty-value-is-covered", text)
+
+    def _may_be_empty(self, path: Node, optional: set[str], scope: Scope) -> bool:
+        if isinstance(path, Name):
+            return path.name in optional
+        if not isinstance(path, Attribute):
+            return False
+        kind, owner = self.type_of(path, scope), self.type_of(path.owner, scope)
+        other = self.objects.get(owner.target or "") if owner else None
+        rules = [invariant.condition for invariant in other.invariants] if other else []
+        return bool(kind and kind.optional) and not any(
+            Name(path.name) in _never_empty(rule) for rule in rules
+        )
 
     def _bad_arguments(self, method: Method, where: Place) -> None:
         conditions = [row.condition for row in method.rows]
@@ -345,7 +372,7 @@ class _Questions:
                     "step-undoes-its-changes",
                     f"«{name}» меняется, а «Компенсация» его не возвращает",
                 )
-            for name in self._not_returned(method, row):
+            for name in dict.fromkeys(self._not_returned(method, row)):
                 at_row.question(
                     "step-undoes-its-changes",
                     f"«{name}» получает в «Компенсации» новое значение: вернуть `Прежнее({name})`?",
@@ -359,9 +386,10 @@ class _Questions:
                     at_row.question("step-undoes-its-changes", text)
 
     def _not_returned(self, method: Method, row: Row) -> list[str]:
-        """Fields that the compensation sets to a constant. It is the old value only when a condition says so."""
+        """Fields that the compensation sets to a constant or to the old value of another field. A constant is the
+        old value only when a condition says so."""
         rows = method.rows[: method.rows.index(row) + 1]
-        known = [part for one in rows for part in _required(one.condition) if isinstance(part, Compare)]
+        known = [_as_comparison(part) for one in rows for part in _required(one.condition)]
         changed = changed_by(row.actions, self.object)
         return [
             action.target.name
@@ -369,9 +397,14 @@ class _Questions:
             if isinstance(action, Assign)
             and isinstance(action.target, Name)
             and action.target.name in changed
-            and (isinstance(action.value, Literal) or action.value in self._values)
+            and (
+                isinstance(action.value, Literal)
+                or action.value in self._values
+                or (_is_previous(action.value) and action.target not in parts_of(action.value))
+            )
             and not any(
-                one.sign == "=" and {one.left, one.right} == {action.target, action.value} for one in known
+                one and one.sign == "=" and {one.left, one.right} == {action.target, action.value}
+                for one in known
             )
         ]
 
@@ -396,6 +429,19 @@ def _required(condition: Node | None) -> list[Node]:
     return [condition] if condition else []
 
 
+def _as_comparison(condition: Node) -> Compare | None:
+    """`Активен` is `Активен = Истина`, `не Активен` is `Активен = Ложь`."""
+    if isinstance(condition, Compare):
+        return condition
+    denied = isinstance(condition, Not)
+    name = condition.value if isinstance(condition, Not) else condition
+    return Compare("=", name, Literal(not denied)) if isinstance(name, Name) else None
+
+
+def _is_previous(node: Node) -> bool:
+    return isinstance(node, Call) and node.owner is None and node.method == "Прежнее"
+
+
 def _parameters(method: Method) -> Scope:
     return {parameter.name: parameter.type for parameter in method.parameters}
 
@@ -409,14 +455,34 @@ def _comparisons(conditions: Sequence[Node | None], signs: str = "=≠<>≤≥�
     return [part for part in parts if isinstance(part, Compare) and part.sign in signs]
 
 
-def _roots(comparison: Compare) -> list[str]:
-    """`Счёт.Остаток < Сумма` → Счёт, Сумма."""
-    names = []
+def _paths(comparison: Compare) -> list[Node]:
+    """`Счёт.Остаток < Сумма` → Счёт, Счёт.Остаток, Сумма."""
+    paths: list[Node] = []
     for side in (comparison.left, comparison.right):
+        whole: list[Node] = []
         while isinstance(side, Attribute):
+            whole.append(side)
             side = side.owner
-        names += [side.name] if isinstance(side, Name) else []
-    return names
+        if isinstance(side, Name):
+            paths += [side, *reversed(whole)]
+    return paths
+
+
+def _as_text(path: Node) -> str:
+    return f"{_as_text(path.owner)}.{path.name}" if isinstance(path, Attribute) else getattr(path, "name", "")
+
+
+def _never_empty(condition: Node | None, denied: bool = False) -> set[Node]:
+    """What an invariant forbids to be empty, always or in some case: `Статус = Новый или Срок ≠ null`."""
+    if isinstance(condition, Compare):
+        if condition.sign != ("=" if denied else "≠") or Literal(None) not in (
+            condition.left,
+            condition.right,
+        ):
+            return set()
+        return {*_paths(condition)}
+    parts = parts_of(condition) if condition is not None else []
+    return set[Node]().union(*(_never_empty(part, denied != isinstance(condition, Not)) for part in parts))
 
 
 def _from_below(comparison: Compare, parameter: Name) -> bool:
@@ -451,21 +517,31 @@ def _assigned(field: Field, method: Method) -> dict[int, Node]:
 
 
 def _is_state(field: Field, one: Object) -> bool:
-    """It is named a status, and the methods set it only to values from its list."""
+    """It is named a status, and the methods set it only to values from its list or to a parameter with them."""
     chosen = one.enumerations.get(field.type.target or "")
     if chosen is None or not STATE_NAME.search(field.name):
         return False
     known = {Name(value) for value in chosen.values} | ({Literal(None)} if field.type.optional else set())
-    values = [value for method in one.methods.values() for value in _assigned(field, method).values()]
-    return bool(values) and all(value in known for value in values)
+    given = [
+        value in known or _is_chosen_by_caller(value, field, method)
+        for method in one.methods.values()
+        for value in _assigned(field, method).values()
+    ]
+    return bool(given) and all(given)
+
+
+def _is_chosen_by_caller(value: Node, field: Field, method: Method) -> bool:
+    """`Изменить(Этап: Ссылка."Стадия")`: any state follows any other one."""
+    return any(value == Name(one.name) and one.type.target == field.type.target for one in method.parameters)
 
 
 class _LifeCycle:
     """A state is a value of the list or `null`, when the field can be empty."""
 
-    def __init__(self, one: Object, field: Field, place: Place):
+    def __init__(self, one: Object, field: Field, calls: _Calls, place: Place):
         self.object = one
         self.field = field
+        self.calls = calls
         self.place = place
         self.enumeration = one.enumerations[field.type.target or ""]
         self.states: list[Node] = [Name(value) for value in self.enumeration.values]
@@ -477,6 +553,12 @@ class _LifeCycle:
         if not is_complete:
             where = self.place.at(f"Реквизиты: {self.field.name}")
             where.question("first-state", f"в каком состоянии новый объект «{self.object.name}»?")
+        if any(
+            _is_chosen_by_caller(value, self.field, method)
+            for method in self.object.methods.values()
+            for value in _assigned(self.field, method).values()
+        ):
+            return
         ways: set[tuple[Node, Node]] = set()
         for method in self.object.methods.values():
             for index, value in _assigned(self.field, method).items():
@@ -484,7 +566,7 @@ class _LifeCycle:
                     continue
                 before = [state for state in self.states if self._reaches(method, index, state)]
                 ways |= {(state, value) for state in before if state != value}
-                if method.name not in SPECIAL and method.kind == "решения" and len(before) > 1:
+                if method.name not in SPECIAL and len(before) > 1 and not self._is_checked(method, index):
                     self._ask_start(method, index, before)
         reached, queue = set(first), list(first)
         while queue:
@@ -499,9 +581,7 @@ class _LifeCycle:
                     "state-is-reachable",
                     "из начального состояния нет пути в это состояние",
                 )
-            elif not any(before == Name(name) for before, _ in ways) and not re.search(
-                r"\bконечн", about.lower()
-            ):
+            elif not any(before == Name(name) for before, _ in ways) and not FINAL.search(about.lower()):
                 text = "из этого состояния не выйти: если так и нужно, назвать его в описании конечным"
                 where.question("last-state-is-named", text)
 
@@ -519,6 +599,20 @@ class _LifeCycle:
             return [*rows.values()], True
         default = self.field.type.default or (Literal(None) if self.field.type.optional else None)
         return [*rows.values(), *([default] if default else [])], default is not None
+
+    def _is_checked(self, method: Method, index: int) -> bool:
+        """A step above sets the state itself or calls an own method that can refuse: «Проверить()»."""
+        if method.kind != "шаги":
+            return False
+        above = [action for row in method.rows[:index] for action in row.actions]
+        here = [action for action in method.rows[index].actions if not isinstance(action, Assign)]
+        if self.field.name in changed_by(above, self.object):
+            return True
+        done = self.calls.in_order(self.object, [*above, *here], _parameters(method))
+        return any(
+            called and called[0] is self.object and self.calls.can_refuse(self.object, *called)
+            for _, called, _ in done
+        )
 
     def _ask_start(self, method: Method, index: int, before: list[Node]) -> None:
         """A list of states is an answer when it really stops the other ones: `Статус = Новый или …` does not."""
