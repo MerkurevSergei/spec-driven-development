@@ -269,6 +269,18 @@ class Questions(unittest.TestCase):
                     expected,
                 )
 
+    def test_a_list_of_objects_knows_their_type(self) -> None:
+        for actions, *rules in (
+            ("Для каждого С из [Счёт, Счёт]: С.Списать(1)",),
+            ("Для каждого С из [Счёт, Счёт]: С.Списать()", "argument-count"),
+            ("Для каждого С из [Счёт, Счёт]: С.Закрыть()", "known-methods"),
+            ("Для каждого С из [Счёт, Счёт]: Сумма := С.Долг", "linked-field-exists"),
+        ):
+            with self.subTest(actions):
+                documents = texts(PAY, GIVE, decide(f"| Всё | — | {actions} | — |"))
+                report = read_texts(documents).reports["Заказ.md"]
+                self.assertEqual([note.id for note in report.errors], rules)
+
     def test_an_empty_value_of_another_object(self) -> None:
         late = decide("| Поздно | {} | — | — |\n| Нет | — | — | — |")
         term = "| Конец | Когда закрыть | Дата? | — |\n"

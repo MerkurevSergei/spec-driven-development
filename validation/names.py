@@ -26,6 +26,7 @@ from validation.spec import (
     Name,
     Node,
     Not,
+    Now,
     Object,
     Or,
     Record,
@@ -38,6 +39,7 @@ from validation.spec import (
     names_from_outside,
     names_in,
     parts_of,
+    walk,
 )
 
 Scope = dict[str, "Type | None"]  # name → its type; None: the type is not known without a run
@@ -149,12 +151,18 @@ class _Document:
                 f"ссылка на неизвестный тип «{kind.target}»",
             )
         self._type(kind.item, where)
-        self._expression(kind.default, {}, where)
-        chosen = self.enumerations.get(kind.target or "")
-        if chosen:
-            for name in sorted(names_in(kind.default) - set(chosen.values)):
-                text = f"значения «{name}» нет в перечислении {chosen.name}"
-                self._missing(where, "default-from-own-list", text)
+        chosen = self.enumerations.get(kind.target or (kind.item.target if kind.item else None) or "")
+        if chosen is None:
+            self._expression(kind.default, {}, where)
+            return
+        self._expression(kind.default, dict.fromkeys(names_in(kind.default)), where)
+        for name in sorted(names_in(kind.default) - set(chosen.values)):
+            text = f"значения «{name}» нет в перечислении {chosen.name}"
+            self._missing(where, "default-from-own-list", text)
+        for part in walk(kind.default):
+            if isinstance(part, Literal) and isinstance(part.value, str):
+                text = f"«{part.value}» — текст, а значение перечисления {chosen.name} записывают без кавычек"
+                where.lost("default-from-own-list", text)
 
     # --- methods
     def _method(self, method: Method, where: Place) -> None:
@@ -180,6 +188,9 @@ class _Document:
                     "steps-in-order",
                     f"номер шага {row.step}, а по порядку это шаг {number}",
                 )
+            if method.answer and isinstance(row.answer, Call) and self._answers_nothing(row.answer, scope):
+                text = f"«{row.answer.method}» ничего не возвращает, а в заголовке есть тип ответа"
+                at_row.error("answer-is-given", text)
         _check_answers(method, where)
         for parameter in method.parameters:
             if not method.unread and not any(parameter.name in _names_of(row) for row in method.rows):
@@ -188,26 +199,37 @@ class _Document:
         for example in method.examples:
             self._example(example, method, where.at(f"Примеры: {example.rule}"))
 
+    def _answers_nothing(self, call: Call, scope: Scope) -> bool:
+        """The called method has no answer. A method that only refuses is not such one."""
+        owner: Object | None = self.object
+        if call.owner is not None:
+            kind = self._expression(call.owner, scope, Place(Report()))
+            owner = self.objects.get(kind.target or "") if kind else None
+        method = owner.methods.get(call.method) if owner else None
+        if method is None or method.answer is not None:
+            return False
+        return not method.rows or not all(isinstance(row.answer, Refusal) for row in method.rows)
+
     def _example(self, example: Example, method: Method, where: Place) -> None:
         fields = self._record(example.fields, "Реквизиты", where)
         parameters = self._record(example.parameters, "Параметры", where)
-        for name in fields:
+        for name in fields or []:
             if self.object.field(name) is None:
                 self._missing(where, "known-fields", f"реквизита «{name}» нет у объекта")
         expected = [parameter.name for parameter in method.parameters]
-        if set(parameters) != set(expected):
+        if parameters is not None and set(parameters) != set(expected):
             where.lost(
                 "example-input",
                 f"в «Параметры» стоит {', '.join(parameters) or '—'}, "
                 f"а у метода {', '.join(expected) or 'параметров нет'}",
             )
 
-    def _record(self, node: Node | None, column: str, where: Place) -> list[str]:
+    def _record(self, node: Node | None, column: str, where: Place) -> list[str] | None:
         if node is None:
             return []
         if not isinstance(node, Record):
             where.lost("example-input", f"в «{column}» — {{Имя: значение}} или «—»")
-            return []
+            return None
         self._expression(node, {}, where)
         return list(node.fields)
 
@@ -251,14 +273,26 @@ class _Document:
         parts = [self._expression(part, scope, where) for part in parts_of(node)]
         if isinstance(node, (And, Or, Not)):
             for part, kind in zip(parts_of(node), parts):
-                is_value = isinstance(part, Literal) and not isinstance(part.value, bool)
+                is_value = isinstance(part, (Now, Arithmetic, ListOf, Record)) or (
+                    isinstance(part, Literal) and not isinstance(part.value, bool)
+                )
                 if is_value or (kind and kind is not UNKNOWN and kind.kind != "Булево"):
                     sign = "не" if isinstance(node, Not) else "и" if isinstance(node, And) else "или"
                     text = f"«{sign}» принимает только условия и значения типа «Булево»"
                     where.lost("same-kind-of-values", text)
                     break
-        is_list = isinstance(node, Arithmetic) and parts[0] is not None and parts[0].kind == "Список"
-        return parts[0] if is_list else None
+        if isinstance(node, ListOf):  # «[Банк, Касса]»: a list of objects of one type
+            kinds = {(kind.kind, kind.target) if kind else None for kind in parts}
+            first = parts[0] if len(kinds) == 1 else None
+            return Type("Список", item=Type(first.kind, first.target, first.item)) if first else None
+        if not isinstance(node, Arithmetic):
+            return None
+        if parts[0] is not None and parts[0].kind == "Список":
+            return parts[0]
+        if any(kind and kind.kind == "Булево" for kind in parts):
+            text = f"«{node.sign}» не принимает значения типа «Булево»"
+            where.lost("same-kind-of-values", text)
+        return None
 
     def _attribute(self, node: Attribute, scope: Scope, where: Place) -> Type | None:
         owner = self._expression(node.owner, scope, where)
@@ -320,6 +354,7 @@ class _Document:
             name = node.arguments[0]
             if not isinstance(name, Name) or self.object.field(name.name) is None:
                 self._missing(where, "known-fields", "в «Прежнее(…)» — имя реквизита объекта")
+                return None
         items = self._expression(node.arguments[0], scope, where)
         inside = {"Э": items.item if items else None} if node.method == "Отбор" else {}
         for argument in node.arguments[1:]:
@@ -381,7 +416,7 @@ def _check_default(field: Field, where: Place) -> None:
             return  # a constraint is checked when there is a value
         for constraint in field.constraints:
             about = f"в ограничении «{constraint.text}»"
-            if not _constant(constraint.condition, {field.name: value}):
+            if _is_broken(constraint.condition, {field.name: value}):
                 shown = float(value) if isinstance(value, Fraction) else value
                 shown = {True: "Истина", False: "Ложь"}[value] if isinstance(value, bool) else shown
                 text = f"значение по умолчанию {shown} нарушает ограничение «{constraint.text}»"
@@ -393,6 +428,13 @@ def _check_default(field: Field, where: Place) -> None:
         where.lost("same-kind-of-values", f"{about} операция над значениями разных типов")
     except ZeroDivisionError:
         where.lost("no-division-by-zero", f"{about} деление на ноль")
+
+
+def _is_broken(condition: Node, known: dict[str, Any]) -> bool:
+    try:
+        return not _constant(condition, known)
+    except _NotConstant:  # «≤ Сейчас» depends on the day
+        return False
 
 
 def _constant(node: Node, known: dict[str, Any]) -> Any:
@@ -414,6 +456,8 @@ def _constant(node: Node, known: dict[str, Any]) -> Any:
         left, right = _constant(node.left, known), _constant(node.right, known)
         if known and left is None:
             raise _NotConstant
+        if node.sign == "/" and type(left) is int:  # 1 / 10 is 0.1 here
+            left = Fraction(left)
         return (
             compare(node.sign, left, right)
             if isinstance(node, Compare)
