@@ -8,12 +8,15 @@ from pathlib import Path
 
 import validation
 from validation import javascript
+from validation.__main__ import check as check_documents
 from validation.catalog.__main__ import SCRIPTS, build, known_rules, titles
 from validation.catalog.fixtures import TASK
 from validation.catalog.model import BadExample, as_json
 from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
-from validation.catalog.steps import reached
+from validation.catalog.steps import reached, specs_with
+from validation.documents import open_documents
+from validation.report import Report
 from validation.rules import FILE, KINDS, LEVELS, all_rules
 from validation.settings import CASES, KNOWN, TESTS
 
@@ -49,6 +52,29 @@ class Catalog(unittest.TestCase):
             for check in checks:
                 with self.subTest(script=name, check=check.id):
                     as_json(check)
+
+    def test_an_example_shows_only_its_rule(self) -> None:
+        """Both documents go through the whole check: the good one is correct, the bad one breaks one rule."""
+        for check in (check for checks in SCRIPTS.values() for check in checks):
+            example = check.example
+            for text, file, own in (
+                (example.good, example.file, set[str]()),
+                (example.bad, example.bad_file or example.file, {check.id}),
+            ):
+                with self.subTest(check=check.id, good=not own):
+                    report = Report()
+                    if example.run:
+                        report = example.run(text)
+                    else:
+                        with specs_with(text, file, example.others) as folder:
+                            for one in check_documents(open_documents([folder])).values():
+                                report.add(one)
+                    found = {note.id for note in (*report.errors, *report.questions)}
+                    if (
+                        check.id == "required-sections"
+                    ):  # without its last section it is not an object any more
+                        found -= {"typing-slips", "definition-first"}
+                    self.assertLessEqual(found, own)
 
     def test_every_remark_has_a_page_and_every_page_has_a_remark(self) -> None:
         for name, pages in PAGES.items():

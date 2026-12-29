@@ -167,6 +167,7 @@ def _check_types_are_unique(objects: Specification, places: dict[str, Place]) ->
                 places[one.name].lost("one-type-one-document", text)
                 one.enumerations.pop(name, None)  # everybody uses the first one
                 one.nested.pop(name, None)
+                one.nested_invariants.pop(name, None)
                 one.unread = True
             defined.setdefault(name, one.name)
 
@@ -239,7 +240,7 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 _check_description(section, where)
                 _check_one_table(section, where)
                 if section.items:
-                    found.nested[_name(section.title, where)] = _nested_type(section, where)
+                    _nested_type(found, _name(section.title, where), section, where)
                 else:
                     found.enumerations[section.title] = _enumeration(section, where)
             elif current == METHODS:
@@ -274,7 +275,8 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
     for section in sections:
         where = place.at(section.title)
         if section.level == 4:
-            where.error("external-only-headers", "в документе внешнего объекта пунктов нет")
+            if current != TYPES:  # a type with items has its own error
+                where.error("external-only-headers", "в документе внешнего объекта пунктов нет")
             continue
         with _a_part_of(found, section):
             if section.level == 2:
@@ -294,8 +296,8 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                     f"у раздела «{current or 'документ'}» подразделов нет",
                 )
             elif current == METHODS:
-                if section.tables or section.items:
-                    text = "у метода внешнего объекта только заголовок, таблиц нет"
+                if section.tables:
+                    text = "у метода внешнего объекта таблиц нет, только описание"
                     where.error("external-only-headers", text)
                 _ask_description(section, where)
                 _add_method(found, _method_header(section.title, where), where)
@@ -588,6 +590,7 @@ def _enumeration(section: Section, where: Place) -> Enumeration:
         where.stop("field-columns", f"нет таблицы перечисления {' | '.join(FIELD_COLUMNS[:2])}")
     _unique([row[0] for row in section.tables[0][1:]], "значение", where)
     rows = section.tables[0][1:]
+    _unique([column.partition(":")[0].strip() for column in columns[2:] if column], "свойство", where)
     return Enumeration(
         _name(section.title, where),
         [_name(row[0], where) for row in rows],
@@ -606,7 +609,7 @@ def _property(column: str, where: Place) -> Field:
     return Field(_name(name, where), _type(kind, where.at(name)) if colon else UNKNOWN)
 
 
-def _nested_type(section: Section, where: Place) -> list[Field]:
+def _nested_type(found: Object, name: str, section: Section, where: Place) -> None:
     if [item.title for item in section.items] not in ([FIELDS], [FIELDS, INVARIANTS]):
         where.stop(
             "nested-type-items",
@@ -614,9 +617,9 @@ def _nested_type(section: Section, where: Place) -> list[Field]:
         )
     for item in section.items:
         _check_one_table(item, where.at(item.title))
-        if item.title == INVARIANTS:
-            _invariants(item.tables, where.at(item.title))
-    return _fields(section.items[0].tables, where.at(FIELDS))
+    found.nested[name] = _fields(section.items[0].tables, where.at(FIELDS))
+    for item in section.items[1:]:
+        found.nested_invariants[name] = _invariants(item.tables, where.at(item.title))
 
 
 # ---------------------------------------------------------------- methods
@@ -683,8 +686,8 @@ def _closing_bracket(text: str) -> int | None:
 
 
 def _split_parameters(text: str) -> list[str]:
-    """Parts between commas. A comma inside brackets, `Число(5, 2)`, and inside «text» does not count."""
-    commas = [found.start() for found in re.finditer(r",(?![^(]*\))", _without_quotes(text))]
+    """Parts between commas. A comma inside brackets, `Число(5, 2)` or `[1, 5]`, and inside «text» does not count."""
+    commas = [found.start() for found in re.finditer(r",(?![^(]*\))(?![^\[]*\])", _without_quotes(text))]
     ends = [*commas, len(text)]
     return (
         [text[a:b].strip() for a, b in zip([0, *(c + 1 for c in commas)], ends, strict=True)]

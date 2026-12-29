@@ -173,6 +173,10 @@ class SmallDocuments(unittest.TestCase):
             ),
             (decide(f"М(): Дата = {'[' * 200}", "Р | — | — | 1"), "known-notation"),
             (decide("М(П: Строка = «>»): Строка", "Р | — | — | П"),),
+            (
+                decide("М(П: Число(5, 2) ∈ [1, 2], Р: Строка): Строка", "Р | П = 1 | — | Р", "Н | — | — | Р"),
+                "no-limit-on-parameter",
+            ),
             (decide("М(Э: Строка): Список.Число(1)", "Р | — | — | Отбор([1], Э = 1)"), "parameter-is-used"),
             (
                 decide("М(П: Число(1))", "Рост | П < 5 | К := К + П | —", "Предел | — | — | Ошибка «Много»"),
@@ -198,6 +202,87 @@ class SmallDocuments(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(self.found(document(methods=text)), rules)
+
+    def test_a_method_of_an_external_object(self) -> None:
+        head = "# Почта\n\nСлужба писем.\n\n## Методы\n\n### М()\n\nПояснение.\n\n"
+        end = "## Техническое соответствие\n\n| Свойство | Значение |\n|---|---|\n| Вид | Внешний объект |\n| Модуль | `а.py` |\n"
+        table = f"{DECISIONS}| Р | — | — | — |\n\n"
+        for middle, *rules in (
+            ("",),
+            (table, "external-only-headers"),
+            (f"#### Решения\n\n{table}", "external-only-headers"),
+        ):
+            with self.subTest(middle=middle), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "Интеграции" / "Почта.md"
+                path.parent.mkdir()
+                path.write_text(head + middle + end, encoding="utf-8")
+                report = check(open_documents([Path(folder)]))["Интеграции/Почта.md"]
+                self.assertEqual([note.id for note in (*report.errors, *report.questions)], rules)
+
+    def test_undo_of_a_flag(self) -> None:
+        two = NUMBER + "| Л | Счёт | Число(1) | — |\n" + FLAG
+        for text, *rules in (
+            (steps("М()", "Р | 1 | не Ф | Ф := Истина | Ф := Ложь", "С | 2 | — | К := 2 | —"),),
+            (steps("М()", "Р | 1 | Ф | Ф := Ложь | Ф := Истина", "С | 2 | — | К := 2 | —"),),
+            (
+                steps("М()", "Р | 1 | Ф | Ф := Истина | Ф := Ложь", "С | 2 | — | К := 2 | —"),
+                "step-undoes-its-changes",
+            ),
+            (
+                steps("М()", "Р | 1 | — | К := 1 | К := Прежнее(Л)", "С | 2 | — | К := 2 | —"),
+                "step-undoes-its-changes",
+            ),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.found(document(two, text)), rules)
+
+    def test_nested_types(self) -> None:
+        fields = '| Г | Гость | [Ссылка."Гость"](#Гость) | — |\n'
+        rules_of = "\n#### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| И | {} | — |\n"
+        for limit, condition, *rules in (
+            ("≤ Сейчас", "Срок ≤ Сейчас"),
+            ("≥ Сейчас", "Срок ≤ Сейчас", "true-as-time-goes"),
+            ("—", "Срок ≥ Сейчас", "true-as-time-goes"),
+            ("—", "Конец ≤ Сейчас", "names-exist"),
+        ):
+            with self.subTest(limit=limit, condition=condition):
+                guest = (
+                    f"### Гость\n\nКто живёт.\n\n#### Реквизиты\n\n{FIELDS}| Срок | День | Дата | {limit} |\n"
+                )
+                self.assertEqual(
+                    self.found(document(fields, types=guest + rules_of.format(condition))), rules
+                )
+
+    def test_columns_of_a_list(self) -> None:
+        colors = COLORS.replace("Описание |", "Описание | Цена: Число(1) | Цена: Число(1) |")
+        colors = colors.replace("|---|---|", "|---|---|---|---|").replace("Красный |", "Красный | 1 | 2 |")
+        self.assertEqual(self.found(document(types=colors)), ["no-repeated-names"])
+        one = "### Валюта{}\n\nДеньги.\n\n| Имя | Описание |\n|---|---|\n{}"
+        rows = ["| Рубль | Россия |\n", "| Доллар | Америка |\n", "| Евро | Европа |\n"]
+        both = one.format("", "".join(rows)) + "\n" + one.format("Счёта", "".join(reversed(rows)))
+        self.assertEqual(self.found(document(types=both)), ["one-list-once"])
+
+    def test_the_start_of_a_change(self) -> None:
+        for methods, *rules in (
+            (
+                steps("М()", "Р | 1 | — | Статус := Г | Статус := Прежнее(Статус)", "С | 2 | — | К := 1 | —"),
+                "state-change-names-its-start",
+            ),
+            (steps("М()", "Р | 1 | Статус = Б | Статус := Г | —"),),
+            (
+                steps("М()", "Р | 1 | — | Стоп() | —", "С | 2 | — | Статус := Г | —")
+                + "\n"
+                + decide("Стоп()", "П | Статус ≠ Б | — | Ошибка «Поздно»", "Р | — | — | —"),
+            ),
+            (decide('М(П: Ссылка."В")', "Р | — | Статус := П | —"),),
+        ):
+            with self.subTest(methods=methods):
+                self.assertEqual(self.found(document(status(" = Б") + NUMBER, methods, STATES)), rules)
+        chosen = decide('М(П: Ссылка."В")', "Р | — | Статус := П | —")
+        self.assertEqual(self.found(document(status(), chosen, STATES)), ["first-state"])
+        buyer = STATES.replace("Голубой, конечное состояние", "Получен от конечного покупателя")
+        change = decide("М()", "Р | Статус = Б | Статус := Г | —", "С | — | — | —")
+        self.assertEqual(self.found(document(status(" = Б"), change, buyer)), ["last-state-is-named"])
 
     def test_states(self) -> None:
         change = decide("М()", "Р | Статус = Б | Статус := Г | —", "С | — | — | —")

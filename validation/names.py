@@ -122,6 +122,12 @@ class _Document:
         for invariant in self.object.invariants:
             where = self.place.at(f"Инварианты: {invariant.rule}")
             self._expression(invariant.condition, self._fields(), where)
+        for name, invariants in self.object.nested_invariants.items():
+            inside = {field.name: _known(field.type) for field in self.object.nested[name]}
+            for invariant in invariants:
+                self._expression(
+                    invariant.condition, inside, self.place.at(name).at(f"Инварианты: {invariant.rule}")
+                )
         for method in self.object.methods.values():
             self._method(method, self.place.at(method.title))
 
@@ -289,6 +295,8 @@ class _Document:
                 for argument in node.arguments:
                     self._expression(argument, scope, where)
                 return None
+            if kind.target and kind.target not in self.types:
+                return None  # «link-target-exists» says it about the type
             if kind.target not in self.objects:
                 text = f"вызов «{node.method}» у значения, которое не объект"
                 self._missing(where, "known-methods", text)

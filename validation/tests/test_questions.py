@@ -269,6 +269,39 @@ class Questions(unittest.TestCase):
                     expected,
                 )
 
+    def test_an_empty_value_of_another_object(self) -> None:
+        late = decide("| Поздно | {} | — | — |\n| Нет | — | — | — |")
+        term = "| Конец | Когда закрыть | Дата? | — |\n"
+        rule = (
+            "### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Есть | {} | — |\n\n## Методы"
+        )
+        for condition, invariant, expected in (
+            ("Счёт.Конец < Сейчас", "", ["empty-value-is-covered"]),
+            ("Счёт.Конец ≠ null и Счёт.Конец < Сейчас", "", []),
+            ("Счёт.Конец < Сейчас", "Остаток = 0 или Конец ≠ null", []),
+            ("Счёт.Конец < Сейчас", "Остаток = 0 или Конец = null", ["empty-value-is-covered"]),
+        ):
+            with self.subTest(condition=condition, invariant=invariant):
+                documents = texts(PAY, GIVE, late.format(condition))
+                account = ACCOUNT.replace("|---|---|---|---|\n", "|---|---|---|---|\n" + term, 1)
+                if invariant:
+                    account = account.replace("## Методы", rule.format(invariant))
+                self.assertEqual(self.asked({**documents, "Счёт.md": account}), expected)
+
+    def test_an_invariant_that_tells_when_a_value_is_there(self) -> None:
+        table = (
+            "### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Верно | {} | — |\n\n## Методы"
+        )
+        late = decide("| Поздно | Срок < Сейчас | — | — |\n| Нет | — | — | — |")
+        for condition, expected in (
+            ("Срок ≠ null или Сумма = 0", []),
+            ("не (Срок = null и Сумма = 1)", []),
+            ("Срок = null или Сумма = 0", ["empty-value-is-covered"]),
+        ):
+            with self.subTest(condition):
+                documents = texts(PAY, GIVE, late, **{"## Методы": table.format(condition)})
+                self.assertEqual(self.asked(documents), expected)
+
 
 class Refusals(unittest.TestCase):
     """The second step finds the input after which something is left."""

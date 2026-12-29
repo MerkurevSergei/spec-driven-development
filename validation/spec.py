@@ -291,6 +291,9 @@ class Object:
     invariants: list[Invariant] = field(default_factory=list)
     enumerations: dict[str, Enumeration] = field(default_factory=dict)
     nested: dict[str, list[Field]] = field(default_factory=dict)  # nested types with their fields
+    nested_invariants: dict[str, list[Invariant]] = field(
+        default_factory=dict
+    )  # the name of the type → its rules
     methods: dict[str, Method] = field(default_factory=dict)
     unread: bool = False  # some fields, types or methods are not here: they are written wrong
 

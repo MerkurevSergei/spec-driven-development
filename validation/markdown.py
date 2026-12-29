@@ -106,7 +106,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 "heading-levels",
                 f"заголовок «{line.strip()}» — заголовки бывают только «#», «##», «###» и «####»",
             )
-        elif line.strip():
+        elif line.strip() and (title is not None or sections):  # above the title: see «title-first»
             line_place.error(
                 "text-in-tables",
                 f"текст вне таблицы «{line.strip()}» — "

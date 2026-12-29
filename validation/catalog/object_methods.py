@@ -22,7 +22,6 @@ WITH_PARAMETER = TASK.replace("### ПовыситьПриоритет()", "### �
     "Приоритет := Приоритет + 1", "Приоритет := Приоритет + На"
 )
 RAISE_TITLE = "### ПовыситьПриоритет(На: Число(1))"
-BY_NUMBER = WITH_PARAMETER[WITH_PARAMETER.index(RAISE_TITLE) : WITH_PARAMETER.index("+ На |") + len("+ На")]
 START = """### ПриСоздании()
 
 Новая задача получает приоритет 2.
@@ -56,6 +55,7 @@ BAD_NUMBER = "| ПлохойШаг | На < 1 | — | Ошибка «Приор�
 RAISE = "| Повышение | — | Приоритет := Приоритет + 1 | — |"
 RAISE_BY = "| Повышение | — | Приоритет := Приоритет + На | — |"
 WITH_GUARD = WITH_PARAMETER.replace(RAISE_BY, f"{BAD_NUMBER}\n{RAISE_BY}")
+BY_NUMBER = WITH_GUARD[WITH_GUARD.index(RAISE_TITLE) : WITH_GUARD.index("+ На |") + len("+ На")]
 DIVISION = "| Повышение | — | Приоритет := 6 / (Приоритет - 3) | — |"
 NO_DIVISOR = "| НулевойДелитель | Приоритет = 3 | — | Ошибка «Делитель равен нулю» |"
 HIGHEST = "| Наивысший | Приоритет = 5 | — | Ошибка «Приоритет уже наивысший» |"
@@ -69,7 +69,7 @@ LATE = "| Опоздание | Срок < Сейчас | — | Истина |"
 IN_TIME = "| ЕщёЕстьВремя | — | — | Ложь |"
 WITH_TERM = add("«Приоритет уже наивысший» |\n", "| Срок | Когда закончить | Дата? | — |\n").replace(
     "### ПовыситьПриоритет()",
-    f"### Опоздала(): Булево\n\n{DECISIONS}\n|---|---|---|---|\n{NO_TERM}\n{LATE}\n{IN_TIME}\n\n"
+    f"### Опоздала(): Булево\n\nСказать, прошёл ли срок.\n\n{DECISIONS}\n|---|---|---|---|\n{NO_TERM}\n{LATE}\n{IN_TIME}\n\n"
     "### ПовыситьПриоритет()",
 )
 CASE_IS_FINISHED = CASE_ABOUT_TASK.replace(
@@ -175,13 +175,15 @@ CHECKS = [
         ),
         example=change(
             good=BY_NUMBER,
-            bad=BY_NUMBER.replace("На: ", "Приоритет: ").replace("+ На", "+ Приоритет"),
+            bad=BY_NUMBER.replace("На: ", "Приоритет: ")
+            .replace("На < 1", "Приоритет < 1")
+            .replace("+ На", "+ Приоритет"),
             shown=(
                 lines("### ПовыситьПриоритет(Приоритет: Число(1))"),
                 lines(RAISE_TITLE),
             ),
             underline="Приоритет: Число(1)",
-            base=WITH_PARAMETER,
+            base=WITH_GUARD,
         ),
     ),
     Check(
@@ -711,11 +713,11 @@ CHECKS = [
         "refusal-changes-nothing",
         en=(
             "A refusal changes nothing",
-            "With priority 5 the method answers an error, but the letter is already sent.",
+            "With priority 5 the method answers an error, but the letter is already sent. A row with the answer `Ошибка` (error) can change fields itself, for example count attempts.",
         ),
         ru=(
             "При отказе ничего не изменяется",
-            "При приоритете 5 метод отвечает ошибкой, но письмо уже отправлено.",
+            "При приоритете 5 метод отвечает ошибкой, но письмо уже отправлено. Строка с ответом `Ошибка` может сама изменить реквизиты, например посчитать попытки.",
         ),
         example=change(
             good=f"{HIGHEST}\n",

@@ -19,6 +19,8 @@ LINES = TASK.split("\n")
 INVARIANT = next(line for line in LINES if line.startswith("| ДатаТолькоУЗакрытой"))
 
 
+TITLE = "| Название | Что нужно сделать | Строка(100) | Длина ≥ 1 |\n"
+NOTE = "| Заметка | Что уточнить | Строка(100) | — |\n"
 LETTER = """### СтатусПисьма
 
 Стадии письма.
@@ -40,7 +42,7 @@ STATUS_POINTS = TASK.replace(
 CASE_WITH_LIMIT = CASE.replace(
     CASE_FIELD,
     '| Предмет | О чём запись | [Ссылка."Задача"](Задача.md) | — |\n'
-    "| Важность | Чем больше, тем важнее | Число(1) = 3 | — |\n"
+    "| Важность | Место записи в очереди | Число(1) = 3 | — |\n"
     "| Предел | Самая высокая важность записи | Число(1) = 5 | — |\n",
 ).replace(
     TECHNICAL_HEAD,
@@ -80,9 +82,10 @@ CHECKS = [
             "Имя состоит из букв и цифр без пробелов и совпадает с именем в коде.",
         ),
         example=change(
-            good="| Срочная | Срочную",
-            bad="| срочная | Срочную",
-            underline="срочная",
+            good=NOTE,
+            bad=NOTE.replace("Заметка", "заметка"),
+            underline="заметка",
+            base=add("«Приоритет уже наивысший» |\n", NOTE),
         ),
     ),
     Check(
@@ -96,8 +99,8 @@ CHECKS = [
             "Если реквизитов «Название» два, неизвестно, какой реквизит меняет правило.",
         ),
         example=change(
-            good="| Адрес | Куда",
-            bad="| Название | Куда",
+            good=TITLE,
+            bad=f"{TITLE}| Название | Имя для письма | Строка(20) | — |\n",
             underline="Название",
         ),
     ),
@@ -203,24 +206,6 @@ CHECKS = [
                 lines("### Часть\n#### Реквизиты\n" + FIELDS),
             ),
         ),
-    ),
-    Check(
-        "nested-names-exist",
-        en=(
-            "Every name in a nested type is defined",
-            "The part has the field “Total”. It has no field “Size”.",
-        ),
-        ru=(
-            "Каждое имя во вложенном типе определено",
-            "У части есть реквизит «Всего». Реквизита «Размер» нет.",
-        ),
-        example=change(
-            good="Готово ≤ Всего",
-            bad="Готово ≤ Размер",
-            underline="Размер",
-            base=WITH_PART,
-        ),
-        checked=False,
     ),
     Check(
         "nested-type-owner",
@@ -493,16 +478,16 @@ CHECKS = [
         "defaults-keep-invariants",
         en=(
             "A new object keeps its invariants",
-            "A new task is closed, but the closing date is missing.",
+            "A new task is open, but it already has a closing date.",
         ),
         ru=(
             "Новый объект соблюдает инварианты",
-            "Новая задача закрыта, но дата закрытия не указана.",
+            "Новая задача открыта, но дата закрытия уже указана.",
         ),
         example=change(
-            good="= Открыта | — |",
-            bad="= Закрыта | — |",
-            underline="Закрыта",
+            good="| Дата? | — |",
+            bad="| Дата? = Сейчас | — |",
+            underline="Дата? = Сейчас",
         ),
     ),
     Check(

@@ -117,7 +117,11 @@ SOON = re.compile(
 SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 # Roman numerals, sizes of clothes and forms that nobody reads in full
 KNOWN_FORM = re.compile(r"TODO|[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
-DEFINITION = re.compile(r"^ *(?:- |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
+DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
+# «Партия — это не заказ», but not «Партия — не менее десяти упаковок»
+NOT_WHAT_IT_IS = re.compile(
+    r"(?:это )?не (?!(?:менее|более|больше|меньше|выше|ниже|позже|позднее|раньше|ранее|дольше|короче|дальше|ближе)\b)"
+)
 DOUBLE_NOT = re.compile(r"\bне (?:мо[гж][а-я]*|мочь|вправе|име[а-я]+ права) не\b|\bнельзя не\b")
 STUB = re.compile(
     r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)[^)]*\)|^(?:уточнить|дописать)\.?$",
@@ -518,7 +522,7 @@ def _check_first(name: str, text: str, report: Report) -> None:
     if not re.match(rf"\*\*{re.escape(name)}\*\*(?: \([^)]+\))? — .*\w", first):
         report.question("definition-first", f"первая фраза — «**{name}** — род понятия и отличие»")
     rest = [line for line in text.split("\n") if DEFINITION.match(line)]
-    if any(one.partition(" — ")[2].startswith("не ") for one in [first, *rest]):
+    if any(NOT_WHAT_IT_IS.match(one.partition(" — ")[2]) for one in [first, *rest]):
         report.question(
             "definition-says-what",
             "определение говорит, что это, а не чем это не является",
@@ -533,18 +537,24 @@ def bold_names(text: str) -> list[str]:
 
 def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> None:
     """A term is defined in one document and used somewhere."""
-    own = [term for term in bold_names(text) if term.lower() != name.lower()]
+    own = [*dict.fromkeys(term for term in bold_names(text) if term.lower() != name.lower())]
     for other, other_text in rest.texts.items():
-        both = {t.lower() for t in bold_names(other_text)} | {other.lower()}
-        for term in own:
-            if term.lower() in both:
+        defined = {term.lower() for term in bold_names(other_text)}
+        for term in [
+            name,
+            *own,
+        ]:  # an object can have the name of a term: its document has no bold definition
+            if term.lower() in defined or (term != name and term.lower() == other.lower()):
                 report.question("one-definition", f"«{term}» определено и в документе «{other}»")
     for term in dict.fromkeys([name, *own]):
         if sum(one.lower() == term.lower() for one in bold_names(text)) > 1:
             report.question("one-definition", f"«{term}» определено в документе дважды")
     body = [_unquoted(DEFINITION.sub("", one)) for one in (text, *rest.texts.values())]
     for term in own:
-        if not any(mentions(each, term) for each in body):
+        short = re.search(rf"\*\*{re.escape(term)}\*\* \(([^)]+)\) — ", text)  # «**Пункт выдачи** (ПВЗ) — …»
+        if not any(
+            mentions(each, one) for each in body for one in (term, *(short.groups() if short else ()))
+        ):
             report.question("term-is-used", f"понятие «{term}» нигде не используется")
 
 
@@ -554,7 +564,8 @@ def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, rep
     everything = "\n".join([text, *rest.texts.values()])
     for word in dict.fromkeys(SHORT_FORM.findall(QUOTED.sub(" ", " . ".join(sentences)))):
         explained = (
-            rf"\((?:далее\s*[—–-]?\s*)?{word}\)|\b{word}\*{{0,2}} (?:—|\([^)]*[а-яёa-z]+ [а-яёa-z]+)"
+            rf"\((?:далее\s*[—–-]?\s*)?\**{word}\**\)|(?m:(?:^[^а-яёa-z\n]*|[(.!?;:]\s*\**)\b{word}\**\s—)"
+            rf"|\b{word}\**\s\([^)]*[а-яёa-z]+ [а-яёa-z]+"
             rf"|(?m:^\|\s*\**{word}\**\s*\|\s*[а-яёА-ЯЁa-zA-Z]+ [а-яёa-zA-Z]+)"
         )
         if in_dictionary(word) or KNOWN_FORM.fullmatch(word):
