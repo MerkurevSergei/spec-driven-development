@@ -128,12 +128,12 @@ class Questions(unittest.TestCase):
     def test_a_correct_order_is_not_asked(self) -> None:
         self.assertEqual(self.asked(texts(PAY, GIVE)), [])
 
-    def test_the_purpose_of_a_method(self) -> None:
-        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.\n\n", ""), GIVE)), ["method-purpose"])
-        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.", "—"), GIVE)), ["method-purpose"])
+    def test_the_description_of_a_method(self) -> None:
+        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.\n\n", ""), GIVE)), ["method-description"])
+        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.", "—"), GIVE)), ["method-description"])
         mail = MAIL.replace("Пояснение.\n\n", "")
         report = read_texts({"Интеграции/Почта.md": mail}).reports["Интеграции/Почта.md"]
-        self.assertEqual([note.id for note in report.questions], ["method-purpose"])
+        self.assertEqual([note.id for note in report.questions], ["method-description"])
 
     def test_life_cycle(self) -> None:
         with_start = decide("| Начало | — | Статус := Новый | — |", "ПриСоздании()")

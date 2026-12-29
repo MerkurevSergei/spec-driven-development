@@ -320,10 +320,10 @@ class CommandLine(unittest.TestCase):
             ("| Повышение | — |", "| Повышение | - |", "no-empty-cells"),
             ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "no-empty-cells"),
             (columns, columns.partition("\n")[0], "text-in-tables"),
-            ("Стадии задачи.", "—", "purpose-line"),
+            ("Стадии задачи.", "—", "type-description"),
             ("Стадии задачи.", "\\# Стадии задачи.", "text-in-tables"),
             ("Стадии задачи.", "Стадии задачи.\n\nИх две.", "text-in-tables"),
-            ("Стадии задачи.", "- Стадии задачи.", "text-in-tables purpose-line"),
+            ("Стадии задачи.", "- Стадии задачи.", "text-in-tables type-description"),
         ):
             files = {
                 p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")

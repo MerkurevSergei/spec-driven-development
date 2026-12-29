@@ -38,7 +38,7 @@ class Section:
 def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     """The title of the document and its sections in one list, items included."""
     title = None
-    has_purpose = False
+    has_description = False
     sections: list[Section] = []
     table: Table | None = None
     just_opened = in_note = False  # nothing after the heading yet; inside the paragraph under it
@@ -57,7 +57,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 if sections:
                     sections[-1].has_note = True
                 else:
-                    has_purpose = True
+                    has_description = True
             just_opened, in_note = False, True
             continue
         in_note = False
@@ -112,10 +112,10 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 f"текст вне таблицы «{line.strip()}» — "
                 "правило записывают строкой таблицы, пояснение — одним абзацем сразу под заголовком",
             )
-    if title is not None and not has_purpose:
+    if title is not None and not has_description:
         place.error(
-            "purpose-line",
-            "под заголовком нет абзаца о назначении объекта",
+            "document-description",
+            "под заголовком нет абзаца с описанием объекта",
         )
     for section in sections:
         for rows in section.tables:

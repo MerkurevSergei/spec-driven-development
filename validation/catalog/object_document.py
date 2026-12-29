@@ -14,8 +14,9 @@ from validation.catalog.object_example import (
 )
 
 LINES = TASK.split("\n")
-PURPOSE = next(line for line in LINES[1:] if line)
-CLOSE_PURPOSE = LINES[LINES.index("### Закрыть()") + 2]
+DESCRIPTION = next(line for line in LINES[1:] if line)
+CLOSE_DESCRIPTION = LINES[LINES.index("### Закрыть()") + 2]
+STATUS_DESCRIPTION = LINES[LINES.index("### СтатусЗадачи") + 2]
 GUARD = next(line for line in LINES if line.startswith("| ЗакрытиеЗакрытой"))
 CLOSE = next(line for line in LINES if line.startswith("| Закрытие |"))
 MODULE = next(line for line in LINES if line.startswith("| Модуль"))
@@ -126,17 +127,17 @@ CHECKS = [
         ),
     ),
     Check(
-        "purpose-line",
+        "document-description",
         en=(
-            "An object and a type have a purpose under the heading",
-            "The purpose is one paragraph right under the heading.",
+            "A document has a description under the title",
+            "The description says what the object is and why it is needed.",
         ),
         ru=(
-            "Под заголовком объекта и типа указано назначение",
-            "Назначение записывают одним абзацем сразу под заголовком.",
+            "Под заголовком документа указано описание",
+            "Описание объясняет, что представляет собой объект и для чего объект нужен.",
         ),
         example=change(
-            good=PURPOSE + "\n\n",
+            good=DESCRIPTION + "\n\n",
             bad="",
             shown=(
                 Part(["# Задача", "## Реквизиты и инварианты"]),
@@ -151,22 +152,42 @@ CHECKS = [
         ),
     ),
     Check(
-        "method-purpose",
+        "type-description",
         en=(
-            "A method has a purpose under the heading",
-            "The purpose says why the method is called and what the name of the method does not show.",
+            "A type has a description under the heading",
+            "The description says what the type means, for example “Stages of a task”.",
         ),
         ru=(
-            "Под заголовком метода указано назначение",
-            "Назначение объясняет, для чего вызывают метод и чего не видно из имени метода.",
+            "Под заголовком типа указано описание",
+            "Описание объясняет, что означает тип, например «Стадии задачи».",
         ),
         example=change(
-            good=f"### Закрыть()\n\n{CLOSE_PURPOSE}\n\n",
+            good=f"### СтатусЗадачи\n\n{STATUS_DESCRIPTION}\n\n",
+            bad="### СтатусЗадачи\n\n",
+            underline="### СтатусЗадачи",
+            shown=(
+                Part(["### СтатусЗадачи"]),
+                Part(["### СтатусЗадачи", STATUS_DESCRIPTION]),
+            ),
+        ),
+    ),
+    Check(
+        "method-description",
+        en=(
+            "A method has a description under the heading",
+            "The description says why the method is called and what the name of the method does not show.",
+        ),
+        ru=(
+            "Под заголовком метода указано описание",
+            "Описание объясняет, для чего вызывают метод и чего не видно из имени метода.",
+        ),
+        example=change(
+            good=f"### Закрыть()\n\n{CLOSE_DESCRIPTION}\n\n",
             bad="### Закрыть()\n\n",
             underline="### Закрыть()",
             shown=(
                 Part(["### Закрыть()"]),
-                Part(["### Закрыть()", CLOSE_PURPOSE]),
+                Part(["### Закрыть()", CLOSE_DESCRIPTION]),
             ),
         ),
     ),
