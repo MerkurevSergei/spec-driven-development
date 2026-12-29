@@ -389,6 +389,69 @@ class CommandLine(unittest.TestCase):
                         read_sections("\n".join([*lines[:i], emptied, *lines[i + 1 :]]), Place(report))
                         self.assertEqual([note.id for note in report.errors], ["no-empty-cells"])
 
+    def test_correct_wording_has_no_remarks(self) -> None:
+        for text in (
+            "Каждые 5 минут служба проверяет статус.",
+            "После того как заказ оплачен, склад собирает товар.",
+            "Кроме того, чек печатается.",
+            "Магазин открыт в 09.00, чек стоит 12.50 рублей.",
+            "Больше не используется.",
+            "Скидка действует при сумме больше 100.",
+            "Всего товаров — 5.",
+            "Файл Задача.md и адрес example.com указаны в письме.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(wording.check_notes([text], OTHERS).questions, [])
+
+    def test_wrong_wording_has_a_remark(self) -> None:
+        for text, rule in (
+            ("Каждому выдаётся чек.", "name-after-each"),
+            ("После того склад собирает товар.", "no-pronouns"),
+            ("Покупка, решено 19.12.", "no-history"),
+            ("Всего заказа не видно.", "no-absolutes"),
+            ("В случае необходимости звонит курьер.", "no-escape-clauses"),
+            ("Ваш заказ принят.", "impersonal"),
+            ("Данный заказ закрыт.", "exact-reference"),
+            ("Заказ ,принят.", "typing-slips"),
+            ("Заказ принят .", "typing-slips"),
+            ("Заказ принят,оплачен.", "typing-slips"),
+            ("Заказ принят..", "typing-slips"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual([n.id for n in wording.check_notes([text], OTHERS).questions], [rule])
+
+    def test_what_used_to_pass_in_silence(self) -> None:
+        close = "Статус := Закрыта; ДатаЗакрытия := Сейчас"
+        columns = "| Правило | Условие | Ошибка |\n|---|---|---|"
+        for old, new, rule in (
+            (close, "Статус := Закрыта ДатаЗакрытия := Сейчас", "known-notation"),
+            ("(Адрес, «", "(Адрес «", "known-notation"),
+            ("| Статус ≠ Открыта |", "| Статус ∈ [Закрыта Открыта] |", "known-notation"),
+            (close, "Статус := Закрыта; ДатаЗакрытия := 2026-10-17", "date-format"),
+            (close, "Статус := Закрыта; ДатаЗакрытия := Дата«2026-10-17»", "date-format"),
+            ("| Статус ≠ Открыта |", "| не (Статус = Открыта) |", "no-not-before-comparison"),
+            ("{N: 5}", "{N: 5, N: 6}", "no-repeated-names"),
+            ("| `код/задача.py` |", "| — |", "module-is-named"),
+            ("| Повышение | — |", "| Повышение | - |", "no-empty-cells"),
+            ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "no-empty-cells"),
+            (columns, columns.partition("\n")[0], "text-in-tables"),
+            ("\\# Стадии задачи.", "\\# —", "type-purpose"),
+        ):
+            files = {
+                p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")
+            }
+            self.assertIn(old, files["Задача.md"])
+            files["Задача.md"] = files["Задача.md"].replace(old, new)
+            with self.subTest(new=new):
+                _, out = self.run_on(files)
+                errors = [line for line in out.split("\n") if ": error: " in line]
+                self.assertEqual([line.rpartition(" ")[2] for line in errors], [f"[{rule}]"], out)
+
+    def test_a_file_from_windows_is_read(self) -> None:
+        files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
+        expected = self.run_on(files)
+        self.assertEqual(self.run_on({name: f"\ufeff{text}" for name, text in files.items()}), expected)
+
     def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
         task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")
         for text, mark in (

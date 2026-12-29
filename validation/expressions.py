@@ -37,13 +37,14 @@ _TOKEN = re.compile(
 """,
     re.VERBOSE,
 )
+_DATE = re.compile(r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{4})\b")
 _KEYWORDS = {"не", "и", "или", "Истина", "Ложь", "null", "Сейчас", "Ошибка", "Для", "каждого", "из", "Дата"}
 _KINDS = {"name": "имя", "text": "строка", "number": "число"}  # for the messages
 _SIMPLE_CALLS = {"Длина"}
 
 
 def is_empty(cell: str) -> bool:
-    return cell.strip() in ("—", "-", "")
+    return cell.strip() in ("—", "–", "-", "")
 
 
 def parse_condition(text: str, where: Place) -> Node | None:
@@ -92,6 +93,9 @@ def check_simple(condition: Node | None, where: Place) -> None:
 
 
 def _tokens(text: str, where: Place) -> list[tuple[str, str]]:
+    bare = _DATE.search(re.sub(r"«[^»]*»", " ", text))
+    if bare:  # without this check it is a subtraction: 2026 minus 10 minus 17
+        where.stop("date-format", f"дата «{bare[0]}» не вида Дата«2026-10-17 15:00»")
     tokens, position = [], 0
     while position < len(text):
         match = _TOKEN.match(text, position)
@@ -153,13 +157,12 @@ class _Parser:
         return left
 
     def negation(self) -> Node:
-        """`не` stands before a yes/no value or brackets. A comparison has its own signs `≠` and `∉`."""
+        """`не` stands before a yes/no value or before «и», «или» in brackets. A comparison has its own signs `≠` and `∉`."""
         if not self.at("не"):
             return self.comparison()
         self.take()
-        in_brackets = self.at("(")
         node = self.negation()
-        if isinstance(node, Compare) and not in_brackets:
+        if isinstance(node, Compare):
             self.where.error(
                 "no-not-before-comparison",
                 f"«не» перед сравнением в «{self.text}» — напишите «≠» или «∉», например «Статус ≠ Закрыта»",
@@ -205,10 +208,18 @@ class _Parser:
         items = []
         while not self.at(closing):
             items.append(self.expression())
-            if self.at(","):
-                self.take()
+            self.separator(",", closing)
         self.take(closing)
         return items
+
+    def separator(self, sign: str, closing: str) -> None:
+        """Without it «Статус := Закрыта Срок := Сейчас» is read as two actions, and a forgotten sign is not seen."""
+        if self.at(sign):
+            self.take()
+        elif not self.at(closing):
+            self.where.stop(
+                "known-notation", f"перед «{self.current[1] or 'конец'}» в «{self.text}» нет «{sign}»"
+            )
 
     def primary(self) -> Node:
         kind, value = self.current
@@ -248,18 +259,19 @@ class _Parser:
 
     def date(self, text: str) -> Literal:
         try:
-            return Literal(datetime.fromisoformat(text))
+            return Literal(datetime.strptime(text, "%Y-%m-%d %H:%M"))
         except ValueError:
-            self.where.stop("date-format", f"дата «{text}» не вида «2026-10-17 15:00»")
+            self.where.stop("date-format", f"дата «{text}» не вида Дата«2026-10-17 15:00»")
 
     def record(self) -> Record:
-        fields = {}
+        fields: dict[str, Node] = {}
         while not self.at("}"):
             name = self.take("name")
+            if name in fields:
+                self.where.lost("no-repeated-names", f"имя «{name}» повторяется в «{self.text}»")
             self.take(":")
             fields[name] = self.expression()
-            if self.at(","):
-                self.take()
+            self.separator(",", "}")
         self.take("}")
         return Record(fields)
 
@@ -268,8 +280,7 @@ class _Parser:
         actions = []
         while not self.at("end"):
             actions.append(self.action())
-            if self.at(";"):
-                self.take()
+            self.separator(";", "end")
         return tuple(actions)
 
     def action(self) -> Node:

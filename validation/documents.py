@@ -76,7 +76,7 @@ def open_documents(paths: Sequence[Path]) -> Documents:
 
 def _read(path: Path, root: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
         raise SettingsError(f"{path.relative_to(root).as_posix()}: файл не в кодировке UTF-8") from None
 

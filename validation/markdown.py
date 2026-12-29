@@ -27,29 +27,35 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     sections: list[Section] = []
     table: Table | None = None
     just_opened: Section | None = None  # no line after its title yet
+    under_header = False  # the next line is `|---|`
     for number, line in enumerate(text.splitlines(), 1):
         line_place = place.at(f"строка {number}")
         if just_opened is not None and line.strip():
-            just_opened.has_purpose = line.startswith("\\#")
+            just_opened.has_purpose = _is_purpose(line)
             just_opened = None
         if title is not None and line.strip() and not said_purpose:
             said_purpose = True
-            has_purpose = line.startswith("\\#")
+            has_purpose = _is_purpose(line)
             if has_purpose:
                 continue
         if line.startswith("|"):
             cells = _cells(line)
-            if all(re.fullmatch(r":?-+:?", cell) for cell in cells if cell):
-                continue  # the line under the header
+            if under_header:
+                under_header = False
+                if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+                    continue
+                line_place.error(
+                    "text-in-tables", "под шапкой таблицы нет строки `|---|`: без неё это не таблица"
+                )
             if table is None:
-                table = []
+                table, under_header = [], True
                 if sections:
                     sections[-1].tables.append(table)
                 else:
                     place.lost("one-table-per-part", "таблица до первого раздела")
             table.append(cells)
             continue
-        table = None
+        table, under_header = None, False
         heading = re.match(r"^(#{1,4})\s+(.*)$", line)
         if heading:
             level, name = len(heading.group(1)), heading.group(2).strip()
@@ -89,6 +95,11 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     return title, sections
 
 
+def _is_purpose(line: str) -> bool:
+    """A comment with words: `\\#` and `\\# —` say nothing."""
+    return line.startswith("\\#") and bool(re.search(r"\w", line))
+
+
 def _drop_wrong_rows(table: Table, where: Place) -> bool:
     """A row with too few or too many cells: nobody knows which cell belongs to which column."""
     wrong = [row for row in table[1:] if len(row) != len(table[0])]
@@ -108,6 +119,9 @@ def _check_empty_cells(table: Table, where: Place) -> bool:
         for name, cell in zip(header(table), row, strict=True):
             if not cell:
                 where.error("no-empty-cells", f"строка «{row[0]}»: пуста ячейка «{name}»")
+            elif cell in ("-", "–"):
+                text = f"строка «{row[0]}»: в ячейке «{name}» стоит «{cell}», а нужно тире «—»"
+                where.error("no-empty-cells", text)
     return bool(nameless)
 
 

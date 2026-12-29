@@ -33,15 +33,23 @@ MAX_ACTION = 110
 MAX_SENTENCE = 200
 # Words in the form they are searched in: «ё» is replaced with «е», so «всё» is «все»
 TOTAL = re.compile(r"\b(?:все|всех|всем|всеми|люб(?:ой|ая|ое|ые|ого|ую|ых|ому|ым|ыми)|оба|обе|обоих|обеих)\b")
-TOTAL_ONE = re.compile(r"\b(?:весь|вся|всю|всей|всего|всегда|никогда)\b")
+TOTAL_ONE = re.compile(r"(?<!скорее )\b(?:весь|вся|всю|всей|всего|всегда|никогда)\b")
 PRONOUN = re.compile(
     r"\b(?:он|она|оно|они|его|ее|ему|ей|им|ими|их|него|нее|ней|нему|ним|ними|них|нем"
     r"|[а-я]+-(?:то|нибудь|либо)|кое-[а-я]+|то(?! же|\s+есть)|того(?! же)|тому(?! же)|те(?! же)|тех(?! же))\b"
 )
+IN_TOTAL = re.compile(r"\bвсего(?=\s+(?:\d|[а-я]+(?:ов|ев|ей|ий)\b))")  # «всего 5», «всего товаров»
+# «После того как заказ оплачен»: a conjunction, it does not stand for a thing
+CONJUNCTION = re.compile(
+    r"\b(?:после|до|вместо|для|из-за|ввиду|кроме|более|помимо) того,? (?:как|что|чтобы)\b|\b(?:кроме|более|помимо) того(?=,)"
+    r"|\b(?:перед|тем) тем,? как\b"
+)
 THIS = frozenset({"этот", "такой", "данный"})
+PERSONAL, OURS = frozenset({"1per", "2per"}), frozenset({"наш", "ваш"})
 THIS_KIND = THIS | {"указанный", "соответствующий", "остальной", "прочий"}
 LOOPHOLES = re.compile(
-    r"\b(?:при необходимости|по возможности|если возможно|если нужно|как правило|желательно|по усмотрению"
+    r"\b(?:при необходимости|в случае необходимости|по мере (?:необходимости|возможности)|по возможности"
+    r"|если (?:возможно|нужно|потребуется|понадобится)|как правило|желательно|по усмотрению"
     r"|на выбор|по желанию)\b"
 )
 SOFT = re.compile(r"\b(?:обычно|самостоятельно)\b")
@@ -87,7 +95,10 @@ INNER_QUOTE = re.compile(r"«[^«»]*»")
 LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
 ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&])")  # not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
-HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
+# «09.00» is a time and «12.50» is a price
+HISTORY = re.compile(
+    r"\b(?:\d{1,2}\.\d{2}\.\d{4}|[0-3]\d\.(?:0[1-9]|1[0-2]))\b(?!\.\d)|владел(?:ец|ьца) решил", re.IGNORECASE
+)
 
 
 @dataclass
@@ -196,6 +207,8 @@ def _prose(text: str) -> str:
 
 
 def _is(word: str, lemmas: Collection[str]) -> bool:
+    if "данный" in lemmas and re.fullmatch(r"данн(?:ый|ая|ое|ого|ой|ому|ую|ом)", word):
+        return True  # a form of «дать» too; «данным» is often «данные»
     return every(word, lambda p: p.lemma in lemmas)
 
 
@@ -208,17 +221,17 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     prose, report = _prose(text), Report()
     for word in _found(TOTAL, prose):
         report.error("each-not-all", f"вместо «{word}» — «каждый» и что именно")
-    for word in _found(PRONOUN, prose):
+    for word in _found(PRONOUN, CONJUNCTION.sub(" ", prose)):
         report.error("no-pronouns", f"местоимение «{word}»: назвать предмет")
     for word in _found(LOOPHOLES, prose):
         report.error("no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
     for word in _found(OPEN_LIST, prose):
         report.error("closed-list", f"открытый список «{word}»: назвать каждый случай")
-    if any(every(w, lambda p: bool(p.tags & {"1per", "2per"})) for w in words(prose)):
+    if any(every(w, lambda p: bool(p.tags & PERSONAL) or p.lemma in OURS) for w in words(prose)):
         report.error("impersonal", "форма безличная")
     if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
         report.error("name-after-each", "после «каждый» назвать предмет")
-    for word in _found(TOTAL_ONE, prose):
+    for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
         report.question("no-absolutes", f"«{word}» — что именно?")
     for word in _found(VAGUE, prose):
         report.question("no-vague-words", f"неточное «{word}»: сказать точнее?")
@@ -245,7 +258,7 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
             report.error("no-pronouns", f"«{word}» — назвать предмет")
         for word in vague:
             report.question("exact-reference", f"«{word}» — какой именно?")
-        for word in _compared(words(clause), prose):
+        for word in _compared(words(clause), clause, prose):
             report.question("full-comparison", f"«{word}» — чем что?")
         for word in _unmeasured(words(clause), clause, terms):
             report.question("measure-has-limit", f"«{word}» — начиная с какого числа?")
@@ -259,6 +272,8 @@ def _names_thing(rest: str) -> bool:
     """After «каждый» comes a noun or a name, with only adjectives before it."""
     tokens = re.findall(r"`[^`]*`|«[^»]*»|[а-яё]+(?:-[а-яё]+)*|[a-z]+|\S", rest.lower())
     for i, token in enumerate(tokens):
+        if token.isdigit():  # «каждые 5 минут»
+            continue
         if token[0] in "`«" or re.fullmatch(r"[a-z]+", token):
             return True
         if i == 0 and tokens[0] == "из":
@@ -286,13 +301,17 @@ def _pointing(tokens: list[str]) -> tuple[list[str], list[str]]:
     return alone, vague
 
 
-def _compared(tokens: list[str], prose: str) -> list[str]:
+def _compared(tokens: list[str], clause: str, prose: str) -> list[str]:
+    """«не больше 100» names a number, «больше не используется» compares nothing."""
     if "чем" in words(prose):
         return []
     return [
         w
         for i, w in enumerate(tokens)
-        if "COMP" in parses(w)[0].tags and not any(some(n, "NOUN", "gent") for n in tokens[i + 1 : i + 3])
+        if "COMP" in parses(w)[0].tags
+        and tokens[i + 1 : i + 2] != ["не"]
+        and not re.search(rf"\b{w}\s+\d", clause)
+        and not any(some(n, "NOUN", "gent") for n in tokens[i + 1 : i + 3])
     ]
 
 
@@ -373,6 +392,13 @@ def _check_marks(text: str, report: Report) -> None:
             report.error("typing-slips", f"двойной пробел: {start}")
         if re.search(r"[а-яё]{2,}\.[а-яё]{2,}", bare, re.IGNORECASE):
             report.error("typing-slips", f"после точки нет пробела: {start}")
+        solid = re.sub(r"`[^`]*`", "`", line)  # «`центр` ближе»: the code keeps its place
+        if re.search(r"[а-яё0-9»)] +(?:[,;]|[.!?](?=\s|$))", solid, re.IGNORECASE):
+            report.error("typing-slips", f"пробел перед знаком: {start}")
+        if re.search(r"[а-яё»)][,;][а-яё«]", solid, re.IGNORECASE):
+            report.error("typing-slips", f"после запятой нет пробела: {start}")
+        if re.search(r"[а-яё»)]\.\.(?!\.)", solid, re.IGNORECASE):
+            report.error("typing-slips", f"две точки подряд: {start}")
         if MIXED.search(bare):
             report.error("typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):

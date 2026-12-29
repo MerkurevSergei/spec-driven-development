@@ -248,7 +248,7 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
 def _read_external(found: Object, sections: list[Section], properties: dict[str, str], place: Place) -> None:
     """An external object has headers of methods, enumerations and the technical part."""
     for name in properties:
-        if name not in EXTERNAL_PROPERTIES:
+        if name in PROPERTIES and name not in EXTERNAL_PROPERTIES:
             place.at(TECHNICAL).error(
                 "external-properties",
                 f"у внешнего объекта свойства «{name}» нет: бывают {', '.join(EXTERNAL_PROPERTIES)}",
@@ -362,6 +362,8 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
         where.error("known-kind", f"вид «{properties['Вид']}» неизвестен: бывают {', '.join(KINDS)}")
     if "Модуль" not in properties:
         where.error("module-is-named", "нет свойства «Модуль»")
+    elif is_empty(properties["Модуль"]):
+        where.error("module-is-named", "в свойстве «Модуль» не указан файл")
     return properties
 
 
@@ -629,7 +631,7 @@ def _read_rows(method: Method, section: Section, where: Place) -> None:
             method.kind, found = "решения", len(rows)
             method.rows = _readable(rows, lambda row: _decision(row, where))
             method.unread |= len(method.rows) < len(rows)
-            if rows and rows[-1][1] != "—":
+            if rows and not is_empty(rows[-1][1]):
                 where.error("last-row-open", "последняя строка таблицы решений должна быть без условия")
         elif columns == STEP_COLUMNS:
             method.kind, found = "шаги", len(rows)
