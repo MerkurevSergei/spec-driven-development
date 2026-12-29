@@ -101,6 +101,69 @@ class Wording(unittest.TestCase):
         found = wording.check_questions(text, stubs).questions
         return [note.text.partition(": ")[2] for note in found]
 
+    def test_one_remark_or_none(self) -> None:
+        for phrase, rule in (
+            ("Каждый второй получает подарок.", "name-after-each"),
+            ("Доставка занимает около семи минут.", "exact-amount"),
+            ("Пользователь имеет доступ ко всему отчёту.", "no-absolutes"),
+            ("Когда заказ большой, доставка бесплатна.", "measure-has-limit"),
+            ("Срок хранения заказа — 3–5 дней.", "range-ends"),
+            ("Если сумма от 1000 рублей включительно до 5000 рублей, заказ везёт курьер.", "range-ends"),
+            ("Скидка равна 10 %.", "percent-of-what"),
+            ("Курьер отправляет письмо в кратчайший срок.", "exact-time"),
+            ("Доставка дешевле на 100 рублей.", "full-comparison"),
+            ("Курьер звонит, если необходимо.", "no-escape-clauses"),
+            ("Курьер привозит дата, сумма и\xa0т.\xa0п.", "closed-list"),
+            ("Курьер получает накладную и чек. Передать это покупателю.", "no-pronouns"),
+            ("Остальные отправляются по почте.", "exact-reference"),
+            ("Курьер привозит заказ (уточнить срок).", "no-stubs"),
+            ("Заказ оплачен.В отчёт попадает сумма оплаты.", "typing-slips"),
+            ("Заказ оформлен через интернет-магзин.", "spelling"),
+            ("Оплату принимаем картой.", "impersonal"),
+            ("Курьер не имеет права не выдать чек.", "no-double-negation"),
+            ("Правило изменено 1 декабря 2026 года.", "no-history"),
+            ("\n\n| Параметр | Значение |\n|---|---|\n| Срок | Несколько дней |", "exact-amount"),
+            ("TODO: описать оплату.", "no-stubs"),
+            ("Если скидка равна 10 %, заказ везёт курьер.", None),
+            ("Товар всё ещё на складе.", None),
+            ("Проверить [условия](условия.md#все-заказы).", None),
+            ("Скидка действует на каждый [товар](Товар.md).", None),
+            ("Для каждого вновь созданного заказа формируется чек.", None),
+            ("От суммы заказа удерживается 5 %.", None),
+            ("Для оплаты достаточно одной подписи.", None),
+            ("\n\n```python\nstatus = 'TODO'\n```\n", None),
+            ("Оценка покупателя (1, 2 или 3).", None),
+            ("Если адрес изменён после 01.01.2026, отправить письмо.", None),
+            ("Это правило работает. Это склад заказов. Проверить это правило.", None),
+            ("Магазин открыт с 10–12 декабря.", None),
+            ("Список: а) чек; б) заказ.", None),
+            ("Доставка дешевле почты на 100 рублей.", None),
+            ("Склад открыт от 5 до 10 рублей включительно, от 11 до 15 не включая.", None),
+            ("Каждые 5 минут, каждый из заказов, каждый новый заказ.", None),
+            ("Онлайн-заказ и веб-страница по-русски, бизнес-процесс.", None),
+            ("Заказ в папке `код/заказ.py`. Файл Задача.md открыт.", None),
+        ):
+            with self.subTest(phrase=phrase):
+                found = wording.check("А", f"# А\n\n**А** — вид товара. {phrase}\n", wording.Documents())
+                self.assertEqual([note.id for note in found.questions], [rule] if rule else [])
+
+    def test_repeats_in_other_documents(self) -> None:
+        phrase = "Покупатель получает письмо с номером заказа, адресом и весом 1,5 кг."
+        for other, asked in (
+            (phrase, True),
+            (phrase.replace("номером ", "номером\n"), True),
+            (phrase.replace("1,5", "15"), False),
+        ):
+            with self.subTest(other=other):
+                rest = wording.Documents({"Б": f"# Б\n\n**Б** — вид склада. {other}\n"})
+                found = wording.check("А", f"# А\n\n**А** — вид товара. {phrase}\n", rest).questions
+                self.assertEqual("no-repeats" in [note.id for note in found], asked)
+
+    def test_a_sentence_that_starts_with_a_number(self) -> None:
+        first, second = f"Магазин {'и склад ' * 13}открыт.", f"15 марта магазин {'и склад ' * 12}закрыт."
+        found = wording.check("А", f"# А\n\n**А** — вид товара. {first} {second}\n", wording.Documents())
+        self.assertNotIn("length-limit", [note.id for note in found.questions])
+
     def test_measures(self) -> None:
         for text, expected in (
             ("Для дорогих товаров нужна страховка.", ["measure-has-limit"]),

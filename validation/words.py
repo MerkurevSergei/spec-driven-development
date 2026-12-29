@@ -18,7 +18,6 @@ from typing import Any
 WORD = re.compile(r"[а-яё]+(?:-[а-яё]+)*|[a-z]+", re.IGNORECASE)
 QUOTED = re.compile(r"`[^`]*`|«[^»]*»")
 # The condition of the remaining case: its words are not names of columns
-OTHERWISE = "если ни одно условие не выполнено"
 
 
 @dataclass(frozen=True)
@@ -52,10 +51,6 @@ def some(word: str, *tags: str) -> bool:
     return any(p.tags >= set(tags) for p in parses(word))
 
 
-def is_infinitive(word: str) -> bool:
-    return every(word, lambda p: "INFN" in p.tags)
-
-
 def in_dictionary(word: str) -> bool:
     return bool(_dictionary().word_is_known(word.lower()))
 
@@ -65,8 +60,8 @@ def words(text: str) -> list[str]:
 
 
 def plain(text: str) -> str:
-    """The author's own words: no «quoted names», no `code`, no condition of the remaining case."""
-    return re.sub(OTHERWISE, "", QUOTED.sub(" ", text.lower()))
+    """The author's own words: no «quoted names» and no `code`."""
+    return QUOTED.sub(" ", text.lower())
 
 
 @lru_cache(maxsize=20_000)

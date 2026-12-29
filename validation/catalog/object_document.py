@@ -347,10 +347,10 @@ CHECKS = [
         ),
         example=change(
             good=f"{GUARD}\n{CLOSE}\n",
-            bad=f"{CLOSE}\n\nЗадачу закрывают один раз.\n",
+            bad=f"{GUARD}\n{CLOSE}\n\nЗадачу закрывают один раз.\n",
             underline="Задачу закрывают один раз.",
             shown=(
-                lines(f"{DECISIONS}\n|---|---|---|---|\n{CLOSE}\n\nЗадачу закрывают один раз."),
+                lines(f"{DECISIONS}\n|---|---|---|---|\n{GUARD}\n{CLOSE}\n\nЗадачу закрывают один раз."),
                 lines(f"{DECISIONS}\n|---|---|---|---|\n{GUARD}\n{CLOSE}"),
             ),
         ),

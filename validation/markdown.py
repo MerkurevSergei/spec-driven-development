@@ -48,12 +48,12 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
         line = INDENTED.sub("", line)
         is_text = _is_text(line, in_note)
         if is_text and (just_opened or in_note):
-            if line.startswith("\\#"):
+            if line.lstrip().startswith("\\#"):
                 line_place.error(
                     "text-in-tables",
                     "знак «\\#» не нужен: пояснение записывают обычным абзацем сразу под заголовком",
                 )
-            if re.search(r"\w", line):  # «—» says nothing
+            if re.search(r"\w", re.sub(r"<!--.*?(?:-->|$)", "", line)):  # «—» says nothing
                 if sections:
                     sections[-1].has_note = True
                 else:
@@ -127,14 +127,14 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
 def _is_text(line: str, in_paragraph: bool) -> bool:
     if in_paragraph and IN_PARAGRAPH.match(line):
         return True
-    return bool(line.strip()) and not NOT_A_PARAGRAPH.match(line)
+    return bool(line.strip()) and not NOT_A_PARAGRAPH.match(line) and not RULER.match(line)
 
 
 def tidy(text: str) -> str:
     """The text as a reader sees it: a paragraph or an item of a list is one line, a table has no spaces before it."""
     lines: list[str] = []
     fence, joins, in_list = "", False, False  # inside a code block; the next line can continue this one
-    for line in unicodedata.normalize("NFC", text).split("\n"):
+    for line in re.sub("[\u00a0\u202f]", " ", unicodedata.normalize("NFC", text)).split("\n"):
         mark = FENCE.match(line)
         if fence or mark:
             if mark and not fence:
@@ -145,7 +145,7 @@ def tidy(text: str) -> str:
             joins = False
             continue
         line = INDENTED.sub("", line)
-        is_text = _is_text(line, joins and not in_list) and not RULER.match(line)
+        is_text = _is_text(line, joins and not in_list)
         if joins and is_text and not ONE_DEFINITION.match(line):
             lines[-1] = f"{lines[-1].rstrip()} {line.strip()}"
         else:

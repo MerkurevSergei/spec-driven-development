@@ -19,7 +19,6 @@ ABOUT_WORDS = {
     ("each-not-all", "name-after-each"),
     ("name-after-each", "name-after-each"),
 }
-DATA = "Can you help?"  # an example of data in the requirement of `no-questions`
 # names of works, standards and licenses
 NAMES = {
     "sources.md": {"closed-list", "short-forms-explained"},
@@ -48,8 +47,7 @@ def sentences(markdown: str) -> Iterator[str]:
 class Texts(unittest.TestCase):
     def check(self, place: str, text: str, allowed: set[str]) -> None:
         report = wording.check_notes([text], wording.Documents(texts={}))
-        if text.strip() != DATA:
-            report.add(wording.check_questions(text))
+        report.add(wording.check_questions(text))
         said = [note for note in (*report.errors, *report.questions) if note.id not in allowed]
         self.assertEqual(said, [], f"{place}: {text}")
 
