@@ -34,7 +34,7 @@
 
 | Правило INCOSE | Правило стандарта |
 |---|---|
-| R4 Defined Terms | `one-definition`, `known-names` |
+| R4 Defined Terms | `one-definition` |
 | R6 Common Units of Measure | `unit-is-named` |
 | R7 Vague Terms | `no-vague-words`, `exact-amount` |
 | R8 Escape Clauses | `no-escape-clauses` |
