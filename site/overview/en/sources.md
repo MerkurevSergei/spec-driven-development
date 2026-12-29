@@ -24,7 +24,7 @@ This page names the published works behind the standard. The wording of the rule
 | Choice of input data for tests | ISTQB | Values at a boundary and next to it, a separate test for every row of a decision table | Similar |
 | [Data and calls](https://merkurevsergei.github.io/spec-driven-development/data/names/) | — | A comparison of every name with the described fields and methods | Own design |
 | [Examples in a specification](https://merkurevsergei.github.io/spec-driven-development/examples/correctness/) | — | A comparison of an example with the result of the rules | Own design |
-| [Text under a heading](https://merkurevsergei.github.io/spec-driven-development/format/text-under-heading/) | PEP 257 | A type and a method have a description of the purpose next to the name. For a method it is recommended | Similar |
+| [Headings and explanations](https://merkurevsergei.github.io/spec-driven-development/format/headings/) | PEP 257 | A type and a method have a description of the purpose next to the name. For a method it is recommended | Similar |
 | [Empty cells of a table](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | Broman, Woo | No empty cells, one sign marks a missing value | Similar |
 | [Tables and the expression language](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | — | The set of columns, the notation, the order of operations | Own design |
 | Steps and rule settings | — | “Check”, “Cases”, “Tests”, the file `rules.ini` | Own design |
