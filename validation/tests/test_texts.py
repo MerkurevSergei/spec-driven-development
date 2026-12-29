@@ -24,7 +24,6 @@ DATA = "Can you help?"  # an example of data in the requirement of `no-questions
 NAMES = {
     "sources.md": {"closed-list", "short-forms-explained"},
     "types.md": {"short-forms-explained"},
-    "Подключение-к-проекту.md": {"no-history"},  # "Python 3.12" is taken for a date: #172
 }
 
 
@@ -57,7 +56,11 @@ class Texts(unittest.TestCase):
     def test_the_catalog(self) -> None:
         for rule, text in catalog():
             with self.subTest(rule=rule):
-                self.check(rule, text, {remark for about, remark in ABOUT_WORDS if about == rule})
+                self.check(
+                    rule,
+                    text,
+                    {remark for about, remark in ABOUT_WORDS if about == rule},
+                )
 
     def test_the_overview_and_the_guides(self) -> None:
         for path in (*OVERVIEW.glob("*.md"), *GUIDES):

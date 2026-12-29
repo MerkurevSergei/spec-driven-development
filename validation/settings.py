@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import configparser
 import difflib
+import re
 import unicodedata
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
@@ -116,15 +117,25 @@ def _fits(document: str, section: str) -> bool:
     document, section = (
         unicodedata.normalize("NFC", text) for text in (document, section.replace("\\", "/"))
     )
-    return fnmatchcase(document, section) if "*" in section else document == section
+    pattern = section.replace("[", "[[]").replace("?", "[?]")  # only «*» is special
+    return fnmatchcase(document, pattern) if "*" in section else document == section
 
 
 def _read(path: Path) -> configparser.ConfigParser:
     parser = configparser.ConfigParser(
-        delimiters=("=",), inline_comment_prefixes=("#",), interpolation=None, default_section=""
+        delimiters=("=",),
+        inline_comment_prefixes=("#",),
+        interpolation=None,
+        default_section="",
     )
     try:
-        parser.read_string(path.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+        extra = re.search(r"^\[.*\][ \t]*[^#\s\]][^\]\n]*$", text, re.MULTILINE)
+        if extra:  # configparser drops the rest of the line
+            raise SettingsError(
+                f"{path.name}: «{extra[0].strip()}»: после названия раздела нужна новая строка"
+            )
+        parser.read_string(text)
     except configparser.DuplicateOptionError as error:
         raise SettingsError(f"{path.name}: [{error.section}]: «{error.option}» записано дважды") from None
     except configparser.DuplicateSectionError as error:

@@ -23,20 +23,30 @@ TITLES = [  # a document, its path, what is wrong
     ("# Задача", "Архив/Задача.md", None),
     ("# Задача", "Задача.новая.md", OTHER.format("Задача")),
     ("# Дело", "Задача.md", OTHER.format("Дело")),
-    ("# Задача\n\n# Дело", "Задача.md", OTHER.format("Дело")),
-    ("# ", "Задача.md", OTHER.format("")),
+    (
+        "# Задача\n\n# Дело",
+        "Задача.md",
+        None,
+    ),  # the second title is the matter of another rule
+    ("# Дело\n\n# Задача", "Задача.md", OTHER.format("Дело")),
+    ("# Задача\n\n```\n# Дело\n```", "Задача.md", None),
+    ("# Дело\u2028", "Задача.md", OTHER.format("Дело")),
+    ("\ufeff# Задача", "Задача.md", None),
+    ("# \u0419", "\u0418\u0306.md", None),  # «Й» of macOS is two signs
+    ("# ", "Задача.md", None),
     ("Задача", "Задача.md", None),  # no title at all: another rule says it
 ]
 FIRST_LINES = [  # a document, is the title its first line
     ("# Задача\n\nТекст", True),
     ("\n  \n# Задача", True),
     ("\r\n# Задача\r\n", True),
+    ("\ufeff# Задача", True),
     ("", False),
     ("Задача", False),
     ("#Задача", False),
     ("# ", False),
     ("## Методы\n\n# Задача", False),
-    ("\\# Дело из списка.\n\n# Задача", False),
+    ("Дело из списка.\n\n# Задача", False),
 ]
 TITLE_RULES = ("title-first", "title-matches-file")
 KINDS = {"объект": TASK, "алгоритм": DAY, "текст": GUIDES}
@@ -46,7 +56,12 @@ def command(step: str, *arguments: str, path: str = os.environ["PATH"]) -> tuple
     environment = {**os.environ, "PATH": path, "PYTHONUTF8": "1"}
     run = [sys.executable, "-m", step, *arguments]
     answer = subprocess.run(
-        run, cwd=ROOT, env=environment, check=False, capture_output=True, encoding="utf-8"
+        run,
+        cwd=ROOT,
+        env=environment,
+        check=False,
+        capture_output=True,
+        encoding="utf-8",
     )
     return answer.returncode, answer.stdout + answer.stderr
 
@@ -72,12 +87,16 @@ class JavaScript(unittest.TestCase):
                 (text.replace(title, "", 1), "title-first"),
                 (text.replace(title, "# Другое", 1), "title-matches-file"),
             ):
-                with self.subTest(kind=kind, rule=rule), tempfile.TemporaryDirectory() as folder:
+                with (
+                    self.subTest(kind=kind, rule=rule),
+                    tempfile.TemporaryDirectory() as folder,
+                ):
                     path = Path(folder, f"{title.removeprefix('# ')}.md")
                     path.write_text(changed, encoding="utf-8")
                     said = command("validation", folder)[1]
                     self.assertEqual(
-                        [said.count(f"[{id}]") for id in TITLE_RULES], [id == rule for id in TITLE_RULES]
+                        [said.count(f"[{id}]") for id in TITLE_RULES],
+                        [id == rule for id in TITLE_RULES],
                     )
 
     def test_every_command_stops_at_a_wrong_title_until_the_rule_is_off(self) -> None:
@@ -97,7 +116,9 @@ class JavaScript(unittest.TestCase):
                         self.assertIn(f"[{rule}]", said)
                 Path(folder, "rules.ini").write_text(f"[rules]\n{rule} = off\n", encoding="utf-8")
                 for step in commands:
-                    self.assertNotIn(f"[{rule}]", command(*step)[1])
+                    code, said = command(*step)
+                    self.assertNotIn(f"[{rule}]", said)
+                    self.assertNotIn("Traceback", said)
 
     def test_only_the_named_rules_answer(self) -> None:
         self.assertEqual(javascript.check("Задача", only={"title-first"})[0].id, "title-first")

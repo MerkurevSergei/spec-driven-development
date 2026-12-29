@@ -16,6 +16,16 @@ class SpecError(Exception):
         self.id = id
 
 
+FUNCTIONS = {  # name → how many arguments
+    "Длина": 1,
+    "Первый": 1,
+    "КромеПервого": 1,
+    "Последние": 2,
+    "Отбор": 2,
+    "Прежнее": 1,
+}
+
+
 # ---------------------------------------------------------------- expressions
 
 
@@ -85,7 +95,7 @@ class ListOf(Node):
 
 @dataclass(frozen=True)
 class Record(Node):
-    fields: dict[str, Node]
+    fields: dict[str, Node] = field(hash=False)
 
 
 @dataclass(frozen=True)
@@ -142,6 +152,18 @@ def names_in(node: Node | None) -> set[str]:
     return {part.name for part in walk(node) if isinstance(part, Name)}
 
 
+def names_from_outside(node: Node | None) -> set[str]:
+    """Without the names of one item: `Э` in «Отбор» and the name from `Для каждого`."""
+    if node is None:
+        return set()
+    if isinstance(node, Name):
+        return {node.name}
+    own = "Э" if isinstance(node, Call) and node.method == "Отбор" and node.owner is None else ""
+    own = node.name if isinstance(node, ForEach) else own
+    first, *rest = [names_from_outside(part) for part in parts_of(node)] or [set()]
+    return first | (set().union(*rest) - {own})
+
+
 def compare(sign: str, left: Any, right: Any) -> bool:
     if sign == "=":
         return bool(left == right)
@@ -159,6 +181,8 @@ def compare(sign: str, left: Any, right: Any) -> bool:
 def calculate(sign: str, left: Any, right: Any) -> Any:
     if sign == "+":
         return left + (right if isinstance(right, list) or not isinstance(left, list) else [right])
+    if any(isinstance(side, (str, list)) for side in (left, right)):  # Python repeats a text: "ab" * 2
+        raise TypeError
     if sign == "-":
         return left - right
     return left * right if sign == "*" else left / right
@@ -208,6 +232,7 @@ class Enumeration:
     name: str
     values: list[str]
     about: list[str] = field(default_factory=list)  # descriptions of the values
+    properties: list[Field] = field(default_factory=list)  # columns «Баллы: Число(3)»
 
 
 @dataclass(frozen=True)

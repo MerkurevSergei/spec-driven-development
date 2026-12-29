@@ -37,7 +37,10 @@ COMMON = ("Common rules", "Общие правила")
 SECTIONS = [
     Section(
         "format",
-        en=("Document format", "Requirements for the parts of a document and their notation."),
+        en=(
+            "Document format",
+            "Requirements for the parts of a document and their notation.",
+        ),
         ru=("Формат документа", "Требования к составу и записи документа."),
         groups=[
             Group(
@@ -47,50 +50,86 @@ SECTIONS = [
                     "Title and purpose",
                     "Requirements for the title, the file name, and the purpose of the object.",
                 ),
-                ru=("Заголовок и назначение", "Требования к заголовку, имени файла и назначению объекта."),
+                ru=(
+                    "Заголовок и назначение",
+                    "Требования к заголовку, имени файла и назначению объекта.",
+                ),
                 rules="title-first title-matches-file purpose-line",
             ),
             Group(
                 "sections",
                 block=PARTS,
-                en=("Sections", "Requirements for sections, subsections, and their order."),
-                ru=("Разделы", "Требования к составу и порядку разделов и подразделов."),
+                en=(
+                    "Sections",
+                    "Requirements for sections, subsections, and their order.",
+                ),
+                ru=(
+                    "Разделы",
+                    "Требования к составу и порядку разделов и подразделов.",
+                ),
                 rules="required-sections known-sections section-order known-subsections",
             ),
             Group(
                 "fields",
                 block=PARTS,
-                en=("Fields and invariants", "Requirements for writing fields, constraints, and invariants."),
-                ru=("Реквизиты и инварианты", "Требования к записи реквизитов, ограничений и инвариантов."),
+                en=(
+                    "Fields and invariants",
+                    "Requirements for writing fields, constraints, and invariants.",
+                ),
+                ru=(
+                    "Реквизиты и инварианты",
+                    "Требования к записи реквизитов, ограничений и инвариантов.",
+                ),
                 rules="links-in-type-column constraint-starts-with-comparison limit-text-in-quotes"
                 " invariant-error-text",
             ),
             Group(
                 "methods",
                 block=PARTS,
-                en=("Methods", "Requirements for the header, the table, and the examples of a method."),
+                en=(
+                    "Methods",
+                    "Requirements for the header, the table, and the examples of a method.",
+                ),
                 ru=("Методы", "Требования к заголовку, таблице и примерам метода."),
                 rules="method-header method-has-rules tables-in-items decision-columns action-does-something examples-table",
             ),
             Group(
                 "nested-types",
                 block=PARTS,
-                en=("Types and enumerations", "Requirements for writing nested types and lists of values."),
-                ru=("Типы и перечисления", "Требования к записи вложенных типов и списков значений."),
+                en=(
+                    "Types and enumerations",
+                    "Requirements for writing nested types and lists of values.",
+                ),
+                ru=(
+                    "Типы и перечисления",
+                    "Требования к записи вложенных типов и списков значений.",
+                ),
                 rules="nested-type-items list-property-name",
             ),
             Group(
                 "technical",
                 block=PARTS,
-                en=("Technical part", "Requirements for the properties and the kind of the document."),
-                ru=("Техническое соответствие", "Требования к свойствам и виду документа."),
+                en=(
+                    "Technical part",
+                    "Requirements for the properties and the kind of the document.",
+                ),
+                ru=(
+                    "Техническое соответствие",
+                    "Требования к свойствам и виду документа.",
+                ),
                 rules="known-properties known-kind",
             ),
             Group(
                 "tables",
                 block=COMMON,
-                en=("Headings and tables", "Requirements for heading levels, columns, and rows of tables."),
-                ru=("Заголовки и таблицы", "Требования к уровням заголовков, колонкам и строкам таблиц."),
+                en=(
+                    "Headings and tables",
+                    "Requirements for heading levels, columns, and rows of tables.",
+                ),
+                ru=(
+                    "Заголовки и таблицы",
+                    "Требования к уровням заголовков, колонкам и строкам таблиц.",
+                ),
                 rules="heading-levels one-table-per-part text-in-tables field-columns full-rows no-empty-cells",
             ),
             Group(
@@ -100,21 +139,33 @@ SECTIONS = [
                     "Conditions and signs",
                     "Requirements for writing conditions, names, and dates in a table cell.",
                 ),
-                ru=("Условия и обозначения", "Требования к записи условий, имён и дат в ячейке таблицы."),
+                ru=(
+                    "Условия и обозначения",
+                    "Требования к записи условий, имён и дат в ячейке таблицы.",
+                ),
                 rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison known-notation capital-names date-format",
             ),
             Group(
                 "links",
                 block=COMMON,
-                en=("Links", "Requirements for the notation and the address of a link."),
+                en=(
+                    "Links",
+                    "Requirements for the notation and the address of a link.",
+                ),
                 ru=("Ссылки", "Требования к записи и адресу ссылки."),
                 rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors no-links-to-changes",
             ),
             Group(
                 "proposed-changes",
                 block=COMMON,
-                en=("Proposed changes", "Requirements for describing a change that is not in the code yet."),
-                ru=("Предлагаемые изменения", "Требования к описанию изменения, которого ещё нет в коде."),
+                en=(
+                    "Proposed changes",
+                    "Requirements for describing a change that is not in the code yet.",
+                ),
+                ru=(
+                    "Предлагаемые изменения",
+                    "Требования к описанию изменения, которого ещё нет в коде.",
+                ),
                 rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
                 " moved-rows-are-removed empty-change-is-removed new-version-file",
             ),
@@ -127,8 +178,14 @@ SECTIONS = [
         groups=[
             Group(
                 "quantities",
-                en=("Quantities and generalizations", "Requirements for giving the exact amount."),
-                ru=("Количество и обобщения", "Требования к указанию точного количества."),
+                en=(
+                    "Quantities and generalizations",
+                    "Requirements for giving the exact amount.",
+                ),
+                ru=(
+                    "Количество и обобщения",
+                    "Требования к указанию точного количества.",
+                ),
                 rules="each-not-all name-after-each exact-amount no-absolutes",
             ),
             Group(
@@ -169,8 +226,14 @@ SECTIONS = [
             ),
             Group(
                 "spelling-and-style",
-                en=("Spelling and style", "Requirements for spelling and complete text."),
-                ru=("Правописание и стиль", "Требования к правописанию и полноте текста."),
+                en=(
+                    "Spelling and style",
+                    "Requirements for spelling and complete text.",
+                ),
+                ru=(
+                    "Правописание и стиль",
+                    "Требования к правописанию и полноте текста.",
+                ),
                 rules="no-stubs paired-marks typing-slips spelling impersonal no-double-negation no-history"
                 " no-repeats",
             ),
@@ -178,8 +241,14 @@ SECTIONS = [
     ),
     Section(
         "model",
-        en=("Domain model", "Requirements for describing objects, concepts, and links between objects."),
-        ru=("Модель предметной области", "Требования к описанию объектов, понятий и связей между объектами."),
+        en=(
+            "Domain model",
+            "Requirements for describing objects, concepts, and links between objects.",
+        ),
+        ru=(
+            "Модель предметной области",
+            "Требования к описанию объектов, понятий и связей между объектами.",
+        ),
         groups=[
             Group(
                 "definitions",
@@ -187,7 +256,10 @@ SECTIONS = [
                     "Definitions and purpose",
                     "Requirements for the definition of an object, a type, and a term.",
                 ),
-                ru=("Определения и назначение", "Требования к определению объекта, типа и термина."),
+                ru=(
+                    "Определения и назначение",
+                    "Требования к определению объекта, типа и термина.",
+                ),
                 rules="definition-first definition-says-what type-purpose",
             ),
             Group(
@@ -204,22 +276,40 @@ SECTIONS = [
             ),
             Group(
                 "unique-names",
-                en=("Unique names", "Requirements for names: one name stands for one thing."),
-                ru=("Уникальность имён", "Требования к именам: одно имя обозначает один предмет."),
+                en=(
+                    "Unique names",
+                    "Requirements for names: one name stands for one thing.",
+                ),
+                ru=(
+                    "Уникальность имён",
+                    "Требования к именам: одно имя обозначает один предмет.",
+                ),
                 rules="object-once one-type-one-document one-type-one-heading no-repeated-names unique-methods"
                 " parameter-not-a-field",
             ),
             Group(
                 "object-boundaries",
-                en=("Object boundaries", "Requirements for dividing data and methods between objects."),
-                ru=("Границы объекта", "Требования к распределению данных и методов между объектами."),
+                en=(
+                    "Object boundaries",
+                    "Requirements for dividing data and methods between objects.",
+                ),
+                ru=(
+                    "Границы объекта",
+                    "Требования к распределению данных и методов между объектами.",
+                ),
                 rules="own-fields-only nested-type-owner invariant-own-fields link-instead-of-copy"
                 " choice-belongs-to-object ready-field",
             ),
             Group(
                 "external-objects",
-                en=("External objects", "Requirements for describing systems outside the project."),
-                ru=("Внешние объекты", "Требования к описанию систем за пределами проекта."),
+                en=(
+                    "External objects",
+                    "Requirements for describing systems outside the project.",
+                ),
+                ru=(
+                    "Внешние объекты",
+                    "Требования к описанию систем за пределами проекта.",
+                ),
                 rules="external-folder external-has-method external-only-headers external-properties"
                 " external-module-folder",
             ),
@@ -243,21 +333,39 @@ SECTIONS = [
             ),
             Group(
                 "code",
-                en=("Link to the code", "Requirements for naming the code that implements the object."),
-                ru=("Связь с кодом", "Требования к указанию кода, который реализует объект."),
+                en=(
+                    "Link to the code",
+                    "Requirements for naming the code that implements the object.",
+                ),
+                ru=(
+                    "Связь с кодом",
+                    "Требования к указанию кода, который реализует объект.",
+                ),
                 rules="module-is-named module-exists code-in-technical-part",
             ),
         ],
     ),
     Section(
         "behavior",
-        en=("System behavior", "Requirements for describing the actions of the system and their order."),
-        ru=("Поведение системы", "Требования к описанию действий системы и порядка действий."),
+        en=(
+            "System behavior",
+            "Requirements for describing the actions of the system and their order.",
+        ),
+        ru=(
+            "Поведение системы",
+            "Требования к описанию действий системы и порядка действий.",
+        ),
         groups=[
             Group(
                 "conditions",
-                en=("Choice by conditions", "Requirements for describing the action for every case."),
-                ru=("Выбор по условиям", "Требования к описанию действия для каждого случая."),
+                en=(
+                    "Choice by conditions",
+                    "Requirements for describing the action for every case.",
+                ),
+                ru=(
+                    "Выбор по условиям",
+                    "Требования к описанию действия для каждого случая.",
+                ),
                 rules="last-row-open empty-value-is-covered no-repeated-rows reachable-row",
             ),
             Group(
@@ -296,8 +404,14 @@ SECTIONS = [
             ),
             Group(
                 "termination",
-                en=("Recursion and termination", "Requirements for repeated actions to come to an end."),
-                ru=("Рекурсия и завершение", "Требования к завершению повторяющихся действий."),
+                en=(
+                    "Recursion and termination",
+                    "Requirements for repeated actions to come to an end.",
+                ),
+                ru=(
+                    "Рекурсия и завершение",
+                    "Требования к завершению повторяющихся действий.",
+                ),
                 rules="rule-ends",
             ),
             Group(
@@ -314,16 +428,28 @@ SECTIONS = [
             ),
             Group(
                 "special-methods",
-                en=("Special methods", "Requirements for methods that the program calls itself."),
-                ru=("Специальные методы", "Требования к методам, которые вызывает сама программа."),
+                en=(
+                    "Special methods",
+                    "Requirements for methods that the program calls itself.",
+                ),
+                ru=(
+                    "Специальные методы",
+                    "Требования к методам, которые вызывает сама программа.",
+                ),
                 rules="special-names special-no-parameters special-not-called",
             ),
         ],
     ),
     Section(
         "data",
-        en=("Data and calls", "Requirements for the source and the use of every value."),
-        ru=("Данные и вызовы", "Требования к источнику и использованию каждого значения."),
+        en=(
+            "Data and calls",
+            "Requirements for the source and the use of every value.",
+        ),
+        ru=(
+            "Данные и вызовы",
+            "Требования к источнику и использованию каждого значения.",
+        ),
         groups=[
             Group(
                 "input",
@@ -346,20 +472,35 @@ SECTIONS = [
             ),
             Group(
                 "names",
-                en=("Existence of fields and names", "Requirements for defining fields and names."),
-                ru=("Существование реквизитов и имён", "Требования к определению реквизитов и имён."),
+                en=(
+                    "Existence of fields and names",
+                    "Requirements for defining fields and names.",
+                ),
+                ru=(
+                    "Существование реквизитов и имён",
+                    "Требования к определению реквизитов и имён.",
+                ),
                 rules="names-exist nested-names-exist known-fields linked-field-exists",
             ),
             Group(
                 "value-sources",
-                en=("Sources of values", "Requirements for giving the source of a value."),
+                en=(
+                    "Sources of values",
+                    "Requirements for giving the source of a value.",
+                ),
                 ru=("Источники значений", "Требования к указанию источника значения."),
                 rules="value-source how-to-find condition-source no-early-use one-place-per-column",
             ),
             Group(
                 "allowed-values",
-                en=("Allowed values", "Requirements for a value to match its type and constraints."),
-                ru=("Допустимость значений", "Требования к соответствию значения типу и ограничениям."),
+                en=(
+                    "Allowed values",
+                    "Requirements for a value to match its type and constraints.",
+                ),
+                ru=(
+                    "Допустимость значений",
+                    "Требования к соответствию значения типу и ограничениям.",
+                ),
                 rules="value-fits-field answer-fits-header list-property-type default-is-allowed"
                 " default-from-own-list number-fits-size same-kind-of-values no-division-by-zero",
             ),
@@ -379,7 +520,10 @@ SECTIONS = [
     ),
     Section(
         "examples",
-        en=("Examples in a specification", "Requirements for examples to match the rules."),
+        en=(
+            "Examples in a specification",
+            "Requirements for examples to match the rules.",
+        ),
         ru=("Примеры в спецификации", "Требования к соответствию примеров правилам."),
         groups=[
             Group(

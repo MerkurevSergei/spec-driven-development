@@ -78,5 +78,8 @@ def picking(text: str, file: str = "{title}.md", others: Others = ()) -> Report:
 def everything(text: str, file: str, others: Others) -> set[str]:
     """Every remark of every script about the specification, for the rules that nobody checks yet."""
     with specs_with(text, file, others) as folder:
-        reports = [*check_documents(open_documents([folder])).values(), picking(text, file, others)]
+        reports = [
+            *check_documents(open_documents([folder])).values(),
+            picking(text, file, others),
+        ]
     return {str(note) for report in reports for note in (*report.errors, *report.questions)}

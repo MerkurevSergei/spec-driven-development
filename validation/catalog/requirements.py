@@ -17,7 +17,7 @@ A document describes one thing: an object, an algorithm or a term. The heading a
 | Heading of the document | `# Заказ` |
 | File | `Заказ.md` |
 | Class in the code | `Заказ` |
-| Names of the tests | They start with `Заказ` |
+| Names of the tests | They start with `test_Заказ_` |
 """,
         "ru": """
 Один документ описывает один объект. Заголовок документа и имя файла совпадают с названием объекта.
@@ -27,7 +27,7 @@ A document describes one thing: an object, an algorithm or a term. The heading a
 | Заголовок документа | `# Заказ` |
 | Файл | `Заказ.md` |
 | Класс в коде | `Заказ` |
-| Имена тестов | Начинаются с `Заказ` |
+| Имена тестов | Начинаются с `test_Заказ_` |
 """,
     },
     "object-once": {
@@ -147,7 +147,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
     },
     "one-table-per-part": {
         "en": """
-A part has either one table or smaller parts. Besides them only a comment is allowed.
+A part has either one table or smaller parts. Besides them only a note is allowed.
 """,
         "ru": """
 Часть содержит либо одну таблицу, либо вложенные части. Кроме таблицы и вложенных частей допустимо только пояснение.
@@ -178,10 +178,10 @@ The item `Реквизиты` (fields) is required, the item `Инвариант
     # --- tables
     "text-in-tables": {
         "en": """
-A comment is a line that starts with `\\#`. The generator skips comments, so a comment has no rules.
+A note is one paragraph right under a heading. The generator skips notes, so a note has no rules.
 """,
         "ru": """
-Пояснение — это строка, которая начинается с `\\#`. Генератор пропускает пояснения, поэтому правила в пояснениях не записывают.
+Пояснение — это один абзац сразу под заголовком. Генератор пропускает пояснения, поэтому правила в пояснениях не записывают.
 """,
     },
     "field-columns": {
@@ -221,10 +221,10 @@ A comment is a line that starts with `\\#`. The generator skips comments, so a c
     # --- external objects and the code
     "external-folder": {
         "en": """
-The folder is called `Интеграции/` (integrations) and is inside the folder of the specification.
+The folder is called `Интеграции/` (integrations) and is at the root of the specification. The folder contains only documents of external objects.
 """,
         "ru": """
-Папка называется `Интеграции/` и находится внутри папки спецификации.
+Папка называется `Интеграции/` и находится в корне папки спецификации. Папка содержит только документы внешних объектов.
 """,
     },
     "external-only-headers": {
@@ -237,10 +237,10 @@ The document of an external object names only the methods that the code calls, w
     },
     "code-in-technical-part": {
         "en": """
-Names of files, classes and database tables stand only in the section `Техническое соответствие` (technical part).
+Paths of code files and names of database tables stand only in the section `Техническое соответствие` (technical part).
 """,
         "ru": """
-Имена файлов, классов и таблиц базы данных указывают только в разделе `Техническое соответствие`.
+Пути к файлам с кодом и имена таблиц базы данных указывают только в разделе `Техническое соответствие`.
 """,
     },
     # --- links
@@ -263,10 +263,10 @@ The heading stands after `#` as it is in the document. A space in it is written 
     # --- proposed changes
     "no-work-status": {
         "en": """
-CI shows the state of the work: a passed check means that the code agrees with the specification, a failed one means that the work is not finished. Ideas for the future are kept outside the specification.
+CI shows the state of the work: the result of the checks and tests that the project has turned on. Ideas for the future are kept outside the specification.
 """,
         "ru": """
-Состояние работы показывает CI: при успешной проверке код соответствует спецификации, при ошибке работа не закончена. Идеи на будущее хранят вне спецификации.
+Состояние работы показывает CI: результат проверок и тестов, которые включил проект. Идеи на будущее хранят вне спецификации.
 """,
     },
     "change-file-place": {
@@ -279,10 +279,10 @@ A proposed change describes work that starts now. One change is one file: `пр�
     },
     "change-names-its-place": {
         "en": """
-The file has one section for each changed part. The heading of the section is a link to that part: `### [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).
+The file has one section for each changed part. The heading of the section is a link to that part: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).
 """,
         "ru": """
-Для каждой изменяемой части в файле есть отдельный раздел. Заголовок раздела — ссылка на изменяемую часть: `### [Заказ: Оплатить()](../Заказ.md#Оплатить())`.
+Для каждой изменяемой части в файле есть отдельный раздел. Заголовок раздела — ссылка на изменяемую часть: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())`.
 """,
     },
     "change-action": {
@@ -307,10 +307,10 @@ The table has the columns of the changed table. The column `Изменение` 
     },
     "moved-rows-are-removed": {
         "en": """
-When the change is done, the row is moved into the document and deleted from the file of the change.
+When the change is done, the row is deleted from the file of the change. An added or changed row is written into the document, a deleted one is removed from it.
 """,
         "ru": """
-Когда изменение выполнено, строку переносят в документ и удаляют из файла изменения.
+Когда изменение выполнено, строку удаляют из файла изменения. Добавленную или изменённую строку записывают в документ, а удалённую убирают из документа.
 """,
     },
     "empty-change-is-removed": {
@@ -323,14 +323,14 @@ A file without rows is deleted.
     },
     "new-version-file": {
         "en": """
-This way is used when the whole document changes. The new version is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change).
+This way is used when the whole document changes. The new version is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change). The title stays the name of the object.
 
 If the name of the document changes too, first a separate commit renames the document and all links to it.
 
 Not working yet: test generation stops when it meets such a file ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
 """,
         "ru": """
-Так поступают, если документ меняется полностью. Новая редакция называется `<имя документа>.предлагаемое-изменение.md` и записана в обычном формате, без колонки `Изменение`.
+Так поступают, если документ меняется полностью. Новая редакция называется `<имя документа>.предлагаемое-изменение.md` и записана в обычном формате, без колонки `Изменение`. Заголовок остаётся названием объекта.
 
 Если меняется и имя документа, сначала переименовывают документ и каждую ссылку на документ. Переименование сохраняют в git отдельно от изменения.
 

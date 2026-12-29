@@ -6,9 +6,11 @@ import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
-from validation.names import FUNCTIONS, Scope, linked, type_in
+from validation.expressions import OPPOSITE
+from validation.names import Scope, linked, type_in
 from validation.report import Place
 from validation.spec import (
+    FUNCTIONS,
     And,
     Assign,
     Attribute,
@@ -40,7 +42,6 @@ from validation.spec import (
 ON_CREATION = "ПриСоздании"
 SPECIAL = {ON_CREATION, "ПередУдалением", "ПриОбновлении", "ПриЗапуске"}
 STATE_NAME = re.compile("статус|состояни|стади|этап", re.IGNORECASE)
-OPPOSITE = {"=": "≠", "≠": "=", "<": "≥", "≥": "<", ">": "≤", "≤": ">", "∈": "∉", "∉": "∈"}
 MIRRORED = {"<": ">", ">": "<", "≤": "≥", "≥": "≤"}
 LIST_SIZE = 3  # two lists of two values, such as «Да» and «Нет», are equal by chance
 
@@ -113,6 +114,8 @@ class _Calls:
                 inner = scope | {action.name: kind.item if kind else None}
                 yield from self.in_order(one, body, inner, items or action.items, again=False)
                 continue
+            if isinstance(action, Assign):  # the calls inside go first
+                yield from self.in_order(one, _calls_in(action.value), scope, items, again)
             called = self.called(one, action.call, scope) if isinstance(action, Do) else None
             seen = names_in(items)
             if called and isinstance(action, Do):
@@ -150,7 +153,11 @@ class _Calls:
         return self._any_call("change", one, method, self.changes)
 
     def _any_call(
-        self, what: str, one: Object, method: Method, test: Callable[[Object, Method], bool]
+        self,
+        what: str,
+        one: Object,
+        method: Method,
+        test: Callable[[Object, Method], bool],
     ) -> bool:
         key = (what, one.name, method.name)
         if key not in self._known:
@@ -158,12 +165,16 @@ class _Calls:
             self._known[key] = any(
                 called and test(*called)
                 for row in method.rows
-                for _, called, _ in self.in_order(one, row.actions, _parameters(method))
+                for _, called, _ in self.in_order(one, _done_in(row), _parameters(method))
             )
         return self._known[key]
 
     def touched(
-        self, one: Object, actions: Sequence[Node], scope: Scope, seen: frozenset[str] = frozenset()
+        self,
+        one: Object,
+        actions: Sequence[Node],
+        scope: Scope,
+        seen: frozenset[str] = frozenset(),
     ) -> list[_Touched]:
         """Other objects that the actions change, own methods included."""
         found: list[_Touched] = []
@@ -173,7 +184,12 @@ class _Calls:
                 found.append(_Touched(called[0].name, called[1].name, fields))
             elif called and called[0] is one and called[1].name not in seen:
                 for row in called[1].rows:
-                    found += self.touched(one, row.actions, _parameters(called[1]), seen | {called[1].name})
+                    found += self.touched(
+                        one,
+                        row.actions,
+                        _parameters(called[1]),
+                        seen | {called[1].name},
+                    )
         return found
 
 
@@ -227,7 +243,10 @@ class _Questions:
             if sign in "≥>":
                 past, now = now, past
             if _has_now(condition) and (sign in "=≠∈∉" or not _has_now(now) or _has_now(past)):
-                where.question("true-as-time-goes", "условие с «Сейчас» нарушится само, когда пройдёт время")
+                where.question(
+                    "true-as-time-goes",
+                    "условие с «Сейчас» нарушится само, когда пройдёт время",
+                )
         elif condition is not None:
             for part in parts_of(condition):
                 self._stays_true(part, where, denied != isinstance(condition, Not))
@@ -263,10 +282,13 @@ class _Questions:
 
     def _bad_arguments(self, method: Method, where: Place) -> None:
         conditions = [row.condition for row in method.rows]
+        refusing = [row.condition for row in method.rows if isinstance(row.answer, Refusal)]
         nodes = [node for row in method.rows for node in (*row.actions, row.answer) if node]
         for parameter in method.parameters:
             name = Name(parameter.name)
             if parameter.type.kind != "Число" or any(_from_below(c, name) for c in _comparisons(conditions)):
+                continue
+            if any(_is_less(c, name) for c in _comparisons(refusing)):
                 continue
             if any(self._takes_any(node, name) for node in nodes):
                 text = f"параметр «{parameter.name}»: что ответить на отрицательное число?"
@@ -295,14 +317,16 @@ class _Questions:
             looked = checked | names_in(row.condition)
             changed = False
             fields: set[str] = set()
-            for action, called, source in self.calls.in_order(self.object, row.actions, _parameters(method)):
+            for action, called, source in self.calls.in_order(
+                self.object, _done_in(row), _parameters(method)
+            ):
                 # «Оплатить(); Отгрузить()»: the first own method prepares what the second one checks
                 prepared = called and called[0] is self.object and source & fields
                 refuses = called and changed and self.calls.can_refuse(self.object, *called)
                 if called and refuses and not prepared and not source & looked:
                     text = (
                         f"«{called[1].name}» может ответить «Ошибка», а сделанное до него останется: "
-                        "поставить вызов раньше, отказать строкой выше или записать шагами с отменой?"
+                        "поставить вызов раньше или отказать строкой выше?"
                     )
                     where.at(row.rule).question("refusing-call-first", text)
                 changed |= isinstance(action, Assign) or bool(called and self.calls.changes(*called))
@@ -314,10 +338,12 @@ class _Questions:
         scope = _parameters(method)
         for row in method.rows[:-1]:
             at_row = where.at(row.rule)
-            left = changed_by(row.actions, self.object) - changed_by(row.compensation, self.object)
+            returned = [one for one in row.compensation if not _changes_nothing(one)]
+            left = changed_by(row.actions, self.object) - changed_by(returned, self.object)
             for name in (field.name for field in self.object.fields if field.name in left):
                 at_row.question(
-                    "step-undoes-its-changes", f"«{name}» меняется, а «Компенсация» его не возвращает"
+                    "step-undoes-its-changes",
+                    f"«{name}» меняется, а «Компенсация» его не возвращает",
                 )
             for name in self._not_returned(method, row):
                 at_row.question(
@@ -334,7 +360,8 @@ class _Questions:
 
     def _not_returned(self, method: Method, row: Row) -> list[str]:
         """Fields that the compensation sets to a constant. It is the old value only when a condition says so."""
-        known = _comparisons([one.condition for one in method.rows[: method.rows.index(row) + 1]], "=")
+        rows = method.rows[: method.rows.index(row) + 1]
+        known = [part for one in rows for part in _required(one.condition) if isinstance(part, Compare)]
         changed = changed_by(row.actions, self.object)
         return [
             action.target.name
@@ -343,8 +370,30 @@ class _Questions:
             and isinstance(action.target, Name)
             and action.target.name in changed
             and (isinstance(action.value, Literal) or action.value in self._values)
-            and not any({one.left, one.right} == {action.target, action.value} for one in known)
+            and not any(
+                one.sign == "=" and {one.left, one.right} == {action.target, action.value} for one in known
+            )
         ]
+
+
+def _calls_in(node: Node | None) -> list[Do]:
+    return [Do(part) for part in walk(node) if isinstance(part, Call)]
+
+
+def _done_in(row: Row) -> list[Node]:
+    """The actions of the row and the calls in its answer."""
+    return [*row.actions, *_calls_in(row.answer)]
+
+
+def _changes_nothing(action: Node) -> bool:
+    return isinstance(action, Assign) and action.target == action.value
+
+
+def _required(condition: Node | None) -> list[Node]:
+    """Parts that are all true when the condition is true."""
+    if isinstance(condition, And):
+        return [*_required(condition.left), *_required(condition.right)]
+    return [condition] if condition else []
 
 
 def _parameters(method: Method) -> Scope:
@@ -371,14 +420,20 @@ def _roots(comparison: Compare) -> list[str]:
 
 
 def _from_below(comparison: Compare, parameter: Name) -> bool:
-    """The comparison tells a negative number from the others: `N < 1`, `N > 0`, but not `N > Остаток`."""
+    """The comparison tells a negative number from the others: `N < 1`, `N > 0`, but not `N < 5`."""
     sign, other = comparison.sign, comparison.right
     if comparison.right == parameter:
         sign, other = MIRRORED.get(sign, sign), comparison.left
     elif comparison.left != parameter:
         return False
     low = isinstance(other, Literal) and isinstance(other.value, (int, float)) and other.value <= 1
-    return sign in "<≤∈∉" or (sign in ">≥" and low)
+    return sign in "∈∉" or (sign in "<≤>≥" and low)
+
+
+def _is_less(comparison: Compare, parameter: Name) -> bool:
+    """`N < Остаток`: a negative number is there too."""
+    sign, left = comparison.sign, comparison.left
+    return sign in "<≤" and left == parameter or sign in ">≥" and comparison.right == parameter
 
 
 # ---------------------------------------------------------------- life cycle
@@ -418,8 +473,8 @@ class _LifeCycle:
             self.states.append(Literal(None))
 
     def ask(self) -> None:
-        first = self._first()
-        if not first:
+        first, is_complete = self._first()
+        if not is_complete:
             where = self.place.at(f"Реквизиты: {self.field.name}")
             where.question("first-state", f"в каком состоянии новый объект «{self.object.name}»?")
         ways: set[tuple[Node, Node]] = set()
@@ -439,20 +494,31 @@ class _LifeCycle:
             queue += new
         for name, about in zip(self.enumeration.values, self.enumeration.about):
             where = self.place.at(f"{self.enumeration.name}: {name}")
-            if first and Name(name) not in reached:
-                where.question("state-is-reachable", "ни одна строка не переводит объект в это состояние")
-            elif not any(before == Name(name) for before, _ in ways) and "конечн" not in about.lower():
+            if is_complete and Name(name) not in reached:
+                where.question(
+                    "state-is-reachable",
+                    "из начального состояния нет пути в это состояние",
+                )
+            elif not any(before == Name(name) for before, _ in ways) and not re.search(
+                r"\bконечн", about.lower()
+            ):
                 text = "из этого состояния не выйти: если так и нужно, назвать его в описании конечным"
                 where.question("last-state-is-named", text)
 
-    def _first(self) -> list[Node]:
-        """States of a new object: from `ПриСоздании()` and, when it can leave the field alone, the default one."""
+    def _first(self) -> tuple[list[Node], bool]:
+        """States of a new object: from `ПриСоздании()` and, when it can leave the field alone, the default one.
+        False: there can be other states."""
         creation = self.object.methods.get(ON_CREATION)
         rows = _assigned(self.field, creation) if creation else {}
-        if creation and len(rows) == len(creation.rows):
-            return [*rows.values()]
+        if creation and creation.kind == "шаги":
+            is_set = any(creation.rows[index].condition is None for index in rows)
+        else:
+            other = [row for index, row in enumerate(creation.rows) if index not in rows] if creation else []
+            is_set = bool(rows) and all(isinstance(row.answer, Refusal) for row in other)
+        if is_set:
+            return [*rows.values()], True
         default = self.field.type.default or (Literal(None) if self.field.type.optional else None)
-        return [*rows.values(), *([default] if default else [])]
+        return [*rows.values(), *([default] if default else [])], default is not None
 
     def _ask_start(self, method: Method, index: int, before: list[Node]) -> None:
         """A list of states is an answer when it really stops the other ones: `Статус = Новый или …` does not."""

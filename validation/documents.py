@@ -15,7 +15,8 @@ from validation.document import INTEGRATIONS, PROPOSED
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
 ALGORITHM = re.compile(r"^\*\*Вход:\*\*[ \t]*$", re.MULTILINE)
-OBJECT = re.compile(r"^##[ \t]+Техническое соответствие[ \t]*$", re.MULTILINE)
+OBJECT = re.compile(r"^##[^\S\n]+Техническое соответствие[^\S\n]*$", re.MULTILINE)
+CODE = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,11 @@ class Documents:
         return bool(OBJECT.search(self._text(path)))
 
     def _text(self, path: str) -> str:
-        return self.texts[path] if path in self.texts else self.proposed[path]
+        """Without blocks of code: an example inside them says nothing about the document."""
+        return CODE.sub("", self.texts[path] if path in self.texts else self.proposed[path])
+
+    def has_objects(self) -> bool:
+        return any(self.is_object(path) and self.settings.of(path).runs(CHECK) for path in self.texts)
 
     def as_objects(self, step: str) -> dict[str, str]:
         """Texts for the reader of objects. Documents of the step go first: a repeat is a mistake of the other one."""
@@ -76,7 +81,7 @@ def open_documents(paths: Sequence[Path]) -> Documents:
 
 def _read(path: Path, root: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
         raise SettingsError(f"{path.relative_to(root).as_posix()}: файл не в кодировке UTF-8") from None
 
@@ -92,7 +97,10 @@ def _root(paths: list[Path]) -> Path:
         return root
     common = Path(os.path.commonpath(folders))
     for folder in (common, *common.parents):
-        if folder.name in (INTEGRATIONS, PROPOSED):  # these are parts of a specification
+        if folder.name in (
+            INTEGRATIONS,
+            PROPOSED,
+        ):  # these are parts of a specification
             return folder.parent
     return common
 

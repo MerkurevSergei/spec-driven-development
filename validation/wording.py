@@ -13,8 +13,17 @@ import re
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
+from itertools import dropwhile
 
-from validation.algorithm import CALL, STEP_HEAD, Action, blocks_of, parse, table, without_title
+from validation.algorithm import (
+    CALL,
+    STEP_HEAD,
+    Action,
+    blocks_of,
+    parse,
+    table,
+    without_title,
+)
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -32,31 +41,54 @@ from validation.words import (
 MAX_ACTION = 110
 MAX_SENTENCE = 200
 # Words in the form they are searched in: «ё» is replaced with «е», so «всё» is «все»
-TOTAL = re.compile(r"\b(?:все|всех|всем|всеми|люб(?:ой|ая|ое|ые|ого|ую|ых|ому|ым|ыми)|оба|обе|обоих|обеих)\b")
-TOTAL_ONE = re.compile(r"\b(?:весь|вся|всю|всей|всего|всегда|никогда)\b")
+TOTAL = re.compile(
+    r"\b(?:все|всех|всем|всеми|люб(?:ой|ая|ое|ые|ого|ую|ых|ому|ым|ыми|ом|ою)|оба|обе|обоих|обеих|обоим|обеим|обоими|обеими)\b"
+)
+TOTAL_ONE = re.compile(r"(?<!скорее )\b(?:весь|вся|всю|всей|всего|всегда|никогда)\b")
 PRONOUN = re.compile(
     r"\b(?:он|она|оно|они|его|ее|ему|ей|им|ими|их|него|нее|ней|нему|ним|ними|них|нем"
-    r"|[а-я]+-(?:то|нибудь|либо)|кое-[а-я]+|то(?! же|\s+есть)|того(?! же)|тому(?! же)|те(?! же)|тех(?! же))\b"
+    r"|[а-я]+-(?:то|нибудь|либо)|кое-[а-я]+|то(?! же|\s+есть)|того(?! же)|тому(?! же| подобн)|те(?! же)|тех(?! же))\b"
 )
+IN_TOTAL = re.compile(r"\bвсего(?=\s+(?:\d|[а-я]+(?:ов|ев|ей|ий)\b))")  # «всего 5», «всего товаров»
+# «После того как заказ оплачен»: a conjunction, it does not stand for a thing
+CONJUNCTION = re.compile(
+    r"\b(?:после|до|вместо|для|из-за|ввиду|кроме|более|помимо) того,? (?:как|что|чтобы)\b|\b(?:кроме|более|помимо) того(?=,)"
+    r"|\b(?:перед|тем) тем,? как\b"
+)
+IF_THEN = re.compile(r"(\bесли\b.*?,) то\b(?! же)")  # «если …, то …»: a part of the conjunction
 THIS = frozenset({"этот", "такой", "данный"})
+PERSONAL, OURS = frozenset({"1per", "2per"}), frozenset({"наш", "ваш"})
 THIS_KIND = THIS | {"указанный", "соответствующий", "остальной", "прочий"}
 LOOPHOLES = re.compile(
-    r"\b(?:при необходимости|по возможности|если возможно|если нужно|как правило|желательно|по усмотрению"
+    r"\b(?:при необходимости|в случае необходимости|по мере (?:необходимости|возможности)|по возможности"
+    r"|если (?:возможно|нужно|потребуется|понадобится)|как правило|желательно|по усмотрению"
     r"|на выбор|по желанию)\b"
 )
 SOFT = re.compile(r"\b(?:обычно|самостоятельно)\b")
 OPEN_LIST = re.compile(
-    r"\bи т\. ?[пд]\.|\bи (?:др|пр)\.|\bи други[ехм]\w*|\bи подобн\w+|\bи прочее\b|\bи так далее\b"
+    r"\bи т\. ?[пд]\.|\bи (?:др|пр)\.|\bи други[ехм]\w*|\bи подобн\w+|\bи прочее\b|\bи так далее\b|\bи тому подобн\w+"
 )
 VAGUE = re.compile(
     r"\b(?:достаточно|правильно|кратко|быстро|понятно|возможно|скорее всего"
-    r"|(?:достаточн|правильн|быстр|понятн|типичн|недостающ|похож|нужн|важн|удобн|подходящ)[а-я]{1,3})\b"
+    r"|нужно(?!\s+[а-я]+(?:ть|ти|чь)\b)"  # «нужно сделать» is a duty
+    r"|(?:достаточн|правильн|быстр|понятн|типичн|недостающ|похож|важн|удобн|подходящ)[а-я]{1,3}|нужн(?!о\b)[а-я]{1,3})\b"
 )
 AMOUNT = re.compile(
-    r"\b(?:несколько|нескольких|много|мало|некотор[а-я]+|иногда|часто|редко|примерно|около|регулярно|периодически)\b"
+    r"\b(?:несколько|нескольким?и?|нескольких|много|мало|некотор[а-я]+|иногда|часто|редко|примерно|регулярно|периодически)\b"
+    r"|\bоколо(?=\s+(?:\d|(?:двух|трех|четырех|пяти|десяти|ста|тысячи|полутора|половины|часа|суток|недели|месяца|года)\b))"
 )
 MEASURES = frozenset(
-    {"большой", "маленький", "крупный", "мелкий", "дорогой", "дешевый", "долгий", "короткий", "высокий"}
+    {
+        "большой",
+        "маленький",
+        "крупный",
+        "мелкий",
+        "дорогой",
+        "дешевый",
+        "долгий",
+        "короткий",
+        "высокий",
+    }
     | {"низкий"}
 )
 NUMBER = r"\d[\d\s]*(?:[.,:]\d+)?\s*(?:[а-я%₽$€]+\s+){0,2}"  # with a unit: «1000 рублей», «9:00»
@@ -64,30 +96,53 @@ RANGE = re.compile(rf"\b(?:от|с)\s+{NUMBER}до\s+\d[\d\s:]*|\bмежду\s+{
 # In a condition a single end is a limit too: «если сумма до 5000», «если вес 5–10 кг»
 LIMIT_IN_CONDITION = re.compile(rf"\bдо\s+{NUMBER}|(?<![\d.])\d+\s*–\s*\d+(?![\d.])")
 ENDS_ARE_NAMED = re.compile(r"\b(?:включительно|включая|исключая)\b")
-PERCENT = re.compile(r"(\S*)\s+(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))\s*([^.,;:()\d]*)")
+PERCENT = re.compile(r"(?:(\S+)\s+|^\s*)(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))(?=\s*([^.,;:()\d]*))")
 COMPARED = frozenset(
-    {"больше", "меньше", "более", "менее", "выше", "ниже", "превышает", "до", "от", "равен", "равна", "равно"}
+    {
+        "больше",
+        "меньше",
+        "более",
+        "менее",
+        "выше",
+        "ниже",
+        "превышает",
+        "до",
+        "от",
+        "равен",
+        "равна",
+        "равно",
+    }
     | {"равны", "≥", "≤", ">", "<", "="}
 )
 SOON = re.compile(
-    r"\b(?:своевременно|вовремя|вскоре|скоро|срочно|оперативно|немедленно|незамедлительно|в ближайшее время"
+    r"\b(?:своевременн[а-я]+|вовремя|вскоре|скоро|срочно|оперативно|немедленно|незамедлительно|в ближайшее время"
     r"|в кратчайшие сроки|как можно скорее)\b"
 )
 SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 # Roman numerals, sizes of clothes and forms that nobody reads in full
 KNOWN_FORM = re.compile(r"[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
-DOUBLE_NOT = re.compile(r"\bне может не\b|\bнельзя не\b")
-STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$", re.IGNORECASE)
-FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | re.DOTALL)
+DEFINITION = re.compile(r"^ *(?:- |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
+DOUBLE_NOT = re.compile(r"\bне (?:мо[гж][а-я]*|мочь) не\b|\bнельзя не\b")
+STUB = re.compile(
+    r"\bTODO\b|\?\?\?|\((?:уточнить|дописать[^)]*)\)|^(?:уточнить|дописать)\.?$",
+    re.IGNORECASE,
+)
+FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
 OPTIONAL_TYPE = re.compile(
     r"(?:^|[|\[(.:]) *(?:(?:Строка|Число|Булево|Дата)(?:\([^)]*\))?|Ссылка\.\"[^\"]*\" *)\?(?= *(?:[|\]),=]|$))"
 )
 INNER_QUOTE = re.compile(r"«[^«»]*»")
 LINK_ADDRESS = re.compile(r"\]\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|https?://[^\s<>«»|]*[^\s<>«»|.,;:!?)]")
-ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&])")  # not a part of an address
+ASKED = re.compile(r"(?<!\?)\?+(?![A-Za-z0-9?/=&])")  # not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
-HISTORY = re.compile(r"\b\d{1,2}\.\d{2}(?:\.\d{4})?\b|владел(?:ец|ьца) решил", re.IGNORECASE)
+# A date alone can be a rule: «Срок оплаты — 31.12.2026»
+DATE = r"\b(?:\d{1,2}\.\d{2}\.\d{4}|[0-3]\d\.(?:0[1-9]|1[0-2])(?!\.\d)|\d{4}-\d{2}-\d{2})\b"
+DECIDED = (
+    r"\b(?:решен|изменен|добавлен|обновлен|утвержден|удален|исправлен|перенесен|согласован|убран)[аоы]?\b"
+)
+HISTORY = re.compile(rf"{DECIDED}[^|]*{DATE}|{DATE}[^|]*{DECIDED}|владел(?:ец|ьца) решил")
+HAS_NUMBER = re.compile(r"(?:\b(?:от|до|свыше|больше|более|меньше|менее)|[<>≤≥–-])\s*\d")
 
 
 @dataclass
@@ -151,7 +206,12 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
     report = Report()
     for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
         bare = re.sub(r"`[^`]*`", _blank, line)
-        for allowed in (INNER_QUOTE, INNER_QUOTE, LINK_ADDRESS, OPTIONAL_TYPE):  # twice: «Удалить «Лампу»?»
+        for allowed in (
+            INNER_QUOTE,
+            INNER_QUOTE,
+            LINK_ADDRESS,
+            OPTIONAL_TYPE,
+        ):  # twice: «Удалить «Лампу»?»
             bare = allowed.sub(_blank, bare)
         for mark in ASKED.finditer(bare):
             if len(mark[0]) > 2 and not stubs:
@@ -196,6 +256,8 @@ def _prose(text: str) -> str:
 
 
 def _is(word: str, lemmas: Collection[str]) -> bool:
+    if "данный" in lemmas and re.fullmatch(r"данн(?:ый|ая|ое|ого|ой|ому|ую|ом)", word):
+        return True  # a form of «дать» too; «данным» is often «данные»
     return every(word, lambda p: p.lemma in lemmas)
 
 
@@ -205,22 +267,23 @@ def _found(pattern: re.Pattern[str], prose: str) -> Iterable[str]:
 
 def _wording(text: str, terms: Collection[str] = ()) -> Report:
     """Rules for any text. terms: what the document defines, «**Крупный заказ** — от 10 000 рублей»."""
+    text = re.sub(r"\*+", "", text)  # «**каждого** товара»
     prose, report = _prose(text), Report()
     for word in _found(TOTAL, prose):
         report.error("each-not-all", f"вместо «{word}» — «каждый» и что именно")
-    for word in _found(PRONOUN, prose):
+    for word in _found(PRONOUN, IF_THEN.sub(r"\1", CONJUNCTION.sub(" ", prose))):
         report.error("no-pronouns", f"местоимение «{word}»: назвать предмет")
     for word in _found(LOOPHOLES, prose):
         report.error("no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
     for word in _found(OPEN_LIST, prose):
         report.error("closed-list", f"открытый список «{word}»: назвать каждый случай")
-    if any(every(w, lambda p: bool(p.tags & {"1per", "2per"})) for w in words(prose)):
+    if any(every(w, lambda p: bool(p.tags & PERSONAL) or p.lemma in OURS) for w in words(prose)):
         report.error("impersonal", "форма безличная")
     if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
         report.error("name-after-each", "после «каждый» назвать предмет")
-    for word in _found(TOTAL_ONE, prose):
+    for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
         report.question("no-absolutes", f"«{word}» — что именно?")
-    for word in _found(VAGUE, prose):
+    for word in _found(VAGUE, LOOPHOLES.sub(" ", prose)):
         report.question("no-vague-words", f"неточное «{word}»: сказать точнее?")
     for word in _found(AMOUNT, prose):
         report.question("exact-amount", f"«{word}» — сколько именно?")
@@ -228,12 +291,13 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
         report.question("no-vague-words", f"«{word}» — уточнить?")
     for word in _found(SOON, prose):
         report.question("exact-time", f"«{word}» — через какое время?")
-    if not ENDS_ARE_NAMED.search(prose):
+    ranges, condition = [*RANGE.finditer(prose)], prose
+    if not ranges:
         _, _, condition = prose.partition("если ")
-        ranges = [found[0].strip() for found in RANGE.finditer(prose)]
-        limits = [found[0].strip() for found in LIMIT_IN_CONDITION.finditer(condition)]
-        for limit in ranges or limits:
-            report.question("range-ends", f"«{limit}»: входит ли сама граница?")
+        ranges = [*LIMIT_IN_CONDITION.finditer(condition)]
+    for limit, after in zip(ranges, [*ranges[1:], None]):  # «от 1 до 2 включительно, от 3 до 4»
+        if not ENDS_ARE_NAMED.search(condition[limit.start() : after.start() if after else None]):
+            report.question("range-ends", f"«{limit[0].strip()}»: входит ли сама граница?")
     for before, number, after in PERCENT.findall(prose):
         if before not in COMPARED and not _is_base(after):
             report.question("percent-of-what", f"«{number}» — от чего?")
@@ -245,7 +309,7 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
             report.error("no-pronouns", f"«{word}» — назвать предмет")
         for word in vague:
             report.question("exact-reference", f"«{word}» — какой именно?")
-        for word in _compared(words(clause), prose):
+        for word in _compared(words(clause), clause, prose):
             report.question("full-comparison", f"«{word}» — чем что?")
         for word in _unmeasured(words(clause), clause, terms):
             report.question("measure-has-limit", f"«{word}» — начиная с какого числа?")
@@ -259,6 +323,8 @@ def _names_thing(rest: str) -> bool:
     """After «каждый» comes a noun or a name, with only adjectives before it."""
     tokens = re.findall(r"`[^`]*`|«[^»]*»|[а-яё]+(?:-[а-яё]+)*|[a-z]+|\S", rest.lower())
     for i, token in enumerate(tokens):
+        if token.isdigit():  # «каждые 5 минут»
+            continue
         if token[0] in "`«" or re.fullmatch(r"[a-z]+", token):
             return True
         if i == 0 and tokens[0] == "из":
@@ -281,24 +347,34 @@ def _pointing(tokens: list[str]) -> tuple[list[str], list[str]]:
         noun_later = any(some(w, "NOUN") for w in tokens[i + 1 :])
         if _is(word, THIS | {"это"}) and not noun_later:
             alone.append(word)
-        elif _is(word, THIS_KIND) and noun_later and some(tokens[i + 1], "NOUN"):
+        elif _is(word, THIS_KIND) and noun_later and _starts_with_noun(tokens[i + 1 :]):
             vague.append(word)
     return alone, vague
 
 
-def _compared(tokens: list[str], prose: str) -> list[str]:
+def _starts_with_noun(tokens: list[str]) -> bool:
+    """«товаров», «хрупких товаров»."""
+    rest = dropwhile(lambda w: not some(w, "NOUN") and some(w, "ADJF"), tokens)
+    return some(next(rest, ""), "NOUN")
+
+
+def _compared(tokens: list[str], clause: str, prose: str) -> list[str]:
+    """«не больше 100» names a number, «больше не используется» compares nothing."""
     if "чем" in words(prose):
         return []
     return [
         w
         for i, w in enumerate(tokens)
-        if "COMP" in parses(w)[0].tags and not any(some(n, "NOUN", "gent") for n in tokens[i + 1 : i + 3])
+        if "COMP" in parses(w)[0].tags
+        and tokens[i + 1 : i + 2] != ["не"]
+        and not re.search(rf"\b{w}\s+\d", clause)
+        and not any(some(n, "NOUN", "gent") for n in tokens[i + 1 : i + 3])
     ]
 
 
 def _unmeasured(tokens: list[str], clause: str, terms: Collection[str]) -> list[str]:
     """«если заказ большой»: a measure in a condition without a number. «Самый большой» needs none."""
-    if re.search(r"\d", clause) or "чем" in tokens or not {"если", "для", "при"} & set(tokens):
+    if HAS_NUMBER.search(clause) or "чем" in tokens or not {"если", "для", "при"} & set(tokens):
         return []
     defined = {word for term in names_in(clause, terms) for word in tokens if _in_name(word, term)}
     return [
@@ -318,6 +394,8 @@ def _in_name(word: str, name: str) -> bool:
 def _is_base(after: str) -> bool:
     """«от суммы», «суммы заказа», «общей суммы»."""
     for word in words(after):
+        if some(word, "PREP") and word != "от":  # «при» is a form of «пря» too
+            return False
         if word == "от" or (len(word) > 1 and some(word, "NOUN", "gent")):
             return True
         if not some(word, "ADJF", "gent"):
@@ -339,12 +417,18 @@ def _action(action: Action, terms: Collection[str]) -> Report:
 def _texts(text: str) -> list[str]:
     """Everything except actions and examples: sentences outside tables, cells «Описание» and «Обязателен»."""
     found = _sentences(text)
-    for block in blocks_of(text):
-        rows = table(block)
-        for i, title in enumerate(rows[0] if rows else []):
+    for rows in tables_of(text):
+        for i, title in enumerate(rows[0]):
             if title in ("Описание", "Обязателен", "Обязательно"):
-                found += [row[i] for row in (rows or [])[1:] if i < len(row)]
+                found += [part for row in rows[1:] if i < len(row) for part in _split(row[i])]
     return found
+
+
+def tables_of(text: str) -> list[list[list[str]]]:
+    """A table can stand right under a heading, without an empty line."""
+    return [
+        rows for lines in re.findall(r"(?:^\|.*\n?)+", text, re.MULTILINE) if (rows := table(lines.strip()))
+    ]
 
 
 def _sentences(text: str) -> list[str]:
@@ -354,45 +438,75 @@ def _sentences(text: str) -> list[str]:
         for line in without_title(text).split("\n")
         if line and not line.startswith("|")
     ]
-    return [part for line in lines for part in re.split(r"(?<=[.!?])\s+(?=[А-ЯЁ«*])", line) if part]
+    return [part for line in lines for part in _split(line)]
+
+
+def _split(line: str) -> list[str]:
+    return [part for part in re.split(r"(?<=[.!?])\s+(?=[А-ЯЁ«*])", line) if part]
 
 
 def _check_marks(text: str, report: Report) -> None:
     """Placeholders, paired marks, typos in marks, decision history."""
     for line in text.split("\n"):
         start = line.strip()[:60]
+        line = LINK_ADDRESS.sub(lambda link: "]" if link[0][0] == "]" else "`", line)
         bare = re.sub(r"`[^`]*`", " ", line)
         if any(STUB.search(cell.strip()) for cell in bare.split("|")):
             report.error("no-stubs", f"заглушка: {start}")
-        lists = re.sub(r"(?<!\w)\w\)", "", bare)  # «а)», «1)» is a number in a list
-        if any(lists.count(a) != lists.count(b) for a, b in ("()", "«»", "[]")):
+        lists = re.sub(r"(?<![\w(])\w\)", "", bare)  # «а)», «1)» is a number in a list
+        if not all(_is_paired(lists, *pair) for pair in ("()", "«»", "[]")):
             report.error("paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
         if "<br" in bare:
             report.error("typing-slips", f"перенос <br> в тексте: {start}")
-        if not line.startswith("|") and re.search(r"\S {2,}\S", re.sub(r"`[^`]*`", "`", line)):
+        cells = (
+            re.sub(r"`[^`]*`", "`", line).split("|")
+            if line.startswith("|")
+            else [re.sub(r"`[^`]*`", "`", line)]
+        )
+        if any(re.search(r"\S {2,}\S", cell) for cell in cells):
             report.error("typing-slips", f"двойной пробел: {start}")
         if re.search(r"[а-яё]{2,}\.[а-яё]{2,}", bare, re.IGNORECASE):
             report.error("typing-slips", f"после точки нет пробела: {start}")
+        solid = re.sub(r"`[^`]*`", "`", line)  # «`центр` ближе»: the code keeps its place
+        if re.search(r"[а-яё0-9»)] +(?:[,;]|[.!?](?=\s|$))", solid, re.IGNORECASE):
+            report.error("typing-slips", f"пробел перед знаком: {start}")
+        if re.search(r"[а-яё»)][,;][а-яё«]", solid, re.IGNORECASE):
+            report.error("typing-slips", f"после запятой нет пробела: {start}")
+        if re.search(r"[а-яё»)]\.\.(?!\.)", solid, re.IGNORECASE):
+            report.error("typing-slips", f"две точки подряд: {start}")
         if MIXED.search(bare):
             report.error("typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):
             report.error("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
-    if HISTORY.search(text):
+    if any(HISTORY.search(line) for line in text.lower().replace("ё", "е").split("\n")):
         report.question("no-history", "дата или история решения: в документе не нужна")
+
+
+def _is_paired(text: str, opening: str, closing: str) -> bool:
+    depth = 0
+    for sign in text:
+        depth += (sign == opening) - (sign == closing)
+        if depth < 0:
+            return False
+    return depth == 0
 
 
 def _check_first(name: str, is_algorithm: bool, text: str, report: Report) -> None:
     first = next(iter(_sentences(text)), "")
-    if not is_algorithm and not first.startswith(f"**{name}** — "):
+    if not is_algorithm and not re.match(rf"\*\*{re.escape(name)}\*\*(?: \([^)]+\))? — .*\w", first):
         report.question("definition-first", f"первая фраза — «**{name}** — род понятия и отличие»")
-    if first.partition(" — ")[2].startswith("не "):
-        report.question("definition-says-what", "определение говорит, что это, а не чем это не является")
+    rest = [line for line in text.split("\n") if DEFINITION.match(line)]
+    if any(one.partition(" — ")[2].startswith("не ") for one in [first, *rest]):
+        report.question(
+            "definition-says-what",
+            "определение говорит, что это, а не чем это не является",
+        )
 
 
 def bold_names(text: str) -> list[str]:
     """Terms that a document defines: «**Имя** — …» at the start of a paragraph or a list item. A subheading
     «**Название.**» and parts of an algorithm are not terms."""
-    return re.findall(r"^(?:- |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", text, re.MULTILINE)
+    return DEFINITION.findall(text)
 
 
 def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> None:
@@ -403,9 +517,12 @@ def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> No
         for term in own:
             if term.lower() in both:
                 report.question("one-definition", f"«{term}» определено и в документе «{other}»")
-    body = [_unquoted(text), *map(_unquoted, rest.texts.values())]
+    for term in dict.fromkeys(own):
+        if sum(one.lower() == term.lower() for one in bold_names(text)) > 1:
+            report.question("one-definition", f"«{term}» определено в документе дважды")
+    body = [_unquoted(DEFINITION.sub("", one)) for one in (text, *rest.texts.values())]
     for term in own:
-        if sum(_count(each, term) for each in body) < 2:
+        if not any(mentions(each, term) for each in body):
             report.question("term-is-used", f"понятие «{term}» нигде не используется")
 
 
@@ -415,7 +532,7 @@ def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, rep
     everything = "\n".join([text, *rest.texts.values()])
     for word in dict.fromkeys(SHORT_FORM.findall(QUOTED.sub(" ", " . ".join(sentences)))):
         explained = (
-            rf"\((?:далее\s*[—–-]?\s*)?{word}\)|\b{word}\*{{0,2}} (?:—|\()"
+            rf"\((?:далее\s*[—–-]?\s*)?{word}\)|\b{word}\*{{0,2}} (?:—|\([^)]*[а-яёa-z]+ [а-яёa-z]+)"
             rf"|(?m:^\|\s*\**{word}\**\s*\|\s*[а-яёА-ЯЁa-zA-Z]+ [а-яёa-zA-Z]+)"
         )
         if in_dictionary(word) or KNOWN_FORM.fullmatch(word):
@@ -426,10 +543,6 @@ def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, rep
 
 def _unquoted(text: str) -> str:
     return re.sub(r"[«»*]", "", text)
-
-
-def _count(text: str, term: str) -> int:
-    return sum(mentions(line, term) for line in text.split("\n"))
 
 
 def _check_repeats(text: str, rest: Documents, report: Report) -> None:
@@ -455,13 +568,18 @@ def _long(text: str) -> Iterable[str]:
 
 
 def _bare(text: str) -> str:
-    return re.sub(r"[^а-яёa-z0-9` ]", "", text.lower())
+    return re.sub(r"[^а-яёa-z0-9`<>≤≥=≠ ]", "", text.lower())
 
 
 def _check_spelling(text: str, rest: Documents, report: Report) -> None:
-    """A word is neither in the dictionary nor in the other documents. Capitalised names are not checked."""
+    """A word is neither in the dictionary nor in the other documents. A capitalised word is checked only when it
+    starts a sentence and stands nowhere else: the others are names."""
     known = {w for each in (*rest.texts.values(), *rest.names) for w in words(each)}
-    bare = QUOTED.sub(" ", " . ".join([*_texts(text), *(a.text for a in parse(text).actions)]))
+    texts = [*_texts(text), *(a.text for a in parse(text).actions)]
+    for first in [m[0] for m in map(re.compile(r"[А-ЯЁ][а-яё]{2,}(?![\w-])").match, texts) if m]:
+        if len(re.findall(rf"\b{first}\b", text)) == 1:
+            texts.append(first.lower())
+    bare = QUOTED.sub(" ", " . ".join(texts))
     found = [w for w in re.findall(r"(?<![\w-])[а-яё]{3,}(?![\w-])", bare) if w not in known]
     for word in dict.fromkeys(found):
         if not in_dictionary(word):

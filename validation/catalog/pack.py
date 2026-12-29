@@ -25,7 +25,10 @@ def pack(folder: Path) -> None:
             for path in sorted((ROOT / part).rglob("*.py")):
                 if "tests" not in path.parts:
                     archive.write(path, path.relative_to(ROOT))
-        for path in (ROOT / "validation" / "known_rules.ini", *sorted(SPECS.rglob("*.*"))):
+        for path in (
+            ROOT / "validation" / "known_rules.ini",
+            *sorted(SPECS.rglob("*.*")),
+        ):
             archive.write(path, path.relative_to(ROOT))
     with ZipFile(folder / "dictionary.zip", "w", ZIP_DEFLATED) as archive:
         for package in PACKAGES:

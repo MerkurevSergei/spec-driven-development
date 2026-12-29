@@ -3,7 +3,7 @@
 Pure functions: text in, messages out. Another script, `wording.py`, checks the sentences. The parts of
 a document:
 
-    \\# Purpose        one line, not required
+    Purpose            one paragraph, not required
     **Вход:**         table «Параметр | Описание | Обязателен»
     **Выход:**        table «Параметр | Описание»
     **Понятия:**      list `- **Имя** — описание.`, if the algorithm needs its own terms
@@ -92,7 +92,10 @@ class Action:
         self.act = self.text
         if self.text.startswith("Если "):
             commas = [m.end() for m in re.finditer(", ", self.text)]
-            cut = next((c for c in commas if _starts_action(self.text[c:])), commas[0] if commas else None)
+            cut = next(
+                (c for c in commas if _starts_action(self.text[c:])),
+                commas[0] if commas else None,
+            )
             if cut:
                 self.condition, self.act = self.text[: cut - 2], self.text[cut:]
 
@@ -254,7 +257,11 @@ def _read_table(found: Algorithm, part: str, head: list[str], rows: list[list[st
         _read_actions(found, rows)
     elif part == "Результат" and found.steps and head[0] == "№":
         last = found.steps[-1]
-        last.head, last.rows, last.numbers = head[1:], [r[1:] for r in rows], [r[0] for r in rows]
+        last.head, last.rows, last.numbers = (
+            head[1:],
+            [r[1:] for r in rows],
+            [r[0] for r in rows],
+        )
 
 
 def _read_actions(found: Algorithm, rows: list[list[str]]) -> None:
@@ -279,7 +286,10 @@ def objects(texts: Collection[str]) -> dict[str, list[str]]:
 
 
 def check(
-    name: str, text: str, algorithms: Mapping[str, str], known: Mapping[str, list[str]] | None = None
+    name: str,
+    text: str,
+    algorithms: Mapping[str, str],
+    known: Mapping[str, list[str]] | None = None,
 ) -> Report:
     """Check a document. algorithms: the other algorithms, name → text; known: objects and their fields."""
     found, report = parse(text), Report()
@@ -317,11 +327,13 @@ def _check_inputs(found: Algorithm, known: Mapping[str, list[str]], report: Repo
         rule = REQUIRED.fullmatch(required)
         if required not in EMPTY and not rule:
             report.error(
-                "required-values", f"{where}: «Обязателен» — «да», «нет» или «да, если …»: {required}"
+                "required-values",
+                f"{where}: «Обязателен» — «да», «нет» или «да, если …»: {required}",
             )
         elif rule and rule[1] and not any(p != param and mentions(required, p) for p in found.params):
             report.error(
-                "condition-on-parameter", f"{where}: в условии нет другого параметра «Входа»: {required}"
+                "condition-on-parameter",
+                f"{where}: в условии нет другого параметра «Входа»: {required}",
             )
         if required == "нет" and not any("нет" in words(c) and mentions(c, param) for c in conditions):
             report.question("missing-parameter", f"{where}: что делать, если параметра нет?")
@@ -333,7 +345,10 @@ def _check_inputs(found: Algorithm, known: Mapping[str, list[str]], report: Repo
             )
     ranks = [("да", "нет").index(r[2]) * 2 if r[2] in ("да", "нет") else 1 for r in found.inputs]
     if ranks != sorted(ranks):
-        report.error("parameter-order", "Вход: сначала параметры «да», затем «да, если …», затем «нет»")
+        report.error(
+            "parameter-order",
+            "Вход: сначала параметры «да», затем «да, если …», затем «нет»",
+        )
 
 
 def _check_choice(where: str, column: Column, found: Algorithm, report: Report) -> None:
@@ -353,11 +368,15 @@ def _check_choice(where: str, column: Column, found: Algorithm, report: Report) 
             covered |= any(_is_nothing(one, name) for one in above for name in (column.name, thing) if name)
             if not covered:
                 report.question(
-                    "nothing-found-is-covered", f"{where}: что записать, если не нашлось? {action.text}"
+                    "nothing-found-is-covered",
+                    f"{where}: что записать, если не нашлось? {action.text}",
                 )
         best = BEST.search(act)
         if best and _first_noun(act[best.end() :]) not in VALUES and not EQUAL.search(texts):
-            report.question("tie-is-broken", f"{where}: какое взять, если подходят два? {action.text}")
+            report.question(
+                "tie-is-broken",
+                f"{where}: какое взять, если подходят два? {action.text}",
+            )
 
 
 def _is_nothing(action: Action, about: str = "") -> bool:
@@ -391,21 +410,29 @@ def _check_sources(
         for name in dict.fromkeys(names_in(action.text, [*later, *sources, column.name])):
             if name in later:
                 report.question(
-                    "no-early-use", f"{where}: «{name}» упомянуто раньше, чем заполнено: {action.text}"
+                    "no-early-use",
+                    f"{where}: «{name}» упомянуто раньше, чем заполнено: {action.text}",
                 )
         if CALL.search(action.act):
             continue
         own = [column.name] if i else []
         if action.condition and not action.is_otherwise and not _named(action.condition, [*sources, *own]):
-            report.question("condition-source", f"{where}: откуда известно условие? {action.condition}")
+            report.question(
+                "condition-source",
+                f"{where}: откуда известно условие? {action.condition}",
+            )
         if not (action.writes_no or action.finishes) and not _named(action.act, sources):
             report.question("value-source", f"{where}: откуда взять значение? {action.text}")
         rest = " ".join(words(action.act)[1:])
-        by = next((n for n in [*found.params, *filled] if same_name(f"{column.name} {n}", rest)), None)
+        by = next(
+            (n for n in [*found.params, *filled] if same_name(f"{column.name} {n}", rest)),
+            None,
+        )
         ready_field = any(same_name(o, by or "") and column.name in fields for o, fields in known.items())
         if by and not ready_field:
             report.question(
-                "how-to-find", f"{where}: сказать, как найти значение, а не только записать: {action.text}"
+                "how-to-find",
+                f"{where}: сказать, как найти значение, а не только записать: {action.text}",
             )
 
 
@@ -487,7 +514,8 @@ def _check_fields(
     verb = words(action.act)[:1]
     if touched and verb not in (["записать"], ["разделить"]) and not CALL.search(action.act):
         report.question(
-            "ready-field", f"{where}: поле меняет сам «{owner}»: перенести в его документ? {action.text}"
+            "ready-field",
+            f"{where}: поле меняет сам «{owner}»: перенести в его документ? {action.text}",
         )
 
 
@@ -525,7 +553,12 @@ def _check_values(step: Step, report: Report) -> None:
 
 
 def _check_conditions_met(
-    step: Step, column: Column, writes: list[Action], head: list[str], cells: list[str], report: Report
+    step: Step,
+    column: Column,
+    writes: list[Action],
+    head: list[str],
+    cells: list[str],
+    report: Report,
 ) -> None:
     """«Если X — `a`, записать `b`»: a row where X is `a` holds `b`."""
     rules = []
@@ -564,7 +597,10 @@ def _check_rows(found: Algorithm, report: Report) -> None:
         if not numbers:
             continue
         if not _numbered(numbers):
-            report.error("row-numbers", f"{where}: строки — 1, 2, 3 по запускам, части строки 1 — 1.1 и 1.2")
+            report.error(
+                "row-numbers",
+                f"{where}: строки — 1, 2, 3 по запускам, части строки 1 — 1.1 и 1.2",
+            )
         before = previous or list(dict.fromkeys(n.split(".")[0] for n in numbers))
         lost = [n for n in before if not any(_inside(m, n) for m in numbers)]
         extra = [n for n in numbers if not any(_inside(n, m) for m in before)]
@@ -603,7 +639,10 @@ def _numbered(numbers: Iterable[str]) -> bool:
         if not NUMBER.fullmatch(number):
             return False
         parts = [int(p) for p in number.split(".")]
-        same = next((i for i, (a, b) in enumerate(zip(last, parts, strict=False)) if a != b), None)
+        same = next(
+            (i for i, (a, b) in enumerate(zip(last, parts, strict=False)) if a != b),
+            None,
+        )
         if same is None:
             if last or parts != [1] * len(parts):
                 return False
@@ -615,26 +654,37 @@ def _numbered(numbers: Iterable[str]) -> bool:
 
 def _check_use(found: Algorithm, report: Report) -> None:
     """Every column and every term is needed."""
-    names = [*found.params, *(c.name for c in found.columns), *(n for n, _ in found.concepts)]
+    names = [
+        *found.params,
+        *(c.name for c in found.columns),
+        *(n for n, _ in found.concepts),
+    ]
     used = names_in(" . ".join(a.text for a in found.actions), names)
     for step in found.steps:
         for i, column in enumerate(step.columns):
-            later = [*step.columns[i + 1 :], *(c for s in found.steps[step.number :] for c in s.columns)]
+            later = [
+                *step.columns[i + 1 :],
+                *(c for s in found.steps[step.number :] for c in s.columns),
+            ]
             text = " . ".join(a.text for c in later for a in c.actions)
             if column.name not in found.results and column.name not in names_in(text, names):
                 report.question(
-                    "column-is-used", f"{step.number}.{i + 1} {column.name}: колонка дальше не нужна?"
+                    "column-is-used",
+                    f"{step.number}.{i + 1} {column.name}: колонка дальше не нужна?",
                 )
     for name, _ in found.concepts:
         others = " . ".join(line for n, line in found.concepts if n != name)
         if name not in used and not mentions(others, name):
             report.question(
-                "concept-is-used", f"понятие «{name}» не названо ни в действиях, ни в других понятиях"
+                "concept-is-used",
+                f"понятие «{name}» не названо ни в действиях, ни в других понятиях",
             )
 
 
 def broken_calls(
-    before: tuple[str, str], after: tuple[str, str] | None, algorithms: Mapping[str, str]
+    before: tuple[str, str],
+    after: tuple[str, str] | None,
+    algorithms: Mapping[str, str],
 ) -> list[Note]:
     """Calls in other algorithms that were right and are broken by an edit. before and after: the name and the text
     of the edited document; after = None: it is no longer an algorithm and cannot be called."""

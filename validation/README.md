@@ -4,7 +4,7 @@ Three scripts read a specification before the tests are generated. They only rea
 
 | Script | Reads | Finds |
 |---|---|---|
-| Wording | The text of any document. In an object document, only comments and descriptions. Questions of the author are found in the whole object document and in proposed changes | Words that two people understand differently |
+| Wording | The text of any document. In an object document, only notes and descriptions. Questions of the author are found in the whole object document and in proposed changes | Words that two people understand differently |
 | Algorithm | A document with `**Вход:**`, steps and `**Выход:**` | Missing cases, values from nowhere, examples that contradict the rules |
 | Object | A folder of documents with `## Техническое соответствие` | Sections, tables, types and expressions that are written wrong. Asks about what is forgotten: a state without a way in, an empty field, an undo that misses something |
 
@@ -21,7 +21,7 @@ pip install https://github.com/MerkurevSergei/spec-driven-development/archive/<c
 
 The rules in JavaScript are called with `javascript.check(text, only={"title-first"})`. They need Node.js: the one of the system, or the package from `spec-validation[node] @ <the same address>`.
 
-To show the settings to people, take the rules from `rules.all_rules()`: section, title, level, kinds of documents and the address of the card. `read_settings(folder, []).of("").choice(id)` tells what `rules.ini` says about a rule: `on`, `off` or `unset`, when only `all` works for it.
+To show the settings to people, take the rules from `rules.all_rules()`: section, title, level, kinds of documents and the address of the card. `read_settings(folder, paths_of_documents).of(path).choice(id)` tells what `rules.ini` says about a rule: `on`, `off` or `unset`, when only `all` works for it.
 
 An **error** makes the exit code 1. Wording reports errors only in an algorithm, elsewhere every remark is a question. A **question** is for the author to answer and does not change the exit code.
 

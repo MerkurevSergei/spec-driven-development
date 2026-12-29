@@ -25,7 +25,7 @@ A paid order answers with an error. Any other order becomes paid and gets today'
 
 ## Step table
 
-A step table is for a method that runs several actions in a row, and any of them can fail. The column “Компенсация” (compensation) says how to undo the step if a later one fails.
+A step table is for a method that runs several actions in a row, and any of them can fail. The column “Компенсация” (compensation) says how to undo the step if any later step fails.
 
 | Правило | Шаг | Условие | Действия | Компенсация |
 |---|---|---|---|---|

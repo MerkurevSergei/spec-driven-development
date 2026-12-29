@@ -82,7 +82,10 @@ class Settings(unittest.TestCase):
     def test_a_step_that_can_not_go_on_says_why(self) -> None:
         steps = self.run_steps("known-types = off", UNKNOWN_TYPE)
         self.assertEqual([code for code, _ in steps.values()], [0, 1, 1])
-        self.assertIn("«Логическое» [known-types] (правило выключено, но без этого места", steps[CASES][1])
+        self.assertIn(
+            "«Логическое» [known-types] (правило выключено, но без этого места",
+            steps[CASES][1],
+        )
 
     def test_a_row_without_an_input_has_no_case_when_the_rule_is_off(self) -> None:
         self.assertEqual(self.codes("", NOT_REACHED), [0, 1, 1])
@@ -94,7 +97,12 @@ class Settings(unittest.TestCase):
     def test_all_the_mistakes_are_shown_at_once(self) -> None:
         several = SECTIONS.replace("| Модуль |", "| Файл |").replace("Булево = Ложь", "Логическое = Ложь")
         _, out = self.run_steps("", several)[CHECK]
-        for rule in ("known-sections", "known-properties", "module-is-named", "known-types"):
+        for rule in (
+            "known-sections",
+            "known-properties",
+            "module-is-named",
+            "known-types",
+        ):
             with self.subTest(rule=rule):
                 self.assertEqual(out.count(f"[{rule}]"), 1)
 
@@ -107,22 +115,49 @@ class Settings(unittest.TestCase):
                 specs_with(example.bad, example.bad_file or example.file, example.others) as folder,
             ):
                 Path(folder, "rules.ini").write_text(f"[rules]\n{check.id} = off\n", encoding="utf-8")
-                for main, more in ((check_main, []), (generation_main, [str(folder / "tests.py")])):
+                for main, more in (
+                    (check_main, []),
+                    (generation_main, [str(folder / "tests.py")]),
+                ):
                     out, said = io.StringIO(), io.StringIO()
-                    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(said):
+                    with (
+                        contextlib.redirect_stdout(out),
+                        contextlib.redirect_stderr(said),
+                    ):
                         code = main([str(folder), *more])
                     self.assertNotIn(f"[{check.id}]\n", out.getvalue())
-                    self.assertEqual(bool(code and main is generation_main), bool(said.getvalue()))
+                    if main is check_main:
+                        self.assertEqual(
+                            (code, said.getvalue()),
+                            (int(": error: " in out.getvalue()), ""),
+                        )
+                    else:
+                        self.assertEqual(bool(code), bool(said.getvalue()))
 
     def test_mistakes_in_the_file(self) -> None:
         for text, says in (
-            ("[rules]\nno-pronoun = off", "правила «no-pronoun» нет; может быть, «no-pronouns»?"),
-            ("[rules]\nno-pronouns = on", "слово «on» неизвестно: бывают off, check, cases, tests"),
-            ("[rules]\nno-pronouns = off\nno-pronouns = check", "«no-pronouns» записано дважды"),
+            (
+                "[rules]\nno-pronoun = off",
+                "правила «no-pronoun» нет; может быть, «no-pronouns»?",
+            ),
+            (
+                "[rules]\nno-pronouns = on",
+                "слово «on» неизвестно: бывают off, check, cases, tests",
+            ),
+            (
+                "[rules]\nno-pronouns = off\nno-pronouns = check",
+                "«no-pronouns» записано дважды",
+            ),
             ("[rules]\nno-pronouns", "строка 2: нужно «правило = слово»"),
             ("[steps]\ncheck = off", "раздел \\[steps\\]: такого документа нет"),
-            ("[Задачи.md]\nall = off", "раздел \\[Задачи.md\\]: .* может быть, «Задача.md»?"),
-            ("[Правила/*]\nall = off", "раздел \\[Правила/\\*\\]: такого документа нет"),
+            (
+                "[Задачи.md]\nall = off",
+                "раздел \\[Задачи.md\\]: .* может быть, «Задача.md»?",
+            ),
+            (
+                "[Правила/*]\nall = off",
+                "раздел \\[Правила/\\*\\]: такого документа нет",
+            ),
             ("no-pronouns = off", "первая строка — \\[rules\\]"),
         ):
             with self.subTest(text=text), tempfile.TemporaryDirectory() as folder:
@@ -134,7 +169,10 @@ class Settings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             text = "[rules]\r\n# в описаниях можно\r\nno-pronouns = off  # пока\r\n"
             Path(folder, "rules.ini").write_text(text, encoding="utf-8-sig", newline="")
-            self.assertEqual(read_settings(Path(folder), []).of("Задача.md").last_step("no-pronouns"), "off")
+            self.assertEqual(
+                read_settings(Path(folder), []).of("Задача.md").last_step("no-pronouns"),
+                "off",
+            )
 
 
 class OfDocuments(unittest.TestCase):
@@ -174,7 +212,8 @@ class OfDocuments(unittest.TestCase):
 
     def test_a_rule_that_the_file_does_not_name(self) -> None:
         self.write(
-            "rules.ini", "[rules]\nall = off\ntitle-first = check\nno-pronouns = off\n[Счёт.md]\nall = cases"
+            "rules.ini",
+            "[rules]\nall = off\ntitle-first = check\nno-pronouns = off\n[Счёт.md]\nall = cases",
         )
         settings = read_settings(self.folder, ["Счёт.md"])
         named = {"title-first": "on", "no-pronouns": "off", "no-stubs": "unset"}
@@ -198,7 +237,10 @@ class OfDocuments(unittest.TestCase):
         self.write("Правила/Выбор службы.md", SERVICE)
         self.write("Правила/Справочники.md", GUIDES)
         self.write("Черновик.md", "# Черновик\n\nПока просто мысли и т. п.")
-        self.write("Счёт.md", TASK.replace("# Задача", "# Счёт").replace("Булево = Ложь", "Логическое"))
+        self.write(
+            "Счёт.md",
+            TASK.replace("# Задача", "# Счёт").replace("Булево = Ложь", "Логическое"),
+        )
         self.write(
             "rules.ini",
             "[rules]\nall = off\n[Задача.md]\nall = tests\n[Правила/*]\nall = check\n"
@@ -219,7 +261,10 @@ class OfDocuments(unittest.TestCase):
     def test_one_document_and_several(self) -> None:
         self.write("Дело.md", CASE.replace("| Модуль |", "| Файл |"))
         self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Задача.md")[1])
-        self.assertIn("2 documents: 2 errors", self.run_step(check_main, "Задача.md", "Дело.md")[1])
+        self.assertIn(
+            "2 documents: 2 errors",
+            self.run_step(check_main, "Задача.md", "Дело.md")[1],
+        )
         self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Интеграции/Почта.md")[1])
         self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Интеграции")[1])
         self.assertEqual(self.run_step(generation_main)[0], 1)
@@ -236,7 +281,10 @@ class OfDocuments(unittest.TestCase):
 
     def test_mistakes_of_a_linked_document(self) -> None:
         mail = (SPECS / "Интеграции" / "Почта.md").read_text(encoding="utf-8")
-        self.write("Интеграции/Почта.md", mail.replace("## Техническое", "## Заметки\n\n## Техническое"))
+        self.write(
+            "Интеграции/Почта.md",
+            mail.replace("## Техническое", "## Заметки\n\n## Техническое"),
+        )
         self.assertEqual(self.run_step(generation_main, "Задача.md")[0], 0)
         self.assertEqual(self.run_step(generation_main)[0], 1)
         self.write("Интеграции/Почта.md", mail.replace("Текст: Строка(200)", "Текст: Слова"))
@@ -251,9 +299,15 @@ class OfDocuments(unittest.TestCase):
             for step in (check_main, cases_main, generation_main):
                 with self.subTest(section=section, step=step.__module__):
                     self.assertEqual(self.run_step(step)[0], 0)
-        for section in ("предлагаемые-изменения", "предлагаемые-изменения/"):  # these would do nothing
+        for section in (
+            "предлагаемые-изменения",
+            "предлагаемые-изменения/",
+        ):  # these would do nothing
             self.write("rules.ini", f"[{section}]\nno-questions = off\n")
-            self.assertIn("может быть, «предлагаемые-изменения/*.md»?", self.run_step(check_main)[1])
+            self.assertIn(
+                "может быть, «предлагаемые-изменения/*.md»?",
+                self.run_step(check_main)[1],
+            )
 
     def test_a_document_in_another_encoding(self) -> None:
         (self.folder / "Старая.md").write_bytes("Заметка".encode("cp1251"))
@@ -262,7 +316,10 @@ class OfDocuments(unittest.TestCase):
     def test_wrong_paths(self) -> None:
         self.assertIn("нет такой папки или документа", self.run_step(check_main, "Нет.md")[1])
         self.write("предлагаемые-изменения/Задача.md", TASK)
-        self.assertIn("только всей папкой", self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1])
+        self.assertIn(
+            "только всей папкой",
+            self.run_step(check_main, "предлагаемые-изменения/Задача.md")[1],
+        )
         self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Задача.md")[1])
         for one in ("а", "б"):
             self.write(f"{one}/Дело.md", CASE)

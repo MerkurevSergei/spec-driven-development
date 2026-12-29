@@ -29,7 +29,7 @@ An example, the object “Заказ” (order):
 
 | Имя | Описание | Тип | Ограничение |
 |---|---|---|---|
-| Статус | Стадия заказа | [Ссылка."СтатусЗаказа"](#статусзаказа) = Новый | — |
+| Статус | Стадия заказа | `[Ссылка."СтатусЗаказа"](#СтатусЗаказа) = Новый` | — |
 | Сумма | Сумма к оплате в рублях | Число(15,2) | ≥ 0 |
 | Оплачено | Оплаченная сумма в рублях | Число(15,2) | ≥ 0 |
 | Долг | Остаток к оплате в рублях | Число(15,2) | ≥ 0 «Оплата больше долга» |
@@ -63,11 +63,11 @@ The first one says: paid plus debt is the total. If the error text is `—`, the
 
 ## Enums
 
-An enum is a subsection with the name of the type, a comment and a table of values.
+An enum is a subsection with the name of the type, a note and a table of values.
 
 ### СтатусЗаказа
 
-\# Стадии заказа.
+Стадии заказа.
 
 | Имя | Описание |
 |---|---|

@@ -1,4 +1,4 @@
-"""Markdown of an object document: sections with their tables. No other text is allowed."""
+"""Markdown of an object document: sections with their tables. Other text is only a note: one paragraph under a heading."""
 
 from __future__ import annotations
 
@@ -6,6 +6,10 @@ import re
 from dataclasses import dataclass, field
 
 from validation.report import Place
+
+NOT_A_PARAGRAPH = re.compile(
+    r"\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~)"
+)  # a table, a heading, a list, a code
 
 Table = list[list[str]]  # rows of cells, the first row is the header
 
@@ -16,47 +20,64 @@ class Section:
     title: str
     tables: list[Table] = field(default_factory=list)
     items: list[Section] = field(default_factory=list)  # «####» inside «###»
-    has_purpose: bool = False  # the first line after the title is a comment «\# …»
+    has_note: bool = False  # a paragraph follows the heading
     unread: bool = False  # a row of a table is not here: it has too few or too many cells
 
 
 def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     """The title of the document and its sections in one list, items included."""
     title = None
-    has_purpose = said_purpose = False
+    has_purpose = False
     sections: list[Section] = []
     table: Table | None = None
-    just_opened: Section | None = None  # no line after its title yet
+    just_opened = in_note = False  # nothing after the heading yet; inside the paragraph under it
+    under_header = False  # the next line is `|---|`
     for number, line in enumerate(text.splitlines(), 1):
         line_place = place.at(f"строка {number}")
-        if just_opened is not None and line.strip():
-            just_opened.has_purpose = line.startswith("\\#")
-            just_opened = None
-        if title is not None and line.strip() and not said_purpose:
-            said_purpose = True
-            has_purpose = line.startswith("\\#")
-            if has_purpose:
-                continue
+        is_text = bool(line.strip()) and not NOT_A_PARAGRAPH.match(line)
+        if is_text and (just_opened or in_note):
+            if line.startswith("\\#"):
+                line_place.error(
+                    "text-in-tables",
+                    "знак «\\#» не нужен: пояснение записывают обычным абзацем сразу под заголовком",
+                )
+            if re.search(r"\w", line):  # «—» says nothing
+                if sections:
+                    sections[-1].has_note = True
+                else:
+                    has_purpose = True
+            just_opened, in_note = False, True
+            continue
+        in_note = False
+        just_opened = just_opened and not line.strip()
         if line.startswith("|"):
             cells = _cells(line)
-            if all(re.fullmatch(r":?-+:?", cell) for cell in cells if cell):
-                continue  # the line under the header
+            if under_header:
+                under_header = False
+                if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+                    continue
+                line_place.error(
+                    "text-in-tables",
+                    "под шапкой таблицы нет строки `|---|`: без неё это не таблица",
+                )
             if table is None:
-                table = []
+                table, under_header = [], True
                 if sections:
                     sections[-1].tables.append(table)
                 else:
                     place.lost("one-table-per-part", "таблица до первого раздела")
             table.append(cells)
             continue
-        table = None
+        table, under_header = None, False
         heading = re.match(r"^(#{1,4})\s+(.*)$", line)
         if heading:
+            just_opened = True
             level, name = len(heading.group(1)), heading.group(2).strip()
             if level == 1:
                 if title is not None:
                     line_place.error("heading-levels", f"второй заголовок документа «{name}»")
-                title = name
+                else:
+                    title = name
             elif level == 4:
                 parent = next((s for s in reversed(sections) if s.level < 4), None)
                 if parent is None or parent.level == 2:
@@ -67,21 +88,23 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 parent.items.append(item)
                 sections.append(item)
             else:
-                just_opened = Section(level, name)
-                sections.append(just_opened)
+                sections.append(Section(level, name))
         elif line.startswith("#####"):
             line_place.error(
                 "heading-levels",
                 f"заголовок «{line.strip()}» — заголовки бывают только «#», «##», «###» и «####»",
             )
-        elif line.strip() and not line.startswith("\\#"):
+        elif line.strip():
             line_place.error(
                 "text-in-tables",
                 f"текст вне таблицы «{line.strip()}» — "
-                "правило пишется строкой таблицы, пояснение — комментарием «\\# …»",
+                "правило записывают строкой таблицы, пояснение — одним абзацем сразу под заголовком",
             )
     if title is not None and not has_purpose:
-        place.error("purpose-line", "после заголовка ожидается комментарий о назначении (строка «\\# …»)")
+        place.error(
+            "purpose-line",
+            "под заголовком нет абзаца о назначении объекта",
+        )
     for section in sections:
         for rows in section.tables:
             section.unread |= _drop_wrong_rows(rows, place.at(section.title))
@@ -93,13 +116,18 @@ def _drop_wrong_rows(table: Table, where: Place) -> bool:
     """A row with too few or too many cells: nobody knows which cell belongs to which column."""
     wrong = [row for row in table[1:] if len(row) != len(table[0])]
     for row in wrong:
-        where.lost("full-rows", f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}")
+        where.lost(
+            "full-rows",
+            f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}",
+        )
         table.remove(row)
     return bool(wrong)
 
 
 def _check_empty_cells(table: Table, where: Place) -> bool:
     """A row without a name is dropped: nothing can refer to it."""
+    if not all(table[0]):
+        where.error("no-empty-cells", f"в шапке «{' | '.join(table[0])}» пустая ячейка")
     nameless = [row for row in table[1:] if not row[0]]
     for row in nameless:
         where.lost("no-empty-cells", f"в строке «{' | '.join(row)}» пуста первая ячейка")
@@ -108,6 +136,9 @@ def _check_empty_cells(table: Table, where: Place) -> bool:
         for name, cell in zip(header(table), row, strict=True):
             if not cell:
                 where.error("no-empty-cells", f"строка «{row[0]}»: пуста ячейка «{name}»")
+            elif cell in ("-", "–"):
+                text = f"строка «{row[0]}»: в ячейке «{name}» стоит «{cell}», а нужно тире «—»"
+                where.error("no-empty-cells", text)
     return bool(nameless)
 
 

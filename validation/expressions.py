@@ -7,6 +7,7 @@ from datetime import datetime
 
 from validation.report import Place
 from validation.spec import (
+    FUNCTIONS,
     And,
     Arithmetic,
     Assign,
@@ -37,13 +38,38 @@ _TOKEN = re.compile(
 """,
     re.VERBOSE,
 )
-_KEYWORDS = {"не", "и", "или", "Истина", "Ложь", "null", "Сейчас", "Ошибка", "Для", "каждого", "из", "Дата"}
+_DATE = re.compile(r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{4})\b")
+_KEYWORDS = {
+    "не",
+    "и",
+    "или",
+    "Истина",
+    "Ложь",
+    "null",
+    "Сейчас",
+    "Ошибка",
+    "Для",
+    "каждого",
+    "из",
+    "Дата",
+}
 _KINDS = {"name": "имя", "text": "строка", "number": "число"}  # for the messages
+MAX_DEPTH = 30
 _SIMPLE_CALLS = {"Длина"}
+OPPOSITE = {
+    "=": "≠",
+    "≠": "=",
+    "<": "≥",
+    "≥": "<",
+    ">": "≤",
+    "≤": ">",
+    "∈": "∉",
+    "∉": "∈",
+}
 
 
 def is_empty(cell: str) -> bool:
-    return cell.strip() in ("—", "-", "")
+    return cell.strip() in ("—", "–", "-", "")
 
 
 def parse_condition(text: str, where: Place) -> Node | None:
@@ -87,11 +113,14 @@ def check_simple(condition: Node | None, where: Place) -> None:
         if isinstance(node, Call) and (node.owner is not None or node.method not in _SIMPLE_CALLS):
             where.error(
                 "no-calls-in-conditions",
-                f"в условии вызов «{node.method}»; вызовы допустимы только в действиях и ответах",
+                f"в условии вызов «{node.method}»; из вызовов в условии допустима только «Длина»",
             )
 
 
 def _tokens(text: str, where: Place) -> list[tuple[str, str]]:
+    bare = _DATE.search(re.sub(r"«[^»]*»", " ", text))
+    if bare:  # without this check it is a subtraction: 2026 minus 10 minus 17
+        where.stop("date-format", f"дата «{bare[0]}» не вида Дата«2026-10-17 15:00»")
     tokens, position = [], 0
     while position < len(text):
         match = _TOKEN.match(text, position)
@@ -101,6 +130,9 @@ def _tokens(text: str, where: Place) -> list[tuple[str, str]]:
         kind = str(match.lastgroup)
         value = match.group()
         if kind == "space":
+            continue
+        if value == "Дата" and not re.match(r"\s*«", text[position:]):
+            tokens.append((kind, value))  # a field can have this name
             continue
         tokens.append((value if kind == "name" and value in _KEYWORDS else kind, value))
     return [*tokens, ("end", "")]
@@ -112,6 +144,7 @@ class _Parser:
         self.where = where
         self.tokens = _tokens(text, where)
         self.position = 0
+        self.depth = 0
 
     # --- tokens
     @property
@@ -139,10 +172,14 @@ class _Parser:
 
     # --- expressions, from the weakest sign to the strongest
     def expression(self) -> Node:
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            self.where.stop("known-notation", f"в выражении больше {MAX_DEPTH} вложенных скобок")
         left = self.conjunction()
         while self.at("или"):
             self.take()
             left = Or(left, self.conjunction())
+        self.depth -= 1
         return left
 
     def conjunction(self) -> Node:
@@ -153,16 +190,15 @@ class _Parser:
         return left
 
     def negation(self) -> Node:
-        """`не` stands before a yes/no value or brackets. A comparison has its own signs `≠` and `∉`."""
+        """`не` stands before a yes/no value or before «и», «или» in brackets. A comparison has its own signs `≠` and `∉`."""
         if not self.at("не"):
             return self.comparison()
         self.take()
-        in_brackets = self.at("(")
         node = self.negation()
-        if isinstance(node, Compare) and not in_brackets:
+        if isinstance(node, Compare):
             self.where.error(
                 "no-not-before-comparison",
-                f"«не» перед сравнением в «{self.text}» — напишите «≠» или «∉», например «Статус ≠ Закрыта»",
+                f"«не» перед сравнением в «{self.text}» — вместо «не» и «{node.sign}» напишите «{OPPOSITE[node.sign]}»",
             )
         return Not(node)
 
@@ -192,6 +228,9 @@ class _Parser:
     def chain(self) -> Node:
         node = self.primary()
         while self.at("."):
+            if isinstance(node, (Literal, Now, ListOf, Record)):
+                text = f"у значения перед точкой в «{self.text}» нет реквизитов и методов"
+                self.where.stop("known-notation", text)
             self.take()
             name = self.take("name")
             node = Call(node, name, self.arguments()) if self.at("(") else Attribute(node, name)
@@ -205,10 +244,19 @@ class _Parser:
         items = []
         while not self.at(closing):
             items.append(self.expression())
-            if self.at(","):
-                self.take()
+            self.separator(",", closing)
         self.take(closing)
         return items
+
+    def separator(self, sign: str, closing: str) -> None:
+        """Without it «Статус := Закрыта Срок := Сейчас» is read as two actions, and a forgotten sign is not seen."""
+        if self.at(sign):
+            self.take()
+        elif not self.at(closing):
+            self.where.stop(
+                "known-notation",
+                f"перед «{self.current[1] or 'конец'}» в «{self.text}» нет «{sign}»",
+            )
 
     def primary(self) -> Node:
         kind, value = self.current
@@ -248,18 +296,19 @@ class _Parser:
 
     def date(self, text: str) -> Literal:
         try:
-            return Literal(datetime.fromisoformat(text))
+            return Literal(datetime.strptime(text, "%Y-%m-%d %H:%M"))
         except ValueError:
-            self.where.stop("date-format", f"дата «{text}» не вида «2026-10-17 15:00»")
+            self.where.stop("date-format", f"дата «{text}» не вида Дата«2026-10-17 15:00»")
 
     def record(self) -> Record:
-        fields = {}
+        fields: dict[str, Node] = {}
         while not self.at("}"):
             name = self.take("name")
+            if name in fields:
+                self.where.lost("no-repeated-names", f"имя «{name}» повторяется в «{self.text}»")
             self.take(":")
             fields[name] = self.expression()
-            if self.at(","):
-                self.take()
+            self.separator(",", "}")
         self.take("}")
         return Record(fields)
 
@@ -268,8 +317,7 @@ class _Parser:
         actions = []
         while not self.at("end"):
             actions.append(self.action())
-            if self.at(";"):
-                self.take()
+            self.separator(";", "end")
         return tuple(actions)
 
     def action(self) -> Node:
@@ -277,18 +325,32 @@ class _Parser:
             self.take()
             self.take("каждого")
             name = self.take("name")
+            if not name[0].isupper():
+                self.where.error("capital-names", f"имя «{name}» — с заглавной буквы")
             self.take("из")
             items = self.expression()
             self.take(":")
-            return ForEach(name, items, self.actions())
+            actions = self.actions()
+            if not actions:
+                self.where.stop("action-does-something", f"после двоеточия в «{self.text}» нет действия")
+            return ForEach(name, items, actions)
         target = self.chain()
         if self.at(":="):
             self.take()
             if not isinstance(target, (Name, Attribute)):
                 self.where.stop(
-                    "action-does-something", f"слева от := должен быть реквизит, а не «{self.text}»"
+                    "action-does-something",
+                    f"слева от := должен быть реквизит, а не «{self.text}»",
                 )
             return Assign(target, self.expression())
         if not isinstance(target, Call):
-            self.where.stop("action-does-something", f"действие «{self.text}» — не присваивание и не вызов")
+            self.where.stop(
+                "action-does-something",
+                f"действие «{self.text}» — не присваивание и не вызов",
+            )
+        if target.owner is None and target.method in FUNCTIONS:
+            self.where.stop(
+                "action-does-something",
+                f"«{target.method}» только возвращает значение, а в «{self.text}» значение не используется",
+            )
         return Do(target)

@@ -26,7 +26,10 @@ class Live(unittest.TestCase):
         for id, example in EXAMPLES.items():
             with self.subTest(check=id):
                 before, bad, good, after = fragments(example)
-                self.assertEqual((before + bad + after, before + good + after), (example.bad, example.good))
+                self.assertEqual(
+                    (before + bad + after, before + good + after),
+                    (example.bad, example.good),
+                )
                 self.assertTrue(json.loads(run(id, bad, example.bad_file))["own"])
                 self.assertEqual(json.loads(run(id, good)), {"own": []})
 
@@ -41,7 +44,17 @@ class Live(unittest.TestCase):
             pack(Path(folder))
 
             def alone(*arguments: str) -> tuple[str, str]:
-                command = [sys.executable, "-I", "-S", "-X", "utf8", "-c", ALONE, folder, *arguments]
+                command = [
+                    sys.executable,
+                    "-I",
+                    "-S",
+                    "-X",
+                    "utf8",
+                    "-c",
+                    ALONE,
+                    folder,
+                    *arguments,
+                ]
                 answer = subprocess.run(command, check=False, capture_output=True, encoding="utf-8")
                 return answer.stdout, answer.stderr
 
@@ -49,7 +62,10 @@ class Live(unittest.TestCase):
                 archive.extractall(folder)
             self.assertEqual(alone("heading-levels", "##### Решения"), ("1\n", ""))
             # the site loads the dictionary when it sees this error
-            self.assertIn("ModuleNotFoundError: No module named 'pymorphy3'", alone("no-pronouns", "Его.")[1])
+            self.assertIn(
+                "ModuleNotFoundError: No module named 'pymorphy3'",
+                alone("no-pronouns", "Его.")[1],
+            )
             with ZipFile(Path(folder, "dictionary.zip")) as archive:
                 archive.extractall(folder)
             self.assertEqual(alone("no-pronouns", "Сложить его с зоной."), ("1\n", ""))
