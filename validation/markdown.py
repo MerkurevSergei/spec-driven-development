@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from validation.report import Place
@@ -11,6 +12,15 @@ TITLE = re.compile(r"\A\s*#\s[^\n]*(?:\n|\Z)")
 NOT_A_PARAGRAPH = re.compile(
     r"\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~)"
 )  # a table, a heading, a list, a code
+
+INDENTED = re.compile(r"^ {1,3}(?=\||#{1,6}\s)")  # Markdown allows them before a table and a heading
+IN_PARAGRAPH = re.compile(
+    r"\s*(?!1[.)])\d+[.)]\s"
+)  # «в версии⏎2. Поиск»: only «1.» starts a list inside a paragraph
+LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\S")
+RULER = re.compile(r"\s*[-=*_]{3,}\s*$")
+ONE_DEFINITION = re.compile(r"\s*\*\*[^*]+\*\*[^—]* — ")  # it stands in a line of its own
+FENCE = re.compile(r"\s*(`{3,}|~{3,})[^`]*$")
 
 Table = list[list[str]]  # rows of cells, the first row is the header
 
@@ -35,7 +45,8 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     under_header = False  # the next line is `|---|`
     for number, line in enumerate(text.splitlines(), 1):
         line_place = place.at(f"строка {number}")
-        is_text = bool(line.strip()) and not NOT_A_PARAGRAPH.match(line)
+        line = INDENTED.sub("", line)
+        is_text = _is_text(line, in_note)
         if is_text and (just_opened or in_note):
             if line.startswith("\\#"):
                 line_place.error(
@@ -113,6 +124,37 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
     return title, sections
 
 
+def _is_text(line: str, in_paragraph: bool) -> bool:
+    if in_paragraph and IN_PARAGRAPH.match(line):
+        return True
+    return bool(line.strip()) and not NOT_A_PARAGRAPH.match(line)
+
+
+def tidy(text: str) -> str:
+    """The text as a reader sees it: a paragraph or an item of a list is one line, a table has no spaces before it."""
+    lines: list[str] = []
+    fence, joins, in_list = "", False, False  # inside a code block; the next line can continue this one
+    for line in unicodedata.normalize("NFC", text).split("\n"):
+        mark = FENCE.match(line)
+        if fence or mark:
+            if mark and not fence:
+                fence = mark[1]
+            elif mark and mark[1].startswith(fence):
+                fence = ""
+            lines.append(line)
+            joins = False
+            continue
+        line = INDENTED.sub("", line)
+        is_text = _is_text(line, joins and not in_list) and not RULER.match(line)
+        if joins and is_text and not ONE_DEFINITION.match(line):
+            lines[-1] = f"{lines[-1].rstrip()} {line.strip()}"
+        else:
+            lines.append(line)
+        in_list = bool(LIST_ITEM.match(line)) or (in_list and is_text)
+        joins = is_text or in_list
+    return "\n".join(lines)
+
+
 def _drop_wrong_rows(table: Table, where: Place) -> bool:
     """A row with too few or too many cells: nobody knows which cell belongs to which column."""
     wrong = [row for row in table[1:] if len(row) != len(table[0])]
@@ -157,16 +199,18 @@ def _cells(line: str) -> list[str]:
 
 
 def table_of(block: str) -> list[list[str]] | None:
-    """Cells of a Markdown table without the `---` row; None if it is not a table. `|` inside code does not split a cell."""
+    """Cells of a Markdown table without the `---` row; None if it is not a table. `|` inside code and `\\|` do not split a cell."""
     lines = block.split("\n")
     if len(lines) < 2 or not all(line.startswith("|") for line in lines):
         return None
     rows = []
     for line in lines:
         cells, code = [""], False
-        for char in line.strip().removeprefix("|").removesuffix("|"):
+        for char in re.findall(r"\\\||.", line.strip().removeprefix("|").removesuffix("|")):
             code ^= char == "`"
-            if char == "|" and not code:
+            if char == "\\|":
+                cells[-1] += "|"
+            elif char == "|" and not code:
                 cells.append("")
             else:
                 cells[-1] += char

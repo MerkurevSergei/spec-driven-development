@@ -463,7 +463,7 @@ def _constraint(field: str, part: str, fields: set[str], cell: str, where: Place
     quoted = re.fullmatch(r"(.*?)\s*«([^«»]*)»", part)
     if quoted:
         before = quoted.group(1).strip()
-        is_value = before.endswith((*_COMPARISONS, "[", ",")) or re.search(r"\bДата$", before)
+        is_value = before.endswith((*_COMPARISONS, "[", ",", "+")) or re.search(r"\bДата$", before)
         if not is_value:  # «≥ Дата«2026-10-17 15:00»»: the text belongs to the condition
             text, error = before, quoted.group(2)
     if text.startswith(_COMPARISONS):
@@ -663,14 +663,19 @@ def _method_header(title: str, where: Place) -> Method:
 
 def _without_limit(kind: str) -> tuple[str, str]:
     """`Число(3) ≥ 0` → the type and the constraint that a parameter can not have."""
-    outside = re.sub(r"«[^»]*»", lambda text: "«" * len(text[0]), kind)  # «Строка = «>»» has no constraint
+    outside = _without_quotes(kind)  # «Строка = «>»» has no constraint
     found = re.search(r"\s*(?:Длина\s*)?[≠<>≤≥∈∉]", outside)
     return (kind[: found.start()], kind[found.start() :].strip()) if found else (kind, "")
 
 
+def _without_quotes(text: str) -> str:
+    """Signs inside «text» mean nothing; other signs keep their places."""
+    return re.sub(r"«[^»]*»", lambda quoted: "«" * len(quoted[0]), text)
+
+
 def _closing_bracket(text: str) -> int | None:
     depth = 0
-    for position, symbol in enumerate(text):
+    for position, symbol in enumerate(_without_quotes(text)):
         depth += (symbol == "(") - (symbol == ")")
         if symbol == ")" and depth == 0:
             return position
@@ -678,8 +683,14 @@ def _closing_bracket(text: str) -> int | None:
 
 
 def _split_parameters(text: str) -> list[str]:
-    """Parts between commas. A comma inside brackets, `Число(5, 2)`, does not count."""
-    return [part.strip() for part in re.split(r",(?![^(]*\))", text)] if text.strip() else []
+    """Parts between commas. A comma inside brackets, `Число(5, 2)`, and inside «text» does not count."""
+    commas = [found.start() for found in re.finditer(r",(?![^(]*\))", _without_quotes(text))]
+    ends = [*commas, len(text)]
+    return (
+        [text[a:b].strip() for a, b in zip([0, *(c + 1 for c in commas)], ends, strict=True)]
+        if text.strip()
+        else []
+    )
 
 
 def _method(section: Section, where: Place) -> Method:
