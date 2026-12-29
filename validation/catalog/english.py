@@ -69,8 +69,6 @@ ENGLISH = {
     "Найти район заказа в «Тарифах доставки».": "Find the district of the order in the “Delivery rates”.",
     "чайник в 10:00 — срочная": "a kettle at 10:00 — express",
     "Тверская, 5 — центр": "Tverskaya, 5 — centre",
-    "**Отправка** — то, что находит службу и метку заказа.": "**Shipment** — something that finds the service and the label of an order.",
-    "**Отправка** — алгоритм, который находит службу и метку заказа.": "**Shipment** — an algorithm that finds the service and the label of an order.",
     "**Вход:**": "**Input:**",
     "**Выход:**": "**Output:**",
     "**Понятия:**": "**Terms:**",

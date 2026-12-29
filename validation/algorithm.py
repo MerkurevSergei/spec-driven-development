@@ -3,7 +3,7 @@
 Pure functions: text in, messages out. Another script, `wording.py`, checks the sentences. The parts of
 a document go in a fixed order:
 
-    **Имя** — алгоритм ….
+    \\# Purpose        one line, not required
     **Вход:**         table «Параметр | Описание | Обязателен»
     **Выход:**        table «Параметр | Описание»
     **Понятия:**      list `- **Имя** — описание.`, if the algorithm needs its own terms
@@ -47,7 +47,6 @@ from validation.words import (
 )
 
 CALL = re.compile(r"«([^«»]+)»\(([^()]*)\)")
-SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
 TERM = re.compile(r"- \*\*([^*]+)\*\* — .+\.")
 TITLE = re.compile(r"\A\s*#\s[^\n]*(?:\n|\Z)")
 STEP = re.compile(r"\*\*Шаг (\d+)\. (.+?)\*\*")
@@ -144,7 +143,6 @@ class Step:
 
 @dataclass
 class Algorithm:
-    definition: str = ""
     inputs: list[list[str]] = field(default_factory=list)
     outputs: list[list[str]] = field(default_factory=list)
     concepts: list[tuple[str, str]] = field(default_factory=list)  # the name and the whole line of a term
@@ -228,10 +226,11 @@ def blocks_of(text: str) -> list[str]:
 def parse(text: str) -> Algorithm:
     """Split a document into parts; everything out of place goes to `broken`."""
     found = Algorithm()
-    first, *rest = blocks_of(text)
-    found.definition = first
+    blocks = blocks_of(text)
+    if blocks[0] not in PARTS and not STEP.fullmatch(blocks[0]):  # the purpose of the algorithm
+        blocks = blocks[1:]
     part = ""  # the heading that still waits for its table or list
-    for block in rest:
+    for block in blocks:
         rows = table(block)
         if rows is None:
             step = STEP.fullmatch(block)
@@ -300,7 +299,7 @@ def check(
     """Check a document. algorithms: the other algorithms, name → text; known: objects and their fields."""
     found, report = parse(text), Report()
     others = {n.lower(): parse(t) for n, t in algorithms.items()}
-    _check_parts(name, found, report)
+    _check_parts(found, report)
     _check_names(found, report)
     _check_inputs(found, known or {}, report)
     filled: list[str] = []
@@ -327,13 +326,9 @@ def check(
     return report
 
 
-def _check_parts(name: str, found: Algorithm, report: Report) -> None:
+def _check_parts(found: Algorithm, report: Report) -> None:
     """The parts are present and in order, no empty cells."""
     report.errors += found.broken
-    if not re.match(rf"\*\*{re.escape(name)}\*\* — алгоритм\b.*\w", found.definition) or (
-        len(SENTENCE_END.findall(found.definition)) != 1 or not found.definition.endswith(".")
-    ):
-        report.error("definition-shape", f"определение: одно предложение «**{name}** — алгоритм …»")
     if not PARTS_ORDER.fullmatch(" ".join(found.order) + " "):
         report.error(
             "part-order",

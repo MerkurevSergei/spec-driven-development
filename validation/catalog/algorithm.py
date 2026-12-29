@@ -73,22 +73,6 @@ def change(
 
 CHECKS = [
     Check(
-        "definition-shape",
-        en=(
-            "The first line after the title defines the algorithm",
-            "One sentence holds the name, the word “algorithm” and the purpose.",
-        ),
-        ru=(
-            "Первая строка после заголовка определяет алгоритм",
-            "Одно предложение содержит название, слово «алгоритм» и назначение.",
-        ),
-        example=change(
-            good="**Отправка** — алгоритм, который",
-            bad="**Отправка** — то, что",
-            underline="то, что",
-        ),
-    ),
-    Check(
         "required-parts",
         en=(
             "An algorithm has an input, an output and at least one step",
