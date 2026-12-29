@@ -63,10 +63,13 @@ live-check button:focus-visible, live-check input:focus-visible + span { outline
 .filter { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: 1.75rem !important; }
 .filter > label { flex: 1 1 16rem; max-width: 24rem; margin: 0; }
 .filter input[type=search] { width: 100%; min-height: 2.75rem; padding: 0 .875rem; font: inherit; font-size: 1rem; color: var(--sl-color-white); background: transparent; border: 1px solid var(--sl-color-gray-4); border-radius: .5rem; }
-.filter fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
+.filter fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+/* A floated legend stands in one line with the tabs. */
+.filter legend { float: left; padding: 0; margin-inline-end: .25rem; font-size: .875rem; color: var(--sl-color-gray-3); }
 .filter fieldset label { margin: 0; position: relative; }
 .filter fieldset input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 .filter fieldset span { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: .5rem; font-size: .9375rem; color: var(--sl-color-gray-2); }
+.filter fieldset b { margin-inline-start: .35em; font-weight: inherit; font-variant-numeric: tabular-nums; }
 .filter fieldset input:checked + span { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); font-weight: 600; }
 .filter :focus-visible, .filter fieldset input:focus-visible + span { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
 .filter output { font-size: .875rem; color: var(--sl-color-gray-3); }

@@ -5,17 +5,17 @@ const t = (T as any)[lang];
 ---
 <form class="filter not-content" role="search" aria-label={t.filter}>
   <label><span class="sr-only">{t.find}</span><input type="search" placeholder={t.find} autocomplete="off" /></label>
-  <fieldset><legend class="sr-only">{t.level}</legend>
-    <label><input type="radio" name="level" value="" checked /><span>{t.fAll} {total}</span></label>
+  <fieldset><legend>{t.level}</legend>
+    <label><input type="radio" name="level" value="" checked /><span>{t.fAll} <b>{total}</b></span></label>
     {[['error', t.fErrors], ['question', t.fQuestions], ['unchecked', t.fUnchecked]].map(([level, name]) => levels[level] > 0 && levels[level] < total &&
-      <label><input type="radio" name="level" value={level} /><span>{name} {levels[level]}</span></label>)}
+      <label><input type="radio" name="level" value={level} /><span>{name} <b>{levels[level]}</b></span></label>)}
   </fieldset>
-  {Object.values(kinds).some((n) => n !== total) && <fieldset><legend class="sr-only">{t.kind}</legend>
-    <label><input type="radio" name="kind" value="" checked /><span>{t.kinds.all}</span></label>
+  {Object.values(kinds).filter((n) => (n as number) > 0).length > 1 && Object.values(kinds).some((n) => n !== total) && <fieldset><legend>{t.kind}</legend>
+    <label><input type="radio" name="kind" value="" checked /><span>{t.fAll} <b>{total}</b></span></label>
     {Object.entries(kinds).map(([kind, n]) => (n as number) > 0 &&
-      <label><input type="radio" name="kind" value={kind} /><span>{t.kinds[kind]} {n}</span></label>)}
+      <label><input type="radio" name="kind" value={kind} /><span>{t.kinds[kind]} <b>{n}</b></span></label>)}
   </fieldset>}
-  <output aria-live="polite" data-none={t.none} data-shown={t.shown}></output>
+  <output class="sr-only" aria-live="polite" data-none={t.none} data-shown={t.shown}></output>
 </form>
 <script>
   const form = document.querySelector<HTMLFormElement>('form.filter');
@@ -25,13 +25,16 @@ const t = (T as any)[lang];
     const rows = [...root.querySelectorAll<HTMLElement>('.groups li')], sections = [...root.querySelectorAll<HTMLElement>('.groups section')];
     const run = () => {
       const q = input.value.trim().toLowerCase(), data = new FormData(form), level = data.get('level') ?? '', kind = (data.get('kind') as string) ?? '';
-      let n = 0;
-      for (const c of rows) {
-        const ok = (!q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q)) && (!level || c.dataset.level === level) && (!kind || c.dataset.kinds!.split(' ').includes(kind));
-        c.hidden = !ok; if (ok) n++;
-      }
+      const found = rows.filter((c) => !q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q));
+      const fits = (c: HTMLElement, level: unknown, kind: string) => (!level || c.dataset.level === level) && (!kind || c.dataset.kinds!.split(' ').includes(kind));
+      const shown = new Set(found.filter((c) => fits(c, level, kind))), n = shown.size;
+      for (const c of rows) c.hidden = !shown.has(c);
+      // The number on a tab is the number of rules that a click on this tab shows.
+      for (const tab of form.querySelectorAll<HTMLInputElement>('input[type=radio]'))
+        tab.nextElementSibling!.querySelector('b')!.textContent = String(found.filter((c) => tab.name === 'level' ? fits(c, tab.value, kind) : fits(c, level, tab.value)).length);
       for (const s of sections) s.hidden = !s.querySelector('li:not([hidden])');
       for (const b of root.querySelectorAll<HTMLElement>('.groups .block')) b.hidden = !sections.some((s) => s.dataset.block === b.dataset.block && !s.hidden);
+      out.classList.toggle('sr-only', n > 0);
       out.textContent = n === 0 ? out.dataset.none! : q || level || kind ? out.dataset.shown!.replace('#', String(n)) : '';
     };
     form.addEventListener('input', run);
