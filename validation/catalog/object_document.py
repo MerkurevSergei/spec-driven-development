@@ -81,11 +81,11 @@ CHECKS = [
         where="any",
         en=(
             "The document starts with a title",
-            "The first line is `# Заголовок документа` (title of the document), only empty lines may stand above it.",
+            "The first line of the document is `# Заголовок документа` (title of the document).",
         ),
         ru=(
             "Документ начинается с заголовка",
-            "Первая строка — `# Заголовок документа`, выше допустимы только пустые строки.",
+            "Первая строка документа — `# Заголовок документа`.",
         ),
         example=change(
             good="# Задача\n\n",
@@ -150,6 +150,26 @@ CHECKS = [
                         "Дело из списка.",
                     ]
                 ),
+            ),
+        ),
+    ),
+    Check(
+        "no-repeated-empty-lines",
+        where="any",
+        en=(
+            "Empty lines do not repeat",
+            "One empty line stands between the parts of a document.",
+        ),
+        ru=(
+            "Пустые строки не повторяются подряд",
+            "Между частями документа стоит одна пустая строка.",
+        ),
+        example=change(
+            good=f"# Задача\n\n{DESCRIPTION}\n\n",
+            bad=f"# Задача\n\n\n\n{DESCRIPTION}\n\n",
+            shown=(
+                Part(["# Задача", "", "", "", "Дело из списка."]),
+                Part(["# Задача", "", "Дело из списка."]),
             ),
         ),
     ),

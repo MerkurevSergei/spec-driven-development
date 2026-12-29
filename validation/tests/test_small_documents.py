@@ -1,5 +1,6 @@
 """Small documents, one mistake in each: what the scripts say, and that they never stop with a traceback."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,7 +30,7 @@ def document(
     ]
     technical = "| Свойство | Значение |\n|---|---|\n| Вид | Сущность |\n| Модуль | `а.py` |\n"
     parts.append(f"## Техническое соответствие\n\n{technical}{tail}")
-    return "\n".join(part for part in parts if part)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(part for part in parts if part))
 
 
 def decide(title: str, *rows: str) -> str:
@@ -149,7 +150,7 @@ class SmallDocuments(unittest.TestCase):
             ),
             (
                 document(types=COLORS.replace("### Ц", "### Реквизиты")).replace(
-                    f"### Реквизиты\n\n{FIELDS}{NUMBER}", ""
+                    f"### Реквизиты\n\n{FIELDS}{NUMBER}\n", ""
                 ),
                 "required-sections",
             ),

@@ -159,6 +159,8 @@ def fragments(example: Example) -> tuple[str, str, str, str]:
         end += 1  # the empty line too
     while not example.only_heading and end and bad[-end].strip():
         end -= 1
+    if [line for line in bad if line.strip()] == [line for line in good if line.strip()]:
+        start -= 1  # only empty lines differ: the paragraph above them shows the place
     start = _paragraph(bad, start)
     if not all("".join(lines[start : len(lines) - end]).strip() for lines in (bad, good)):
         while start and not bad[start - 1].strip():
