@@ -54,6 +54,9 @@ class Example:
     file: str = "{title}.md"  # path of the document in the specification
     bad_file: str = ""  # when the path is what is wrong
     others: Others = ()  # more documents of the specification
+    only_heading: bool = (
+        False  # a paragraph under a heading is the matter: the page does not show what follows
+    )
 
 
 @dataclass(frozen=True)
@@ -152,7 +155,9 @@ def fragments(example: Example) -> tuple[str, str, str, str]:
     bad, good = example.bad.split("\n"), example.good.split("\n")
     start, end = _common(bad, good), _common(bad[::-1], good[::-1])
     end = min(end, len(bad) - start, len(good) - start)
-    while end and bad[-end].strip():
+    if example.only_heading:
+        end += 1  # the empty line too
+    while not example.only_heading and end and bad[-end].strip():
         end -= 1
     start = _paragraph(bad, start)
     if not all("".join(lines[start : len(lines) - end]).strip() for lines in (bad, good)):

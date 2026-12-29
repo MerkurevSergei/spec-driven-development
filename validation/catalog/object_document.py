@@ -141,13 +141,13 @@ CHECKS = [
             good=DESCRIPTION + "\n\n",
             bad="",
             underline="# Задача",
+            only_heading=True,
             shown=(
-                Part(["# Задача", "## Реквизиты и инварианты"]),
+                Part(["# Задача"]),
                 Part(
                     [
                         "# Задача",
                         "Дело из списка.",
-                        "## Реквизиты и инварианты",
                     ]
                 ),
             ),
@@ -167,6 +167,7 @@ CHECKS = [
             good=f"### СтатусЗадачи\n\n{STATUS_DESCRIPTION}\n\n",
             bad="### СтатусЗадачи\n\n",
             underline="### СтатусЗадачи",
+            only_heading=True,
             shown=(
                 Part(["### СтатусЗадачи"]),
                 Part(["### СтатусЗадачи", STATUS_DESCRIPTION]),
@@ -187,6 +188,7 @@ CHECKS = [
             good=f"### Закрыть()\n\n{CLOSE_DESCRIPTION}\n\n",
             bad="### Закрыть()\n\n",
             underline="### Закрыть()",
+            only_heading=True,
             shown=(
                 Part(["### Закрыть()"]),
                 Part(["### Закрыть()", CLOSE_DESCRIPTION]),
