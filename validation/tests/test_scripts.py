@@ -311,6 +311,7 @@ class Wording(unittest.TestCase):
             ("**Возврат** — ряд из нескольких заказов.", "сколько именно"),
             ("**Возврат** — ряд зaказов.", "латинская буква"),
             ("**Возврат** — ряд. TODO", "заглушка"),
+            ("**Возврат** — ряд. Срок ???", "заглушка"),
             ("**Возврат** — ряд.\n\n- **Склад** — часть города.", "«Склад» нигде не используется"),
         ):
             with self.subTest(question=question):
@@ -344,6 +345,18 @@ class CommandLine(unittest.TestCase):
         self.assertIn(
             "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n", out
         )
+
+    def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
+        task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")
+        for text, mark in (
+            (SHIPMENT.replace("**Выход:**", "Выход"), "**Вход:**"),
+            (task, "## Техническое соответствие"),
+        ):
+            with self.subTest(mark=mark):
+                name = text.partition("\n")[0].removeprefix("# ")
+                expected = self.run_on({f"{name}.md": text})
+                self.assertEqual(expected[0], 1)
+                self.assertEqual(self.run_on({f"{name}.md": text.replace(mark, f"{mark}  \t")}), expected)
 
     def test_questions_in_objects_and_in_proposed_changes(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}

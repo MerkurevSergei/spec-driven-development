@@ -14,8 +14,8 @@ from pathlib import Path
 from validation.document import INTEGRATIONS, PROPOSED
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
-ALGORITHM = re.compile(r"^\*\*Вход:\*\*$", re.MULTILINE)
-OBJECT = re.compile(r"^## Техническое соответствие$", re.MULTILINE)
+ALGORITHM = re.compile(r"^\*\*Вход:\*\*[ \t]*$", re.MULTILINE)
+OBJECT = re.compile(r"^##[ \t]+Техническое соответствие[ \t]*$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ def open_documents(paths: Sequence[Path]) -> Documents:
             raise SettingsError(f"{path}: нет такой папки или документа .md")
     full = [path.resolve() for path in paths]
     root = _root(full)
-    found = {path.relative_to(root): path.read_text(encoding="utf-8") for path in sorted(root.rglob("*.md"))}
+    found = {path.relative_to(root): _read(path, root) for path in sorted(root.rglob("*.md"))}
     texts = {path.as_posix(): text for path, text in found.items() if PROPOSED not in path.parts[:-1]}
     changes = {path.as_posix(): text for path, text in found.items() if PROPOSED in path.parts[:-1]}
 
@@ -72,6 +72,13 @@ def open_documents(paths: Sequence[Path]) -> Documents:
     # a section for all the proposed changes stays when the last of them is done
     settings = read_settings(root, [*texts, *changes, f"{PROPOSED}/*.md"])
     return Documents(texts, chosen, settings, proposed)
+
+
+def _read(path: Path, root: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise SettingsError(f"{path.relative_to(root).as_posix()}: файл не в кодировке UTF-8") from None
 
 
 def _root(paths: list[Path]) -> Path:

@@ -153,19 +153,28 @@ SECTIONS = [
             ),
             Group(
                 "ambiguous-expressions",
-                en=("Ambiguous expressions", "The list of expressions that cannot be checked."),
-                ru=("Неоднозначные выражения", "Перечень выражений, которые нельзя проверить."),
+                en=(
+                    "Ambiguous expressions",
+                    "Requirements for precise names and conditions, complete lists and an unambiguous choice.",
+                ),
+                ru=(
+                    "Неоднозначные выражения",
+                    "Требования к точности названий и условий, полноте перечней и однозначности выбора.",
+                ),
                 rules="no-vague-words no-escape-clauses closed-list no-open-choice no-pronouns exact-reference",
             ),
             Group(
                 "sentence-structure",
                 en=(
                     "Sentence structure",
-                    "Requirements for a sentence: one sentence describes one action and is a statement.",
+                    (
+                        "Requirements for the form and length of a sentence,"
+                        " and for the number of actions and conditions in a row of an algorithm."
+                    ),
                 ),
                 ru=(
                     "Построение предложений",
-                    "Требования к предложению: одно предложение описывает одно действие и записано утверждением.",
+                    "Требования к форме и длине предложения, к числу действий и условий в строке алгоритма.",
                 ),
                 rules="one-sentence one-action-per-row one-condition-per-row single-meaning-condition"
                 " no-parentheses no-questions length-limit",
@@ -242,11 +251,11 @@ SECTIONS = [
                 "constraints",
                 en=(
                     "Constraints and invariants",
-                    "Requirements for conditions that hold after every method.",
+                    "Requirements for limits of fields, checks of method parameters and invariants of a new object.",
                 ),
                 ru=(
                     "Ограничения и инварианты",
-                    "Требования к условиям, которые выполняются после каждого метода.",
+                    "Требования к ограничениям реквизитов, проверке параметров метода и инвариантам нового объекта.",
                 ),
                 rules="constraint-one-field no-limit-on-parameter true-as-time-goes defaults-keep-invariants",
             ),
@@ -274,11 +283,11 @@ SECTIONS = [
                 "selection",
                 en=(
                     "Selection of one value",
-                    "Requirements for choosing a value when no value or two values are found.",
+                    "Requirements for the action when a search finds nothing, and for the choice between equal values.",
                 ),
                 ru=(
                     "Выбор одного значения",
-                    "Требования к выбору значения, если значение не найдено или найдены два значения.",
+                    "Требования к действию, если поиск не дал результата, и к выбору одного из равных значений.",
                 ),
                 rules="nothing-found-is-covered tie-is-broken",
             ),
@@ -290,8 +299,17 @@ SECTIONS = [
             ),
             Group(
                 "failures",
-                en=("Failures and compensation", "Requirements for undoing changes after an error."),
-                ru=("Отказы и компенсации", "Требования к отмене изменений после ошибки."),
+                en=(
+                    "Failures and compensation",
+                    (
+                        "Requirements for keeping data unchanged when a method refuses,"
+                        " and for compensating completed steps after a failure."
+                    ),
+                ),
+                ru=(
+                    "Отказы и компенсации",
+                    "Требования к сохранению данных при отказе метода и к компенсации выполненных шагов при сбое.",
+                ),
                 rules="refusal-changes-nothing refusing-call-first step-undoes-its-changes last-step-no-undo"
                 " previous-only-in-undo",
             ),
@@ -386,8 +404,17 @@ SECTIONS = [
         groups=[
             Group(
                 "correctness",
-                en=("Correctness of an example", "Requirements for the result given in an example."),
-                ru=("Корректность примера", "Требования к результату, указанному в примере."),
+                en=(
+                    "Correctness of an example",
+                    (
+                        "Requirements for the result of a step in an algorithm example"
+                        " and for the input data in a method example."
+                    ),
+                ),
+                ru=(
+                    "Корректность примера",
+                    "Требования к результату шага в примере алгоритма и к входным данным в примере метода.",
+                ),
                 rules="known-values result-follows-conditions example-hits-its-row example-keeps-limits"
                 " split-is-declared stable-values",
             ),
