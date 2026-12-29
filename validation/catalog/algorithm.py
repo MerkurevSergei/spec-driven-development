@@ -123,7 +123,10 @@ CHECKS = [
     Check(
         "parameter-order",
         en=("Required parameters come first", "The order: yes, yes-if, no."),
-        ru=("Обязательные параметры указаны первыми", "Порядок: «да», «да, если …», «нет»."),
+        ru=(
+            "Обязательные параметры указаны первыми",
+            "Порядок: «да», «да, если …», «нет».",
+        ),
         example=change(
             place="адрес | да |",
             good="адрес | да |\n| Срок | Когда привезти | нет |",
@@ -168,7 +171,10 @@ CHECKS = [
             "Every concept of the algorithm is used",
             "A concept that the algorithm does not mention is removed.",
         ),
-        ru=("Каждое понятие алгоритма используется", "Понятие, которое в алгоритме не упомянуто, удаляют."),
+        ru=(
+            "Каждое понятие алгоритма используется",
+            "Понятие, которое в алгоритме не упомянуто, удаляют.",
+        ),
         example=change(
             good="- **Район** —",
             bad="- **Склад** —",
@@ -193,8 +199,14 @@ CHECKS = [
     ),
     Check(
         "no-early-use",
-        en=("A column is filled before it is used", "The row below fills the column “Zone”."),
-        ru=("Колонка заполнена до использования", "Колонку «Зона» заполняет строка ниже."),
+        en=(
+            "A column is filled before it is used",
+            "The row below fills the column “Zone”.",
+        ),
+        ru=(
+            "Колонка заполнена до использования",
+            "Колонку «Зона» заполняет строка ниже.",
+        ),
         example=change(
             good="Если заказ оформлен до полудня,",
             bad="Если зона заказа близко,",
@@ -203,8 +215,14 @@ CHECKS = [
     ),
     Check(
         "value-source",
-        en=("An action names the source of the value", "The action does not say which parts to add."),
-        ru=("Указано, откуда взять значение", "По действию неизвестно, какие части сложить."),
+        en=(
+            "An action names the source of the value",
+            "The action does not say which parts to add.",
+        ),
+        ru=(
+            "Указано, откуда взять значение",
+            "По действию неизвестно, какие части сложить.",
+        ),
         example=change(
             good=SUM,
             bad="Сложить части.",
@@ -233,9 +251,14 @@ CHECKS = [
             "There is data to check the condition",
             "The input has an order, but the order says nothing about the weather.",
         ),
-        ru=("Для проверки условия есть данные", "На входе есть заказ, но сведений о погоде в заказе нет."),
+        ru=(
+            "Для проверки условия есть данные",
+            "На входе есть заказ, но сведений о погоде в заказе нет.",
+        ),
         example=change(
-            good="Если заказ оформлен до полудня,", bad="Если погода ясная,", underline="погода ясная"
+            good="Если заказ оформлен до полудня,",
+            bad="Если погода ясная,",
+            underline="погода ясная",
         ),
     ),
     Check(
@@ -331,7 +354,10 @@ CHECKS = [
             "The table of an example has only columns of the algorithm",
             "No step fills the column “Warehouse”.",
         ),
-        ru=("Таблица примера содержит только колонки алгоритма", "Колонку «Склад» не заполняет ни один шаг."),
+        ru=(
+            "Таблица примера содержит только колонки алгоритма",
+            "Колонку «Склад» не заполняет ни один шаг.",
+        ),
         example=change(
             good="| № | Срочность | Зона | **Служба**",
             bad="| № | Срочность | Склад | **Служба**",
@@ -405,8 +431,14 @@ CHECKS = [
     ),
     Check(
         "nothing-found-is-covered",
-        en=("The case when a search finds nothing is described", "The price list may have no such district."),
-        ru=("Описан случай, когда поиск не дал результата", "Района из заказа может не быть в тарифах."),
+        en=(
+            "The case when a search finds nothing is described",
+            "The price list may have no such district.",
+        ),
+        ru=(
+            "Описан случай, когда поиск не дал результата",
+            "Района из заказа может не быть в тарифах.",
+        ),
         example=change(
             good=f"{FIND} | Тверская, 5 — центр |\n|  | {NOT_FOUND} |  |",
             bad=f"{FIND} | Тверская, 5 — центр |",
@@ -415,8 +447,14 @@ CHECKS = [
     ),
     Check(
         "tie-is-broken",
-        en=("The text says which of equal values to take", "Two districts can be equally near."),
-        ru=("Указано, какое из равных значений выбрать", "Два района могут быть на одинаковом расстоянии."),
+        en=(
+            "The text says which of equal values to take",
+            "Two districts can be equally near.",
+        ),
+        ru=(
+            "Указано, какое из равных значений выбрать",
+            "Два района могут быть на одинаковом расстоянии.",
+        ),
         example=change(
             place=FIND,
             good="Найти ближайший к адресу заказа район, а из равных — первый по алфавиту.",

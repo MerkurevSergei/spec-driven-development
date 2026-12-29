@@ -34,7 +34,14 @@ from validation.spec import (
     parts_of,
 )
 
-FUNCTIONS = {"Длина": 1, "Первый": 1, "КромеПервого": 1, "Последние": 2, "Отбор": 2, "Прежнее": 1}
+FUNCTIONS = {
+    "Длина": 1,
+    "Первый": 1,
+    "КромеПервого": 1,
+    "Последние": 2,
+    "Отбор": 2,
+    "Прежнее": 1,
+}
 
 Scope = dict[str, "Type | None"]  # name → its type; None: the type is not known without a run
 
@@ -102,7 +109,10 @@ class _Document:
         self.complete = not any(objects[name].unread for name in near)
 
     def check(self) -> None:
-        for title, fields in [("Реквизиты", self.object.fields), *self.object.nested.items()]:
+        for title, fields in [
+            ("Реквизиты", self.object.fields),
+            *self.object.nested.items(),
+        ]:
             for field in fields:
                 where = self.place.at(f"{title}: {field.name}")
                 self._type(field.type, where)
@@ -127,7 +137,11 @@ class _Document:
         if kind is None:
             return
         if kind.kind == "Ссылка" and kind.target not in self.types:
-            self._missing(where, "link-target-exists", f"ссылка на неизвестный тип «{kind.target}»")
+            self._missing(
+                where,
+                "link-target-exists",
+                f"ссылка на неизвестный тип «{kind.target}»",
+            )
         self._type(kind.item, where)
         self._expression(kind.default, {}, where)
         chosen = self.enumerations.get(kind.target or "")
@@ -140,7 +154,10 @@ class _Document:
         for parameter in method.parameters:
             self._type(parameter.type, where)
             if self.object.field(parameter.name):
-                where.error("parameter-not-a-field", f"имя параметра «{parameter.name}» уже есть у реквизита")
+                where.error(
+                    "parameter-not-a-field",
+                    f"имя параметра «{parameter.name}» уже есть у реквизита",
+                )
         self._type(method.answer, where)
         if self.object.external:
             return
@@ -152,7 +169,10 @@ class _Document:
             self._actions(row.compensation, scope, at_row)
             self._expression(row.answer, scope, at_row)
             if method.kind == "шаги" and row.step != number and not method.unread:
-                at_row.error("steps-in-order", f"номер шага {row.step}, а по порядку это шаг {number}")
+                at_row.error(
+                    "steps-in-order",
+                    f"номер шага {row.step}, а по порядку это шаг {number}",
+                )
         _check_answers(method, where)
         for parameter in method.parameters:
             if not method.unread and not any(parameter.name in _names_of(row) for row in method.rows):
@@ -193,13 +213,19 @@ class _Document:
                     self._expression(action.target, scope, where)
                 elif self.object.field(action.target.name) is None:
                     self._missing(
-                        where, "known-fields", f"присваивание в неизвестный реквизит «{action.target.name}»"
+                        where,
+                        "known-fields",
+                        f"присваивание в неизвестный реквизит «{action.target.name}»",
                     )
             elif isinstance(action, Do):
                 self._expression(action.call, scope, where)
             elif isinstance(action, ForEach):
                 items = self._expression(action.items, scope, where)
-                self._actions(action.actions, scope | {action.name: items.item if items else None}, where)
+                self._actions(
+                    action.actions,
+                    scope | {action.name: items.item if items else None},
+                    where,
+                )
 
     # --- expressions
     def _expression(self, node: Node | None, scope: Scope, where: Place) -> Type | None:
@@ -230,7 +256,11 @@ class _Document:
             return None
         found = next((field for field in fields if field.name == node.name), None)
         if found is None:
-            self._missing(where, "linked-field-exists", f"у «{owner.target}» нет реквизита «{node.name}»")
+            self._missing(
+                where,
+                "linked-field-exists",
+                f"у «{owner.target}» нет реквизита «{node.name}»",
+            )
             return None
         return _known(found.type)
 
@@ -258,7 +288,11 @@ class _Document:
         for argument in node.arguments:
             self._expression(argument, scope, where)
         if node.method not in owner.methods:
-            self._missing(where, "known-methods", f"у объекта {owner.name} нет метода «{node.method}»")
+            self._missing(
+                where,
+                "known-methods",
+                f"у объекта {owner.name} нет метода «{node.method}»",
+            )
             return None
         method = owner.methods[node.method]
         _check_count(node, len(method.parameters), where)
@@ -299,7 +333,8 @@ def _check_answers(method: Method, where: Place) -> None:
     """A method answers in every row or in none. A refusal is allowed everywhere."""
     if method.kind == "шаги" and method.answer:
         where.error(
-            "steps-do-not-answer", "в заголовке есть тип ответа, а у таблицы шагов нет колонки «Ответ»"
+            "steps-do-not-answer",
+            "в заголовке есть тип ответа, а у таблицы шагов нет колонки «Ответ»",
         )
         return
     for row in method.rows:

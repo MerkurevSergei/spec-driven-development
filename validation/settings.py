@@ -121,7 +121,10 @@ def _fits(document: str, section: str) -> bool:
 
 def _read(path: Path) -> configparser.ConfigParser:
     parser = configparser.ConfigParser(
-        delimiters=("=",), inline_comment_prefixes=("#",), interpolation=None, default_section=""
+        delimiters=("=",),
+        inline_comment_prefixes=("#",),
+        interpolation=None,
+        default_section="",
     )
     try:
         parser.read_string(path.read_text(encoding="utf-8-sig"))

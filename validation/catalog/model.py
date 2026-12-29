@@ -31,6 +31,8 @@ WHERE = {
     "action": ("algorithm",),
     "object": ("object",),
     "external": ("object",),
+    "described": ("object",),  # an entity or an external object
+    "change": ("object",),  # a proposed change
 }
 
 
@@ -81,10 +83,17 @@ def as_json(check: Check) -> dict[str, Any]:
         return [note for note in (*report.errors, *report.questions) if note.id == check.id]
 
     bad_file, others = example.bad_file or example.file, example.others
-    found_by, report, after = CHECK, script(example, example.bad, bad_file), script(example, example.good)
+    found_by, report, after = (
+        CHECK,
+        script(example, example.bad, bad_file),
+        script(example, example.good),
+    )
     if not about(report):
         found_by = CASES
-        report, after = picking(example.bad, bad_file, others), picking(example.good, example.file, others)
+        report, after = (
+            picking(example.bad, bad_file, others),
+            picking(example.good, example.file, others),
+        )
     found, left = about(report), about(after)
     if not found or left:
         raise BadExample(f"{check.id}: the bad example gives {report}, the good one gives {left}")
@@ -93,7 +102,10 @@ def as_json(check: Check) -> dict[str, Any]:
         "foundBy": found_by,
         "level": "error" if found[0] in report.errors else "question",
         "message": found[0].text,
-        "run": {"language": "JavaScript" if check.id in javascript.RULES else "Python", **_editor(example)},
+        "run": {
+            "language": "JavaScript" if check.id in javascript.RULES else "Python",
+            **_editor(example),
+        },
         **_page(check),
     }
 
@@ -107,7 +119,12 @@ def _editor(example: Example) -> dict[str, Any]:
     """What a reader can change and check on the page. The path is there only when it is what is wrong."""
     _, bad, good, _ = fragments(example)
     paths = {"badFile": example.bad_file, "goodFile": example.file} if example.bad_file else {}
-    return {"bad": bad, "good": good, "at": _place(bad, good, example.underline), **paths}
+    return {
+        "bad": bad,
+        "good": good,
+        "at": _place(bad, good, example.underline),
+        **paths,
+    }
 
 
 def _place(bad: str, good: str, underline: str) -> int:
@@ -148,6 +165,17 @@ def fragments(example: Example) -> tuple[str, str, str, str]:
     if example.underline not in "\n".join(bad[start : len(bad) - end]):  # the reader has to see it too
         for at in [n for n, line in enumerate(bad) if example.underline in line][:1]:
             start, end = min(start, at), min(end, len(bad) - at - 1)
+    kept = good[start : len(good) - end]
+    if (
+        kept[0].startswith("#")
+        and bad[start : len(bad) - end][-len(kept) :] == kept
+        and len(kept) < len(bad) - end - start
+    ):
+        end += len(kept)  # the good one only lacks something: show the part above it, not the next heading
+        while start and not bad[start].startswith("#"):
+            start -= 1
+        if bad[start : len(bad) - end] and good[start : len(good) - end] == []:
+            start = next(n for n in range(start - 1, -1, -1) if bad[n].startswith("#"))
     before, after = bad[:start], bad[len(bad) - end :]
     return (
         "".join(f"{line}\n" for line in before),
@@ -178,7 +206,13 @@ def _unchecked(check: Check) -> dict[str, Any]:
         raise BadExample(f"{check.id}: a script already finds it, remove checked=False: {found}")
     if script(example, example.good).errors:
         raise BadExample(f"{check.id}: the good example has errors")
-    return {"steps": [], "foundBy": "", "level": "unchecked", "message": "", **_page(check)}
+    return {
+        "steps": [],
+        "foundBy": "",
+        "level": "unchecked",
+        "message": "",
+        **_page(check),
+    }
 
 
 def _page(check: Check) -> dict[str, Any]:
@@ -203,7 +237,12 @@ def difference(bad: str, good: str) -> tuple[Part, Part]:
     changes = [
         o for o in difflib.SequenceMatcher(None, b, a, autojunk=False).get_opcodes() if o[0] != "equal"
     ]
-    good_from, good_to, bad_from, bad_to = changes[0][1], changes[-1][2], changes[0][3], changes[-1][4]
+    good_from, good_to, bad_from, bad_to = (
+        changes[0][1],
+        changes[-1][2],
+        changes[0][3],
+        changes[-1][4],
+    )
     # a row that continues the column above, or a row that only one side has, needs the row above
     while good_from and _is_row(b[good_from - 1]) and not _is_line(b[good_from - 1]):
         one_side = good_from == good_to or bad_from == bad_to

@@ -106,7 +106,10 @@ def _what_is_off(documents: Documents, checked: list[str]) -> list[str]:
             lines.append(line if len(same) == 1 else f"{line} — {whose}")
     skipped = len(documents.chosen) - len(checked)
     return (
-        [*lines, f"Пропущено документов: {skipped}, в {FILE} у них все правила выключены"]
+        [
+            *lines,
+            f"Пропущено документов: {skipped}, в {FILE} у них все правила выключены",
+        ]
         if skipped
         else lines
     )

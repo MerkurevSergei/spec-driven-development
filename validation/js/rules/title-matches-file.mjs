@@ -1,7 +1,9 @@
 // The title of the document is the name of its file. The site and the commands of a project run this file.
 export default function check(text, file) {
-  const titles = text.split(/\r\n|\r|\n/).map((line) => line.match(/^#\s+(.*)$/)).filter(Boolean);
-  if (!titles.length) return []; // title-first says it
-  const title = titles.at(-1)[1].trim(), name = file.split('/').at(-1).replace(/(?<=.)\.[^.]+$/, '');
-  return title === name ? [] : [`заголовок «${title}» не совпадает с именем файла`];
+  const first = text.replace(/^\uFEFF/, '').split(/\r\n|[\r\n\u2028\u2029]/).find((line) => line.trim());
+  const title = first?.match(/^#\s+(\S.*)$/)?.[1].trim();
+  if (!title) return []; // title-first says it
+  const name = file.split('/').at(-1).replace(/(?<=.)\.[^.]+$/, '');
+  // macOS writes «й» in names of files as two signs
+  return title.normalize('NFC') === name.normalize('NFC') ? [] : [`заголовок «${title}» не совпадает с именем файла`];
 }

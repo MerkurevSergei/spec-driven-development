@@ -77,7 +77,10 @@ CHECKS = [
     ),
     Check(
         "no-double-negation",
-        en=("A sentence has no double negation", "Two negatives in one sentence are easy to misread."),
+        en=(
+            "A sentence has no double negation",
+            "Two negatives in one sentence are easy to misread.",
+        ),
         ru=(
             "Предложение не содержит двойного отрицания",
             "Два «не» в одном предложении легко понять неверно.",
@@ -110,7 +113,10 @@ CHECKS = [
             "“Each” is followed by the name of the thing",
             "Without the name it is not known what the rule applies to.",
         ),
-        ru=("После «каждый» указан предмет", "Без названия предмета неизвестно, к чему относится правило."),
+        ru=(
+            "После «каждый» указан предмет",
+            "Без названия предмета неизвестно, к чему относится правило.",
+        ),
         example=act(
             good="Записать каждый адрес.",
             bad="Записать каждый.",
@@ -167,8 +173,14 @@ CHECKS = [
     ),
     Check(
         "closed-list",
-        en=("A list is complete", "After “etc.” the reader decides what else is in the list."),
-        ru=("Перечень приведён полностью", "После «и т. п.» состав перечня определяет читатель."),
+        en=(
+            "A list is complete",
+            "After “etc.” the reader decides what else is in the list.",
+        ),
+        ru=(
+            "Перечень приведён полностью",
+            "После «и т. п.» состав перечня определяет читатель.",
+        ),
         example=act(
             good="Сложить адрес, зону и службу.",
             bad="Сложить адрес, зону и т. п.",
@@ -177,8 +189,14 @@ CHECKS = [
     ),
     Check(
         "no-vague-words",
-        en=("Subjective words are not used", "“Suitable” is an opinion and cannot be checked."),
-        ru=("Оценочные слова не используются", "«Подходящий» — это оценка. Проверить оценку нельзя."),
+        en=(
+            "Subjective words are not used",
+            "“Suitable” is an opinion and cannot be checked.",
+        ),
+        ru=(
+            "Оценочные слова не используются",
+            "«Подходящий» — это оценка. Проверить оценку нельзя.",
+        ),
         example=act(
             good="Выбрать службу по зоне.",
             bad="Выбрать подходящую службу.",
@@ -203,7 +221,10 @@ CHECKS = [
     ),
     Check(
         "exact-amount",
-        en=("Amounts and frequencies are exact", "“Several” is two for one reader and five for another."),
+        en=(
+            "Amounts and frequencies are exact",
+            "“Several” is two for one reader and five for another.",
+        ),
         ru=(
             "Количество и частота указаны точно",
             "«Несколько» для одного читателя означает два, для другого — пять.",
@@ -216,8 +237,14 @@ CHECKS = [
     ),
     Check(
         "full-comparison",
-        en=("A comparison names both sides", "“Cheaper” does not say what to compare with."),
-        ru=("В сравнении указана каждая сторона", "По слову «дешевле» неизвестно, с чем сравнивать."),
+        en=(
+            "A comparison names both sides",
+            "“Cheaper” does not say what to compare with.",
+        ),
+        ru=(
+            "В сравнении указана каждая сторона",
+            "По слову «дешевле» неизвестно, с чем сравнивать.",
+        ),
         example=act(
             good="Выбрать службу дешевле почты.",
             bad="Выбрать службу дешевле.",
@@ -231,14 +258,26 @@ CHECKS = [
             "The first sentence defines the term",
             "The form of a definition: the term, a dash, an explanation.",
         ),
-        ru=("Первое предложение определяет термин", "Форма определения: термин, тире, объяснение."),
-        example=term(good="**Возврат** — заказ, который вернул покупатель.", bad="Покупатель вернул заказ."),
+        ru=(
+            "Первое предложение определяет термин",
+            "Форма определения: термин, тире, объяснение.",
+        ),
+        example=term(
+            good="**Возврат** — заказ, который вернул покупатель.",
+            bad="Покупатель вернул заказ.",
+        ),
     ),
     Check(
         "one-definition",
         where="prose",
-        en=("A term is defined once", "After an edit of one definition the other stays outdated."),
-        ru=("Термин определён один раз", "После правки одного определения второе останется старым."),
+        en=(
+            "A term is defined once",
+            "After an edit of one definition the other stays outdated.",
+        ),
+        ru=(
+            "Термин определён один раз",
+            "После правки одного определения второе останется старым.",
+        ),
         example=term(
             good="**Возврат** — ряд цен из «Тарифов доставки».",
             bad="**Возврат** — ряд.\n\n- **Тарифы доставки** — цены.",
@@ -248,7 +287,10 @@ CHECKS = [
     Check(
         "term-is-used",
         where="prose",
-        en=("A defined term is used in the documents", "A term that no document needs is removed."),
+        en=(
+            "A defined term is used in the documents",
+            "A term that no document needs is removed.",
+        ),
         ru=(
             "Определённый термин используется в документах",
             "Термин, который не нужен ни одному документу, удаляют.",
@@ -262,7 +304,10 @@ CHECKS = [
     Check(
         "definition-says-what",
         where="prose",
-        en=("A definition names what the thing is", "“Not an order” fits any other thing."),
+        en=(
+            "A definition names what the thing is",
+            "“Not an order” fits any other thing.",
+        ),
         ru=(
             "Определение называет признаки предмета",
             "Определение «не заказ» подходит к каждому предмету, кроме заказа.",
@@ -275,8 +320,14 @@ CHECKS = [
     ),
     Check(
         "no-stubs",
-        en=("The text has no marks of unfinished work", "An unfinished rule cannot be carried out."),
-        ru=("Текст не содержит пометок о незаконченной работе", "Незаконченное правило нельзя выполнить."),
+        en=(
+            "The text has no marks of unfinished work",
+            "An unfinished rule cannot be carried out.",
+        ),
+        ru=(
+            "Текст не содержит пометок о незаконченной работе",
+            "Незаконченное правило нельзя выполнить.",
+        ),
         example=about(
             good="Покупка: товар и адрес",
             bad="Покупка (уточнить)",
@@ -333,7 +384,10 @@ CHECKS = [
     ),
     Check(
         "no-history",
-        en=("The document has no history of changes", "Git keeps the history of decisions."),
+        en=(
+            "The document has no history of changes",
+            "Git keeps the history of decisions.",
+        ),
         ru=("Документ не содержит истории изменений", "Историю решений хранит git."),
         example=about(
             good="Покупка: товар и адрес",
@@ -343,8 +397,14 @@ CHECKS = [
     ),
     Check(
         "no-repeats",
-        en=("Sentences are not repeated", "After an edit one of the two places stays outdated."),
-        ru=("Предложения не повторяются", "При правке одно из двух мест останется старым."),
+        en=(
+            "Sentences are not repeated",
+            "After an edit one of the two places stays outdated.",
+        ),
+        ru=(
+            "Предложения не повторяются",
+            "При правке одно из двух мест останется старым.",
+        ),
         example=term(
             good="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата.",
             bad="**Возврат** — ряд заказов. Каждый возврат относится к одному заказу и хранит причину возврата. Каждый возврат относится к одному заказу и хранит причину возврата.",
@@ -374,7 +434,10 @@ CHECKS = [
             "Words are spelled correctly",
             "The word is neither in the dictionary nor in the other documents.",
         ),
-        ru=("Слова написаны без ошибок", "Этого слова нет ни в словаре, ни в других документах."),
+        ru=(
+            "Слова написаны без ошибок",
+            "Этого слова нет ни в словаре, ни в других документах.",
+        ),
         example=term(
             good="**Возврат** — ряд заказов.",
             bad="**Возврат** — ряд закказов.",
@@ -416,8 +479,15 @@ CHECKS = [
     Check(
         "unit-is-named",
         en=("A number has a unit", "A term of “2” can mean two hours or two days."),
-        ru=("У числа указана единица измерения", "Срок «2» может означать два часа или два дня."),
-        example=about(good="Заявка: срок ответа 2 часа", bad="Заявка: срок ответа 2", underline="2"),
+        ru=(
+            "У числа указана единица измерения",
+            "Срок «2» может означать два часа или два дня.",
+        ),
+        example=about(
+            good="Заявка: срок ответа 2 часа",
+            bad="Заявка: срок ответа 2",
+            underline="2",
+        ),
         checked=False,
     ),
     Check(
@@ -431,13 +501,21 @@ CHECKS = [
             "Скидка 10 % от цены товара и от суммы заказа — разные числа.",
         ),
         example=act(
-            good="Записать скидку 10 % от суммы заказа.", bad="Записать скидку 10 %.", underline="10 %"
+            good="Записать скидку 10 % от суммы заказа.",
+            bad="Записать скидку 10 %.",
+            underline="10 %",
         ),
     ),
     Check(
         "exact-time",
-        en=("The time is exact", "“In time” cannot be checked. Give a period or an event."),
-        ru=("Срок указан точно", "Слово «вовремя» нельзя проверить. Нужен срок или событие."),
+        en=(
+            "The time is exact",
+            "“In time” cannot be checked. Give a period or an event.",
+        ),
+        ru=(
+            "Срок указан точно",
+            "Слово «вовремя» нельзя проверить. Нужен срок или событие.",
+        ),
         example=about(
             good="Заявка: ответ приходит за 2 часа",
             bad="Заявка: ответ приходит вовремя",

@@ -76,11 +76,17 @@ class Names(unittest.TestCase):
 
     def test_parameter_named_as_a_field(self) -> None:
         self.refuses(
-            "«Сумма» уже есть у реквизита", "Задать(Сумма: Число(5))", "| Задать | — | Сумма := Сумма | — |"
+            "«Сумма» уже есть у реквизита",
+            "Задать(Сумма: Число(5))",
+            "| Задать | — | Сумма := Сумма | — |",
         )
 
     def test_parameter_twice(self) -> None:
-        self.refuses("«А» повторяется", "Задать(А: Число(5), А: Число(5))", "| Задать | — | Сумма := А | — |")
+        self.refuses(
+            "«А» повторяется",
+            "Задать(А: Число(5), А: Число(5))",
+            "| Задать | — | Сумма := А | — |",
+        )
 
     def test_unknown_type(self) -> None:
         self.refuses(
@@ -112,7 +118,12 @@ class Names(unittest.TestCase):
         self.refuses("номер шага 2, а по порядку это шаг 1", "Провести()", rows, STEPS)
 
     def test_step_number_in_words(self) -> None:
-        self.refuses("а не «один»", "Провести()", "| Оплата | один | — | Статус := Оплачен | — |", STEPS)
+        self.refuses(
+            "а не «один»",
+            "Провести()",
+            "| Оплата | один | — | Статус := Оплачен | — |",
+            STEPS,
+        )
 
     def test_default_from_another_enumeration(self) -> None:
         other = "### Оплата\n\n\\# Стадии оплаты.\n\n| Имя | Описание |\n|---|---|\n| Возвращена | Деньги ушли |\n\n"

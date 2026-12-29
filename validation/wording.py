@@ -14,7 +14,15 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
-from validation.algorithm import CALL, STEP_HEAD, Action, blocks_of, parse, table, without_title
+from validation.algorithm import (
+    CALL,
+    STEP_HEAD,
+    Action,
+    blocks_of,
+    parse,
+    table,
+    without_title,
+)
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -64,7 +72,17 @@ AMOUNT = re.compile(
     r"\b(?:несколько|нескольких|много|мало|некотор[а-я]+|иногда|часто|редко|примерно|около|регулярно|периодически)\b"
 )
 MEASURES = frozenset(
-    {"большой", "маленький", "крупный", "мелкий", "дорогой", "дешевый", "долгий", "короткий", "высокий"}
+    {
+        "большой",
+        "маленький",
+        "крупный",
+        "мелкий",
+        "дорогой",
+        "дешевый",
+        "долгий",
+        "короткий",
+        "высокий",
+    }
     | {"низкий"}
 )
 NUMBER = r"\d[\d\s]*(?:[.,:]\d+)?\s*(?:[а-я%₽$€]+\s+){0,2}"  # with a unit: «1000 рублей», «9:00»
@@ -74,7 +92,20 @@ LIMIT_IN_CONDITION = re.compile(rf"\bдо\s+{NUMBER}|(?<![\d.])\d+\s*–\s*\d+(?
 ENDS_ARE_NAMED = re.compile(r"\b(?:включительно|включая|исключая)\b")
 PERCENT = re.compile(r"(\S*)\s+(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))\s*([^.,;:()\d]*)")
 COMPARED = frozenset(
-    {"больше", "меньше", "более", "менее", "выше", "ниже", "превышает", "до", "от", "равен", "равна", "равно"}
+    {
+        "больше",
+        "меньше",
+        "более",
+        "менее",
+        "выше",
+        "ниже",
+        "превышает",
+        "до",
+        "от",
+        "равен",
+        "равна",
+        "равно",
+    }
     | {"равны", "≥", "≤", ">", "<", "="}
 )
 SOON = re.compile(
@@ -85,7 +116,10 @@ SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 # Roman numerals, sizes of clothes and forms that nobody reads in full
 KNOWN_FORM = re.compile(r"[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
 DOUBLE_NOT = re.compile(r"\bне может не\b|\bнельзя не\b")
-STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$", re.IGNORECASE)
+STUB = re.compile(
+    r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$",
+    re.IGNORECASE,
+)
 FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
 OPTIONAL_TYPE = re.compile(
@@ -97,7 +131,8 @@ ASKED = re.compile(r"(?<!\?)\?+(?![^\W_]|[?/=&])")  # not a part of an address
 MIXED = re.compile(r"[а-яё][a-z]|[a-z][а-яё]", re.IGNORECASE)
 # «09.00» is a time and «12.50» is a price
 HISTORY = re.compile(
-    r"\b(?:\d{1,2}\.\d{2}\.\d{4}|[0-3]\d\.(?:0[1-9]|1[0-2]))\b(?!\.\d)|владел(?:ец|ьца) решил", re.IGNORECASE
+    r"\b(?:\d{1,2}\.\d{2}\.\d{4}|[0-3]\d\.(?:0[1-9]|1[0-2]))\b(?!\.\d)|владел(?:ец|ьца) решил",
+    re.IGNORECASE,
 )
 
 
@@ -162,7 +197,12 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
     report = Report()
     for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
         bare = re.sub(r"`[^`]*`", _blank, line)
-        for allowed in (INNER_QUOTE, INNER_QUOTE, LINK_ADDRESS, OPTIONAL_TYPE):  # twice: «Удалить «Лампу»?»
+        for allowed in (
+            INNER_QUOTE,
+            INNER_QUOTE,
+            LINK_ADDRESS,
+            OPTIONAL_TYPE,
+        ):  # twice: «Удалить «Лампу»?»
             bare = allowed.sub(_blank, bare)
         for mark in ASKED.finditer(bare):
             if len(mark[0]) > 2 and not stubs:
@@ -412,7 +452,10 @@ def _check_first(name: str, is_algorithm: bool, text: str, report: Report) -> No
     if not is_algorithm and not first.startswith(f"**{name}** — "):
         report.question("definition-first", f"первая фраза — «**{name}** — род понятия и отличие»")
     if first.partition(" — ")[2].startswith("не "):
-        report.question("definition-says-what", "определение говорит, что это, а не чем это не является")
+        report.question(
+            "definition-says-what",
+            "определение говорит, что это, а не чем это не является",
+        )
 
 
 def bold_names(text: str) -> list[str]:

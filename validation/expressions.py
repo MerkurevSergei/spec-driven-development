@@ -38,9 +38,32 @@ _TOKEN = re.compile(
     re.VERBOSE,
 )
 _DATE = re.compile(r"\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{4})\b")
-_KEYWORDS = {"не", "и", "или", "Истина", "Ложь", "null", "Сейчас", "Ошибка", "Для", "каждого", "из", "Дата"}
+_KEYWORDS = {
+    "не",
+    "и",
+    "или",
+    "Истина",
+    "Ложь",
+    "null",
+    "Сейчас",
+    "Ошибка",
+    "Для",
+    "каждого",
+    "из",
+    "Дата",
+}
 _KINDS = {"name": "имя", "text": "строка", "number": "число"}  # for the messages
 _SIMPLE_CALLS = {"Длина"}
+OPPOSITE = {
+    "=": "≠",
+    "≠": "=",
+    "<": "≥",
+    "≥": "<",
+    ">": "≤",
+    "≤": ">",
+    "∈": "∉",
+    "∉": "∈",
+}
 
 
 def is_empty(cell: str) -> bool:
@@ -88,7 +111,7 @@ def check_simple(condition: Node | None, where: Place) -> None:
         if isinstance(node, Call) and (node.owner is not None or node.method not in _SIMPLE_CALLS):
             where.error(
                 "no-calls-in-conditions",
-                f"в условии вызов «{node.method}»; вызовы допустимы только в действиях и ответах",
+                f"в условии вызов «{node.method}»; из вызовов в условии допустима только «Длина»",
             )
 
 
@@ -165,7 +188,7 @@ class _Parser:
         if isinstance(node, Compare):
             self.where.error(
                 "no-not-before-comparison",
-                f"«не» перед сравнением в «{self.text}» — напишите «≠» или «∉», например «Статус ≠ Закрыта»",
+                f"«не» перед сравнением в «{self.text}» — вместо «не» и «{node.sign}» напишите «{OPPOSITE[node.sign]}»",
             )
         return Not(node)
 
@@ -218,7 +241,8 @@ class _Parser:
             self.take()
         elif not self.at(closing):
             self.where.stop(
-                "known-notation", f"перед «{self.current[1] or 'конец'}» в «{self.text}» нет «{sign}»"
+                "known-notation",
+                f"перед «{self.current[1] or 'конец'}» в «{self.text}» нет «{sign}»",
             )
 
     def primary(self) -> Node:
@@ -297,9 +321,13 @@ class _Parser:
             self.take()
             if not isinstance(target, (Name, Attribute)):
                 self.where.stop(
-                    "action-does-something", f"слева от := должен быть реквизит, а не «{self.text}»"
+                    "action-does-something",
+                    f"слева от := должен быть реквизит, а не «{self.text}»",
                 )
             return Assign(target, self.expression())
         if not isinstance(target, Call):
-            self.where.stop("action-does-something", f"действие «{self.text}» — не присваивание и не вызов")
+            self.where.stop(
+                "action-does-something",
+                f"действие «{self.text}» — не присваивание и не вызов",
+            )
         return Do(target)

@@ -44,7 +44,11 @@ class Algorithm(unittest.TestCase):
 
     def test_errors(self) -> None:
         for old, new, error in (
-            ("| № | Заказ | **Срочность**", "| № | Тон | **Срочность**", "нет колонки «Заказ»"),
+            (
+                "| № | Заказ | **Срочность**",
+                "| № | Тон | **Срочность**",
+                "нет колонки «Заказ»",
+            ),
         ):
             with self.subTest(error=error):
                 self.assertIn(old, SHIPMENT)
@@ -52,7 +56,11 @@ class Algorithm(unittest.TestCase):
 
     def test_rows_and_values(self) -> None:
         for old, new, error in (
-            ("`лампа` | `на складе`", "`лампа` | `под заказ`", "по условиям `на складе`"),
+            (
+                "`лампа` | `на складе`",
+                "`лампа` | `под заказ`",
+                "по условиям `на складе`",
+            ),
             ("| 1.2 | Чайник и лампа", "| 1.2 | Лампа", "в «Заказ» раньше стояло"),
             ("| 1.2 |", "| 1.3 |", "строки — 1, 2, 3 по запускам"),
         ):
@@ -101,10 +109,17 @@ class Algorithm(unittest.TestCase):
             ("Записать цену товара.", "", ""),
             ("Если у товара есть вес, записать вес товара.", "", ""),
             ("Записать цену каждого товара.", "", ""),
-            ("Если у товара нет скидки, записать цену товара.", "", "выбор между полями"),
+            (
+                "Если у товара нет скидки, записать цену товара.",
+                "",
+                "выбор между полями",
+            ),
         ):
             report = shipment(SHIPMENT.replace(SUM, action))
-            for expected, notes in ((error, report.errors), (question, report.questions)):
+            for expected, notes in (
+                (error, report.errors),
+                (question, report.questions),
+            ):
                 about = [note.text for note in notes if "«Товар»" in note.text]
                 with self.subTest(action=action):
                     self.assertEqual([expected in note for note in about], [True] if expected else [])
@@ -120,7 +135,8 @@ class Wording(unittest.TestCase):
                 errors = wording.check("Отправка", True, SHIPMENT.replace(SUM, action), OTHERS).errors
                 self.assertTrue(any(error in e.text for e in errors), errors)
                 self.assertEqual(
-                    wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors, []
+                    wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors,
+                    [],
                 )
 
     def test_questions(self) -> None:
@@ -153,7 +169,10 @@ class Wording(unittest.TestCase):
             ("| Срочная | Булево? |", False),
             ("Показать «Удалить заказ «Лампа»?».", False),
             ("Показать «Удалить?» Кто показывает?", True),
-            ("Вызвать [закрытие](Заказ.md#Закрыть(Вес:%20Число(5,%202),%20Срок:%20Дата?)).", False),
+            (
+                "Вызвать [закрытие](Заказ.md#Закрыть(Вес:%20Число(5,%202),%20Срок:%20Дата?)).",
+                False,
+            ),
             ("Открыть /orders?page=1.", False),
             ("Комиссия ?%.", True),
             ("Открыть https://example.com/orders?$top=5.", False),
@@ -166,7 +185,8 @@ class Wording(unittest.TestCase):
             with self.subTest(text=text):
                 report = wording.check("Доставка", True, f"# Доставка\n\n{text}\n", OTHERS)
                 self.assertEqual(
-                    [n.id for n in report.errors if n.id == "no-questions"], ["no-questions"] * asked
+                    [n.id for n in report.errors if n.id == "no-questions"],
+                    ["no-questions"] * asked,
                 )
                 notes = wording.check("Доставка", False, f"# Доставка\n\n{text}\n", OTHERS)
                 self.assertEqual([n.id for n in notes.errors if n.id == "no-questions"], [])
@@ -196,12 +216,21 @@ class Wording(unittest.TestCase):
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
         self.assertEqual(self.asked(text), ["Кто оплачивает «Доставку»?", "Когда?"])
-        self.assertEqual(self.asked("| Зона | «Центр» входит в зону? | да |"), ["«Центр» входит в зону?"])
+        self.assertEqual(
+            self.asked("| Зона | «Центр» входит в зону? | да |"),
+            ["«Центр» входит в зону?"],
+        )
         self.assertEqual(self.asked("Склад закрыт. «Срочная» нужна?"), ["«Срочная» нужна?"])
         self.assertEqual(self.asked("| Вес | Вес посылки | ? |"), ["| Вес | Вес посылки | ?"])
         row = "| ДатаЗакрытия | Когда закрыта; пусто, пока открыта | Дата? | ? |"
-        self.assertEqual(self.asked(row), ["| ДатаЗакрытия | Когда закрыта…сто, пока открыта | Дата? | ?"])
-        self.assertEqual(self.asked(f"Нужен ли {'склад ' * 20}?"), [f"Нужен ли {'склад ' * 20}"[:60] + "…"])
+        self.assertEqual(
+            self.asked(row),
+            ["| ДатаЗакрытия | Когда закрыта…сто, пока открыта | Дата? | ?"],
+        )
+        self.assertEqual(
+            self.asked(f"Нужен ли {'склад ' * 20}?"),
+            [f"Нужен ли {'склад ' * 20}"[:60] + "…"],
+        )
 
     def asked(self, text: str, is_algorithm: bool = False, stubs: bool = False) -> list[str]:
         found = wording.check_questions(text, is_algorithm, stubs).errors
@@ -209,10 +238,17 @@ class Wording(unittest.TestCase):
 
     def test_questions_of_a_proposed_change(self) -> None:
         step = "| Изменение | Заполняется | Действие | Пример |\n|---|---|---|---|\n"
-        self.assertEqual(self.asked(f"{step}| Добавить | Просьба | Найти просьбу. | Can you help? |"), [])
-        self.assertEqual(self.asked(f"{step}| Добавить | Просьба | Нужна? | Can you help? |"), ["Нужна?"])
         self.assertEqual(
-            self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"), []
+            self.asked(f"{step}| Добавить | Просьба | Найти просьбу. | Can you help? |"),
+            [],
+        )
+        self.assertEqual(
+            self.asked(f"{step}| Добавить | Просьба | Нужна? | Can you help? |"),
+            ["Нужна?"],
+        )
+        self.assertEqual(
+            self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"),
+            [],
         )
         self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
 
@@ -230,7 +266,8 @@ class Wording(unittest.TestCase):
                 found = wording.check("Отправка", True, SHIPMENT.replace(old, new, 1), OTHERS).errors
                 self.assertEqual([n.id for n in found].count("no-questions"), asked)
         bold = SHIPMENT.replace(
-            "| Заполняется | Действие | Пример |", "| **Заполняется** | **Действие** | **Пример** |"
+            "| Заполняется | Действие | Пример |",
+            "| **Заполняется** | **Действие** | **Пример** |",
         )
         self.assertEqual(self.asked(bold.replace("Тверская, 5 — центр", "Can you help?"), True), [])
         numbered = "| № | Описание |\n|---|---|\n| 1 | Кто платит? |"
@@ -258,14 +295,23 @@ class Wording(unittest.TestCase):
                 "Для крупного заказа нужна машина. **Крупный заказ** — заказ от 10 коробок.",
                 ["measure-has-limit"],
             ),
-            ("**Крупный заказ** — заказ от 10 коробок.\n\nДля крупного заказа нужна машина.", []),
+            (
+                "**Крупный заказ** — заказ от 10 коробок.\n\nДля крупного заказа нужна машина.",
+                [],
+            ),
             ("Ответить немедленно.", ["exact-time"]),
             ("Ответить срочно.", ["exact-time"]),
             ("Ответить сразу после оплаты.", []),
             ("Проверять регулярно.", ["exact-amount"]),
         ):
             with self.subTest(text):
-                ids = ["measure-has-limit", "range-ends", "percent-of-what", "exact-time", "exact-amount"]
+                ids = [
+                    "measure-has-limit",
+                    "range-ends",
+                    "percent-of-what",
+                    "exact-time",
+                    "exact-amount",
+                ]
                 found = wording.check("Склад", False, f"**Склад** — дом.\n\n{text}", OTHERS).questions
                 self.assertEqual([note.id for note in found if note.id in ids], expected)
 
@@ -294,10 +340,16 @@ class Wording(unittest.TestCase):
 
         nearest = "| Зона | Найти ближайший к адресу заказа склад. | центр |"
         self.assertEqual(asked(nearest), ["nothing-found-is-covered", "tie-is-broken"])
-        self.assertEqual(asked(nearest, "|  | Если склад не найден, записать «нет». |  |"), ["tie-is-broken"])
+        self.assertEqual(
+            asked(nearest, "|  | Если склад не найден, записать «нет». |  |"),
+            ["tie-is-broken"],
+        )
         equal = "|  | Если складов несколько, выбрать первый склад по алфавиту. | центр |"
         self.assertEqual(asked(nearest, equal), ["nothing-found-is-covered"])
-        self.assertEqual(asked("| Зона | Найти наименьшую цену заказа. | 5 |"), ["nothing-found-is-covered"])
+        self.assertEqual(
+            asked("| Зона | Найти наименьшую цену заказа. | 5 |"),
+            ["nothing-found-is-covered"],
+        )
         self.assertEqual(asked("| Зона | Записать зону заказа. | центр |"), [])
         self.assertEqual(asked("| Зона | Найти сумму заказа. | 5 |"), [])
         self.assertEqual(asked("| Зона | Записать ближайший склад. | центр |"), ["tie-is-broken"])
@@ -308,7 +360,8 @@ class Wording(unittest.TestCase):
         self.assertEqual(asked("| Зона | Если района нет в тарифах, записать «нет». |  |", find), [])
         self.assertEqual(
             asked(
-                find.replace("|  |", "| Зона |"), "|  | Если ни один район не подошёл, записать «нет». |  |"
+                find.replace("|  |", "| Зона |"),
+                "|  | Если ни один район не подошёл, записать «нет». |  |",
             ),
             [],
         )
@@ -321,7 +374,10 @@ class Wording(unittest.TestCase):
             ("**Возврат** — ряд зaказов.", "латинская буква"),
             ("**Возврат** — ряд. TODO", "заглушка"),
             ("**Возврат** — ряд. Срок ???", "заглушка"),
-            ("**Возврат** — ряд.\n\n- **Склад** — часть города.", "«Склад» нигде не используется"),
+            (
+                "**Возврат** — ряд.\n\n- **Склад** — часть города.",
+                "«Склад» нигде не используется",
+            ),
         ):
             with self.subTest(question=question):
                 questions = wording.check("Возврат", False, text, OTHERS).questions
@@ -330,7 +386,10 @@ class Wording(unittest.TestCase):
 
 class CommandLine(unittest.TestCase):
     def run_on(self, files: dict[str, str]) -> tuple[int, str]:
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
             for path, text in files.items():
                 Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
                 Path(folder, path).write_text(text, encoding="utf-8")
@@ -352,7 +411,8 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Задача.md: question: заглушка: Служба отправки писем", out)
         self.assertIn(
-            "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n", out
+            "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n",
+            out,
         )
 
     def test_a_method_without_rules(self) -> None:
@@ -386,7 +446,10 @@ class CommandLine(unittest.TestCase):
                     emptied = "|".join([*cells[:n], "  ", *cells[n + 1 :]])
                     with self.subTest(document=path.name, row=emptied):
                         report = Report()
-                        read_sections("\n".join([*lines[:i], emptied, *lines[i + 1 :]]), Place(report))
+                        read_sections(
+                            "\n".join([*lines[:i], emptied, *lines[i + 1 :]]),
+                            Place(report),
+                        )
                         self.assertEqual([note.id for note in report.errors], ["no-empty-cells"])
 
     def test_correct_wording_has_no_remarks(self) -> None:
@@ -418,7 +481,10 @@ class CommandLine(unittest.TestCase):
             ("Заказ принят..", "typing-slips"),
         ):
             with self.subTest(text=text):
-                self.assertEqual([n.id for n in wording.check_notes([text], OTHERS).questions], [rule])
+                self.assertEqual(
+                    [n.id for n in wording.check_notes([text], OTHERS).questions],
+                    [rule],
+                )
 
     def test_what_used_to_pass_in_silence(self) -> None:
         close = "Статус := Закрыта; ДатаЗакрытия := Сейчас"
@@ -426,10 +492,22 @@ class CommandLine(unittest.TestCase):
         for old, new, rule in (
             (close, "Статус := Закрыта ДатаЗакрытия := Сейчас", "known-notation"),
             ("(Адрес, «", "(Адрес «", "known-notation"),
-            ("| Статус ≠ Открыта |", "| Статус ∈ [Закрыта Открыта] |", "known-notation"),
+            (
+                "| Статус ≠ Открыта |",
+                "| Статус ∈ [Закрыта Открыта] |",
+                "known-notation",
+            ),
             (close, "Статус := Закрыта; ДатаЗакрытия := 2026-10-17", "date-format"),
-            (close, "Статус := Закрыта; ДатаЗакрытия := Дата«2026-10-17»", "date-format"),
-            ("| Статус ≠ Открыта |", "| не (Статус = Открыта) |", "no-not-before-comparison"),
+            (
+                close,
+                "Статус := Закрыта; ДатаЗакрытия := Дата«2026-10-17»",
+                "date-format",
+            ),
+            (
+                "| Статус ≠ Открыта |",
+                "| не (Статус = Открыта) |",
+                "no-not-before-comparison",
+            ),
             ("{N: 5}", "{N: 5, N: 6}", "no-repeated-names"),
             ("| `код/задача.py` |", "| — |", "module-is-named"),
             ("| Повышение | — |", "| Повышение | - |", "no-empty-cells"),
@@ -450,7 +528,10 @@ class CommandLine(unittest.TestCase):
     def test_a_file_from_windows_is_read(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
         expected = self.run_on(files)
-        self.assertEqual(self.run_on({name: f"\ufeff{text}" for name, text in files.items()}), expected)
+        self.assertEqual(
+            self.run_on({name: f"\ufeff{text}" for name, text in files.items()}),
+            expected,
+        )
 
     def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
         task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")
@@ -462,7 +543,10 @@ class CommandLine(unittest.TestCase):
                 name = text.partition("\n")[0].removeprefix("# ")
                 expected = self.run_on({f"{name}.md": text})
                 self.assertEqual(expected[0], 1)
-                self.assertEqual(self.run_on({f"{name}.md": text.replace(mark, f"{mark}  \t")}), expected)
+                self.assertEqual(
+                    self.run_on({f"{name}.md": text.replace(mark, f"{mark}  \t")}),
+                    expected,
+                )
 
     def test_questions_in_objects_and_in_proposed_changes(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}

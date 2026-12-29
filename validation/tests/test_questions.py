@@ -127,7 +127,11 @@ class Questions(unittest.TestCase):
     def test_life_cycle(self) -> None:
         with_start = decide("| Начало | — | Статус := Новый | — |", "ПриСоздании()")
         for name, methods, expected in (
-            ("a row lets two states in", [PAY, decide("| Всё | — | Статус := Отдан | — |")], True),
+            (
+                "a row lets two states in",
+                [PAY, decide("| Всё | — | Статус := Отдан | — |")],
+                True,
+            ),
             (
                 "the row above names what is allowed",
                 [
@@ -159,13 +163,17 @@ class Questions(unittest.TestCase):
             ),
         ):
             with self.subTest(name):
-                self.assertEqual("state-change-names-its-start" in self.asked(texts(*methods)), expected)
+                self.assertEqual(
+                    "state-change-names-its-start" in self.asked(texts(*methods)),
+                    expected,
+                )
         no_default = {"(#СтатусЗаказа) = Новый": "(#СтатусЗаказа)"}
         self.assertEqual(self.asked(texts(PAY, GIVE, **no_default)), ["first-state"])
         self.assertEqual(self.asked(texts(with_start, PAY, GIVE, **no_default)), [])
         self.assertIn("state-is-reachable", self.asked(texts(PAY)))
         self.assertEqual(
-            self.asked(texts(PAY, GIVE, **{", конечное состояние": ""})), ["last-state-is-named"]
+            self.asked(texts(PAY, GIVE, **{", конечное состояние": ""})),
+            ["last-state-is-named"],
         )
 
     def test_a_computed_value_is_not_a_state(self) -> None:
@@ -192,7 +200,7 @@ class Questions(unittest.TestCase):
             ("Сумма := 1", "Сумма := Прежнее(Сумма)", 0),
             ("Сумма := 1; Срок := null", "Сумма := Прежнее(Сумма)", 1),
             ("Сумма := 1", "Сумма := 0", 1),
-            ("Сумма := 1", "Сумма := Сумма - 1", 0),
+            ("Сумма := Сумма - 1", "Сумма := Сумма + 1", 0),
             ("Счёт.Списать(1)", "Счёт.Списать(-1)", 0),
             ("Счёт.Списать(1)", "Для каждого С из Счета: С.Списать(-1)", 1),
             ("Почта.Отправить(«Да»)", "—", 1),
@@ -210,10 +218,26 @@ class Questions(unittest.TestCase):
                 "| Поздно | Срок < Сейчас | — | — |\n| Нет | — | — | — |",
                 ["empty-value-is-covered"],
             ),
-            ("Сделать()", "| Поздно | Срок ≠ null и Срок < Сейчас | — | — |\n| Нет | — | — | — |", []),
-            ("Сделать(Н: Число(3))", "| Всё | — | Сумма := Сумма + Н | — |", ["bad-argument-refused"]),
-            ("Сделать(Н: Число(3))", "| Всё | — | Сумма := Н | — |", []),  # the field has a limit
-            ("Сделать(Н: Число(3))", "| Всё | — | Счёт.Списать(Н) | — |", []),  # the account checks it
+            (
+                "Сделать()",
+                "| Поздно | Срок ≠ null и Срок < Сейчас | — | — |\n| Нет | — | — | — |",
+                [],
+            ),
+            (
+                "Сделать(Н: Число(3))",
+                "| Всё | — | Сумма := Сумма + Н | — |",
+                ["bad-argument-refused"],
+            ),
+            (
+                "Сделать(Н: Число(3))",
+                "| Всё | — | Сумма := Н | — |",
+                [],
+            ),  # the field has a limit
+            (
+                "Сделать(Н: Число(3))",
+                "| Всё | — | Счёт.Списать(Н) | — |",
+                [],
+            ),  # the account checks it
         ):
             with self.subTest(rows):
                 self.assertEqual(self.asked(texts(PAY, GIVE, decide(rows, title))), expected)
@@ -230,7 +254,8 @@ class Questions(unittest.TestCase):
         ):
             with self.subTest(condition):
                 self.assertEqual(
-                    self.asked(texts(PAY, GIVE, **{"## Методы": table.format(condition)})), expected
+                    self.asked(texts(PAY, GIVE, **{"## Методы": table.format(condition)})),
+                    expected,
                 )
 
 
@@ -256,14 +281,20 @@ class Refusals(unittest.TestCase):
 
     def test_a_refusal_after_an_action(self) -> None:
         for rows, says in (
-            ("| Всё | — | Почта.Отправить(«Да»); Сумма := Сумма - 1 | — |", "остаётся: Почта.Отправить"),
+            (
+                "| Всё | — | Почта.Отправить(«Да»); Сумма := Сумма - 1 | — |",
+                "остаётся: Почта.Отправить",
+            ),
             ("| Всё | — | Счёт.Списать(1); Сумма := Сумма - 1 | — |", "остаётся: Счёт"),
             ("| Всё | — | Срок := Сейчас; Счёт.Списать(10) | — |", "остаётся: Срок"),
             (
                 "| Всё | — | Для каждого С из Счета: С.Списать(1); Сумма := Сумма - 1 | — |",
                 r"остаётся: Счёт\.Остаток",
             ),
-            ("| Всё | — | Сумма := Сумма - 1; Срок := Сейчас | — |", ""),  # own fields come back
+            (
+                "| Всё | — | Сумма := Сумма - 1; Срок := Сейчас | — |",
+                "",
+            ),  # own fields come back
             ("| Всё | — | Счёт.Списать(10); Срок := Сейчас | — |", ""),
             (
                 (
@@ -272,7 +303,10 @@ class Refusals(unittest.TestCase):
                 ),
                 "",
             ),
-            ("| Всё | — | Почта.Отправить(«Чужой») | Ошибка «Нельзя» |", ""),  # the row says it itself
+            (
+                "| Всё | — | Почта.Отправить(«Чужой») | Ошибка «Нельзя» |",
+                "",
+            ),  # the row says it itself
         ):
             with self.subTest(rows):
                 self.assertRegex(self.left(rows), says or "^$")

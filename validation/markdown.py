@@ -45,7 +45,8 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
                     continue
                 line_place.error(
-                    "text-in-tables", "под шапкой таблицы нет строки `|---|`: без неё это не таблица"
+                    "text-in-tables",
+                    "под шапкой таблицы нет строки `|---|`: без неё это не таблица",
                 )
             if table is None:
                 table, under_header = [], True
@@ -62,7 +63,8 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
             if level == 1:
                 if title is not None:
                     line_place.error("heading-levels", f"второй заголовок документа «{name}»")
-                title = name
+                else:
+                    title = name
             elif level == 4:
                 parent = next((s for s in reversed(sections) if s.level < 4), None)
                 if parent is None or parent.level == 2:
@@ -87,7 +89,10 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 "правило пишется строкой таблицы, пояснение — комментарием «\\# …»",
             )
     if title is not None and not has_purpose:
-        place.error("purpose-line", "после заголовка ожидается комментарий о назначении (строка «\\# …»)")
+        place.error(
+            "purpose-line",
+            "после заголовка ожидается комментарий о назначении (строка «\\# …»)",
+        )
     for section in sections:
         for rows in section.tables:
             section.unread |= _drop_wrong_rows(rows, place.at(section.title))
@@ -104,7 +109,10 @@ def _drop_wrong_rows(table: Table, where: Place) -> bool:
     """A row with too few or too many cells: nobody knows which cell belongs to which column."""
     wrong = [row for row in table[1:] if len(row) != len(table[0])]
     for row in wrong:
-        where.lost("full-rows", f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}")
+        where.lost(
+            "full-rows",
+            f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}",
+        )
         table.remove(row)
     return bool(wrong)
 

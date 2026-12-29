@@ -92,7 +92,10 @@ def _root(paths: list[Path]) -> Path:
         return root
     common = Path(os.path.commonpath(folders))
     for folder in (common, *common.parents):
-        if folder.name in (INTEGRATIONS, PROPOSED):  # these are parts of a specification
+        if folder.name in (
+            INTEGRATIONS,
+            PROPOSED,
+        ):  # these are parts of a specification
             return folder.parent
     return common
 

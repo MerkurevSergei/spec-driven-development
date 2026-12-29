@@ -57,7 +57,10 @@ class Catalog(unittest.TestCase):
                 self.assertEqual(names_in_code(name), pages)
 
     def test_every_shown_line_is_translated_and_settings_know_every_rule(self) -> None:
-        catalog, text = build(), "run: python -m validation.catalog site/src/data/checks.json"
+        catalog, text = (
+            build(),
+            "run: python -m validation.catalog site/src/data/checks.json",
+        )
         self.assertEqual(KNOWN.read_text(encoding="utf-8"), known_rules(catalog), text)
         self.assertEqual(FILE.read_text(encoding="utf-8"), titles(catalog), text)
         self.assertTrue({rule.level for rule in all_rules()} <= set(LEVELS))
@@ -75,19 +78,27 @@ class Catalog(unittest.TestCase):
         with self.assertRaisesRegex(BadExample, "the bad example gives"):
             as_json(replace(next(check for check in checks if not check.checked), checked=True))
 
-    def test_a_requirement_belongs_to_a_rule_and_both_languages_have_the_same_rows(self) -> None:
+    def test_a_requirement_belongs_to_a_rule_and_both_languages_have_the_same_rows(
+        self,
+    ) -> None:
         self.assertLessEqual(
-            REQUIREMENTS.keys(), {check.id for checks in SCRIPTS.values() for check in checks}
+            REQUIREMENTS.keys(),
+            {check.id for checks in SCRIPTS.values() for check in checks},
         )
         for rule, text in REQUIREMENTS.items():
             with self.subTest(rule=rule):
-                en, ru = (re.findall(r"^\|", text[language], re.MULTILINE) for language in ("en", "ru"))
+                en, ru = (re.findall(r"^\|.*", text[language], re.MULTILINE) for language in ("en", "ru"))
                 self.assertEqual(len(en), len(ru))
+                for row, same in zip(ru, en, strict=True):  # a column of the standard has one name in both
+                    self.assertLessEqual({*re.findall(r"`[^`]+`", row)}, {*re.findall(r"`[^`]+`", same)})
 
     def test_every_rule_stands_in_one_group_and_groups_are_short(self) -> None:
         groups = [group for section in SECTIONS for group in section.groups]
         placed = [rule for group in groups for rule in group.rules.split()]
-        self.assertEqual(sorted(placed), sorted(check.id for checks in SCRIPTS.values() for check in checks))
+        self.assertEqual(
+            sorted(placed),
+            sorted(check.id for checks in SCRIPTS.values() for check in checks),
+        )
         self.assertEqual(len(groups), len({group.id for group in groups}))
         for group in groups:
             with self.subTest(group=group.id):

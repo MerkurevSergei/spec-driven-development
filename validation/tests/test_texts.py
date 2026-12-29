@@ -57,7 +57,11 @@ class Texts(unittest.TestCase):
     def test_the_catalog(self) -> None:
         for rule, text in catalog():
             with self.subTest(rule=rule):
-                self.check(rule, text, {remark for about, remark in ABOUT_WORDS if about == rule})
+                self.check(
+                    rule,
+                    text,
+                    {remark for about, remark in ABOUT_WORDS if about == rule},
+                )
 
     def test_the_overview_and_the_guides(self) -> None:
         for path in (*OVERVIEW.glob("*.md"), *GUIDES):

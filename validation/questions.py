@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 
+from validation.expressions import OPPOSITE
 from validation.names import FUNCTIONS, Scope, linked, type_in
 from validation.report import Place
 from validation.spec import (
@@ -40,7 +41,6 @@ from validation.spec import (
 ON_CREATION = "ПриСоздании"
 SPECIAL = {ON_CREATION, "ПередУдалением", "ПриОбновлении", "ПриЗапуске"}
 STATE_NAME = re.compile("статус|состояни|стади|этап", re.IGNORECASE)
-OPPOSITE = {"=": "≠", "≠": "=", "<": "≥", "≥": "<", ">": "≤", "≤": ">", "∈": "∉", "∉": "∈"}
 MIRRORED = {"<": ">", ">": "<", "≤": "≥", "≥": "≤"}
 LIST_SIZE = 3  # two lists of two values, such as «Да» and «Нет», are equal by chance
 
@@ -150,7 +150,11 @@ class _Calls:
         return self._any_call("change", one, method, self.changes)
 
     def _any_call(
-        self, what: str, one: Object, method: Method, test: Callable[[Object, Method], bool]
+        self,
+        what: str,
+        one: Object,
+        method: Method,
+        test: Callable[[Object, Method], bool],
     ) -> bool:
         key = (what, one.name, method.name)
         if key not in self._known:
@@ -163,7 +167,11 @@ class _Calls:
         return self._known[key]
 
     def touched(
-        self, one: Object, actions: Sequence[Node], scope: Scope, seen: frozenset[str] = frozenset()
+        self,
+        one: Object,
+        actions: Sequence[Node],
+        scope: Scope,
+        seen: frozenset[str] = frozenset(),
     ) -> list[_Touched]:
         """Other objects that the actions change, own methods included."""
         found: list[_Touched] = []
@@ -173,7 +181,12 @@ class _Calls:
                 found.append(_Touched(called[0].name, called[1].name, fields))
             elif called and called[0] is one and called[1].name not in seen:
                 for row in called[1].rows:
-                    found += self.touched(one, row.actions, _parameters(called[1]), seen | {called[1].name})
+                    found += self.touched(
+                        one,
+                        row.actions,
+                        _parameters(called[1]),
+                        seen | {called[1].name},
+                    )
         return found
 
 
@@ -227,7 +240,10 @@ class _Questions:
             if sign in "≥>":
                 past, now = now, past
             if _has_now(condition) and (sign in "=≠∈∉" or not _has_now(now) or _has_now(past)):
-                where.question("true-as-time-goes", "условие с «Сейчас» нарушится само, когда пройдёт время")
+                where.question(
+                    "true-as-time-goes",
+                    "условие с «Сейчас» нарушится само, когда пройдёт время",
+                )
         elif condition is not None:
             for part in parts_of(condition):
                 self._stays_true(part, where, denied != isinstance(condition, Not))
@@ -302,7 +318,7 @@ class _Questions:
                 if called and refuses and not prepared and not source & looked:
                     text = (
                         f"«{called[1].name}» может ответить «Ошибка», а сделанное до него останется: "
-                        "поставить вызов раньше, отказать строкой выше или записать шагами с отменой?"
+                        "поставить вызов раньше или отказать строкой выше?"
                     )
                     where.at(row.rule).question("refusing-call-first", text)
                 changed |= isinstance(action, Assign) or bool(called and self.calls.changes(*called))
@@ -317,7 +333,8 @@ class _Questions:
             left = changed_by(row.actions, self.object) - changed_by(row.compensation, self.object)
             for name in (field.name for field in self.object.fields if field.name in left):
                 at_row.question(
-                    "step-undoes-its-changes", f"«{name}» меняется, а «Компенсация» его не возвращает"
+                    "step-undoes-its-changes",
+                    f"«{name}» меняется, а «Компенсация» его не возвращает",
                 )
             for name in self._not_returned(method, row):
                 at_row.question(
@@ -440,7 +457,10 @@ class _LifeCycle:
         for name, about in zip(self.enumeration.values, self.enumeration.about):
             where = self.place.at(f"{self.enumeration.name}: {name}")
             if first and Name(name) not in reached:
-                where.question("state-is-reachable", "ни одна строка не переводит объект в это состояние")
+                where.question(
+                    "state-is-reachable",
+                    "из начального состояния нет пути в это состояние",
+                )
             elif not any(before == Name(name) for before, _ in ways) and "конечн" not in about.lower():
                 text = "из этого состояния не выйти: если так и нужно, назвать его в описании конечным"
                 where.question("last-state-is-named", text)

@@ -62,7 +62,10 @@ REQUIRED = [DATA, TECHNICAL]
 WITH_SUBSECTIONS = [DATA, METHODS, TYPES]
 EXTERNAL_ORDER = [METHODS, TYPES, TECHNICAL]
 EXTERNAL_REQUIRED = [METHODS, TECHNICAL]
-FIELDS, INVARIANTS = "Реквизиты", "Инварианты"  # subsections of the data and items of a nested type
+FIELDS, INVARIANTS = (
+    "Реквизиты",
+    "Инварианты",
+)  # subsections of the data and items of a nested type
 DECISIONS, STEPS, EXAMPLES = "Решения", "Шаги", "Примеры"  # items of a method
 
 PROPERTY_COLUMNS = ["Свойство", "Значение"]
@@ -98,7 +101,10 @@ def read(texts: dict[str, str]) -> Parsed:
             place.error(note.id, note.text)
         _check_folder(found, file, place)
         if found.name in objects:
-            place.lost("object-once", f"объект «{found.name}» описан дважды: {files[found.name]} и {file}")
+            place.lost(
+                "object-once",
+                f"объект «{found.name}» описан дважды: {files[found.name]} и {file}",
+            )
             continue
         objects[found.name] = found
         files[found.name] = file
@@ -139,7 +145,10 @@ def _check_folder(found: Object, file: str, place: Place) -> None:
     parts = file.split("/")
     in_integrations = parts[0] == INTEGRATIONS and len(parts) > 1
     if found.external and not in_integrations:
-        place.error("external-folder", f"документ внешнего объекта лежит в папке «{INTEGRATIONS}/»")
+        place.error(
+            "external-folder",
+            f"документ внешнего объекта лежит в папке «{INTEGRATIONS}/»",
+        )
     if in_integrations and not found.external:
         place.error(
             "external-folder",
@@ -214,7 +223,10 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                     )
                 _check_order(current, passed, ORDER, where)
                 if current in WITH_SUBSECTIONS and section.tables:
-                    where.stop("one-table-per-part", "до первого подраздела — только комментарий")
+                    where.stop(
+                        "one-table-per-part",
+                        "до первого подраздела — только комментарий",
+                    )
                 if current in ORDER and current != TECHNICAL:
                     _check_one_table(section, where)
             elif current is None:
@@ -268,9 +280,15 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                     continue
                 _check_order(current, passed, EXTERNAL_ORDER, where)
                 if current in (METHODS, TYPES) and section.tables:
-                    where.stop("one-table-per-part", "до первого подраздела — только комментарий")
+                    where.stop(
+                        "one-table-per-part",
+                        "до первого подраздела — только комментарий",
+                    )
             elif current == TECHNICAL or current is None:
-                where.stop("known-subsections", f"у раздела «{current or 'документ'}» подразделов нет")
+                where.stop(
+                    "known-subsections",
+                    f"у раздела «{current or 'документ'}» подразделов нет",
+                )
             elif current == METHODS:
                 if section.tables or section.items:
                     text = "у метода внешнего объекта только заголовок, таблиц нет"
@@ -306,7 +324,10 @@ def _check_one_table(section: Section, where: Place) -> None:
             "в элементе документа одна таблица или вложенные элементы, а здесь и то и другое",
         )
     if len(section.tables) > 1:
-        where.lost("one-table-per-part", f"в элементе документа одна таблица, а здесь {len(section.tables)}")
+        where.lost(
+            "one-table-per-part",
+            f"в элементе документа одна таблица, а здесь {len(section.tables)}",
+        )
 
 
 def _name(name: str, where: Place) -> str:
@@ -338,7 +359,10 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
     if not tables:
         where.stop("known-properties", f"нет таблицы {' | '.join(PROPERTY_COLUMNS)}")
     if header(tables[0]) != PROPERTY_COLUMNS:
-        where.stop("known-properties", f"таблица с колонками {header(tables[0])} здесь не ожидается")
+        where.stop(
+            "known-properties",
+            f"таблица с колонками {header(tables[0])} здесь не ожидается",
+        )
     properties: dict[str, str] = {}
     for row in tables[0][1:]:
         name, value = row
@@ -359,7 +383,10 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
         text = f"вида «Объект» больше нет: вместо «Вид | Объект» — «Вид | {ENTITY}»"
         where.error("known-kind", text)
     elif properties["Вид"] not in KINDS:
-        where.error("known-kind", f"вид «{properties['Вид']}» неизвестен: бывают {', '.join(KINDS)}")
+        where.error(
+            "known-kind",
+            f"вид «{properties['Вид']}» неизвестен: бывают {', '.join(KINDS)}",
+        )
     if "Модуль" not in properties:
         where.error("module-is-named", "нет свойства «Модуль»")
     elif is_empty(properties["Модуль"]):
@@ -510,7 +537,10 @@ def _type_without_default(text: str, where: Place) -> Type:
             "в колонке Ограничение, у параметра — строка метода с ошибкой",
         )
     if text == "Число":
-        where.error("sized-number", "у числа нет размера: «Число(5)» — пять цифр, «Число(5,2)» — две дробные")
+        where.error(
+            "sized-number",
+            "у числа нет размера: «Число(5)» — пять цифр, «Число(5,2)» — две дробные",
+        )
         return Type("Число")
     if re.fullmatch(r"Число\(\d+(,\s*\d+)?\)", text):
         return Type("Число")
@@ -538,7 +568,9 @@ def _enumeration(section: Section, where: Place) -> Enumeration:
     _unique([row[0] for row in section.tables[0][1:]], "значение", where)
     rows = section.tables[0][1:]
     return Enumeration(
-        _name(section.title, where), [_name(row[0], where) for row in rows], [row[1] for row in rows]
+        _name(section.title, where),
+        [_name(row[0], where) for row in rows],
+        [row[1] for row in rows],
     )
 
 
@@ -569,12 +601,18 @@ def _method_header(title: str, where: Place) -> Method:
     name = re.match(r"([^\s(]+)\(", title)
     end = _closing_bracket(title)
     if not name or end is None:
-        where.stop("method-header", f"заголовок метода «{title}» не вида Имя(Параметр: Тип): Тип")
+        where.stop(
+            "method-header",
+            f"заголовок метода «{title}» не вида Имя(Параметр: Тип): Тип",
+        )
     parameters = []
     for part in _split_parameters(title[name.end() : end]):
         parameter, colon, kind = (p.strip() for p in part.partition(":"))
         if not colon:
-            where.lost("typed-parameters", f"у параметра «{part}» метода {name.group(1)} нет типа")
+            where.lost(
+                "typed-parameters",
+                f"у параметра «{part}» метода {name.group(1)} нет типа",
+            )
         kind, limit = _without_limit(kind)
         if limit:
             where.lost(
@@ -632,7 +670,10 @@ def _read_rows(method: Method, section: Section, where: Place) -> None:
             method.rows = _readable(rows, lambda row: _decision(row, where))
             method.unread |= len(method.rows) < len(rows)
             if rows and not is_empty(rows[-1][1]):
-                where.error("last-row-open", "последняя строка таблицы решений должна быть без условия")
+                where.error(
+                    "last-row-open",
+                    "последняя строка таблицы решений должна быть без условия",
+                )
         elif columns == STEP_COLUMNS:
             method.kind, found = "шаги", len(rows)
             method.rows = _readable(rows, lambda row: _step(row, where))
@@ -692,7 +733,10 @@ def _method_tables(section: Section, where: Place) -> list[Table]:
 def _decision(cells: list[str], where: Place) -> Row:
     rule = _name(cells[0], where)
     where = where.at(rule)
-    condition, actions = parse_condition(cells[1], where), parse_actions(cells[2], where)
+    condition, actions = (
+        parse_condition(cells[1], where),
+        parse_actions(cells[2], where),
+    )
     answer = parse_answer(cells[3], where)
     _check_no_previous([condition, *actions, answer], where)
     check_simple(condition, where)
@@ -702,7 +746,10 @@ def _decision(cells: list[str], where: Place) -> Row:
 def _step(cells: list[str], where: Place) -> Row:
     rule = _name(cells[0], where)
     where = where.at(rule)
-    condition, actions = parse_condition(cells[2], where), parse_actions(cells[3], where)
+    condition, actions = (
+        parse_condition(cells[2], where),
+        parse_actions(cells[3], where),
+    )
     _check_no_previous([condition, *actions], where)
     check_simple(condition, where)
     compensation = parse_compensation(cells[4], where)

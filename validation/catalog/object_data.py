@@ -123,7 +123,10 @@ CHECKS = [
             "The type “Число” (number) says how many digits it has",
             "The code learns from it how many digits to store.",
         ),
-        ru=("Для типа «Число» указано количество цифр", "По этому числу код знает, сколько цифр хранить."),
+        ru=(
+            "Для типа «Число» указано количество цифр",
+            "По этому числу код знает, сколько цифр хранить.",
+        ),
         example=change(
             good="Число(1) = 3",
             bad="Число = 3",
@@ -154,7 +157,11 @@ CHECKS = [
             good="\\# Стадии задачи.\n\n",
             bad="",
             shown=(
-                Part(["### СтатусЗадачи"], ["Имя", "Описание"], [["Открыта", "Ещё не сделана"]]),
+                Part(
+                    ["### СтатусЗадачи"],
+                    ["Имя", "Описание"],
+                    [["Открыта", "Ещё не сделана"]],
+                ),
                 Part(
                     ["### СтатусЗадачи", "\\# Стадии задачи."],
                     ["Имя", "Описание"],
@@ -187,11 +194,11 @@ CHECKS = [
         "one-type-one-document",
         en=(
             "A type is defined in one document",
-            "The document Задача.md already defines this type. A link is needed here.",
+            "The document Задача.md already defines this type. A link points to an existing type, and another type gets another name.",
         ),
         ru=(
             "Тип определён в одном документе",
-            "Тип уже определён в документе Задача.md. Вместо определения указывают ссылку на тип.",
+            "Тип уже определён в документе Задача.md. На существующий тип указывают ссылку, а другому типу дают другое имя.",
         ),
         example=change(
             good="### ВидДела",
@@ -217,7 +224,10 @@ CHECKS = [
             + "\n|---|---|---|---|\n| Готово | Сколько сделано | Число(3) | — |\n\n",
             underline="| Имя | Описание | Тип | Ограничение |",
             base=WITH_PART,
-            shown=(lines("### Часть\n" + FIELDS), lines("### Часть\n#### Реквизиты\n" + FIELDS)),
+            shown=(
+                lines("### Часть\n" + FIELDS),
+                lines("### Часть\n#### Реквизиты\n" + FIELDS),
+            ),
         ),
     ),
     Check(
@@ -230,7 +240,12 @@ CHECKS = [
             "Каждое имя во вложенном типе определено",
             "У части есть реквизит «Всего». Реквизита «Размер» нет.",
         ),
-        example=change(good="Готово ≤ Всего", bad="Готово ≤ Размер", underline="Размер", base=WITH_PART),
+        example=change(
+            good="Готово ≤ Всего",
+            bad="Готово ≤ Размер",
+            underline="Размер",
+            base=WITH_PART,
+        ),
         checked=False,
     ),
     Check(
@@ -247,15 +262,25 @@ CHECKS = [
             good='[Ссылка."Задача"?](Задача.md)',
             bad='[Ссылка."Часть"?](Задача.md#Часть)',
             underline='[Ссылка."Часть"?](Задача.md#Часть)',
-            base=add(CASE_FIELD, '| Предмет | О чём запись | [Ссылка."Задача"?](Задача.md) | — |\n', CASE),
+            base=add(
+                CASE_FIELD,
+                '| Предмет | О чём запись | [Ссылка."Задача"?](Задача.md) | — |\n',
+                CASE,
+            ),
             others=(("Задача.md", WITH_PART),),
         ),
         checked=False,
     ),
     Check(
         "number-fits-size",
-        en=("A number has no more digits than its type allows", "Число(2) stores two digits."),
-        ru=("В числе не больше цифр, чем указано в типе", "Тип `Число(2)` хранит две цифры."),
+        en=(
+            "A number has no more digits than its type allows",
+            "Число(2) stores two digits.",
+        ),
+        ru=(
+            "В числе не больше цифр, чем указано в типе",
+            "Тип `Число(2)` хранит две цифры.",
+        ),
         example=change(
             good="Число(2) = 50",
             bad="Число(2) = 500",
@@ -266,8 +291,14 @@ CHECKS = [
     ),
     Check(
         "value-fits-field",
-        en=("The type of a value matches the type of the field", "A number is written to a date field."),
-        ru=("Тип значения совпадает с типом реквизита", "В реквизит с датой записано число."),
+        en=(
+            "The type of a value matches the type of the field",
+            "A number is written to a date field.",
+        ),
+        ru=(
+            "Тип значения совпадает с типом реквизита",
+            "В реквизит с датой записано число.",
+        ),
         example=change(
             good="ДатаЗакрытия := Сейчас |",
             bad="ДатаЗакрытия := 5 |",
@@ -286,7 +317,9 @@ CHECKS = [
             "В заголовке указано число, а строка возвращает текст.",
         ),
         example=change(
-            good="| База | N = 0 | — | 1 |", bad="| База | N = 0 | — | «один» |", underline="«один»"
+            good="| База | N = 0 | — | 1 |",
+            bad="| База | N = 0 | — | «один» |",
+            underline="«один»",
         ),
         checked=False,
     ),
@@ -296,7 +329,10 @@ CHECKS = [
             "An example keeps the constraints and invariants of the object",
             "The priority cannot be above 5.",
         ),
-        ru=("Пример соблюдает ограничения и инварианты объекта", "Наибольший приоритет — 5."),
+        ru=(
+            "Пример соблюдает ограничения и инварианты объекта",
+            "Наибольший приоритет — 5.",
+        ),
         example=change(
             good="| Шаг | {Приоритет: 5} | {N: 5} |",
             bad="| Шаг | {Приоритет: 9} | {N: 5} |",
@@ -310,7 +346,10 @@ CHECKS = [
             "A type is defined once in a document",
             "The second list replaces the first one without a warning.",
         ),
-        ru=("Тип определён в документе один раз", "Второй список заменит первый без предупреждения."),
+        ru=(
+            "Тип определён в документе один раз",
+            "Второй список заменит первый без предупреждения.",
+        ),
         example=change(
             good="### СтатусПисьма",
             bad="### СтатусЗадачи",
@@ -356,7 +395,10 @@ CHECKS = [
             "Название «Тип» занято: так называется колонка реквизитов.",
         ),
         example=change(
-            good="Баллы: Число(3)", bad="Тип: Число(3)", underline="Тип: Число(3)", base=STATUS_POINTS
+            good="Баллы: Число(3)",
+            bad="Тип: Число(3)",
+            underline="Тип: Число(3)",
+            base=STATUS_POINTS,
         ),
         checked=False,
     ),
@@ -378,7 +420,10 @@ CHECKS = [
     ),
     Check(
         "constraint-one-field",
-        en=("A constraint is about one field", "A rule about two fields is written as an invariant."),
+        en=(
+            "A constraint is about one field",
+            "A rule about two fields is written as an invariant.",
+        ),
         ru=(
             "Ограничение относится к одному реквизиту",
             "Правило о двух реквизитах записывают как инвариант.",
@@ -391,8 +436,14 @@ CHECKS = [
     ),
     Check(
         "default-is-allowed",
-        en=("A default value keeps the constraint", "The number 7 breaks the constraint in the same row."),
-        ru=("Значение по умолчанию соблюдает ограничение", "Число 7 нарушает ограничение в той же строке."),
+        en=(
+            "A default value keeps the constraint",
+            "The number 7 breaks the constraint in the same row.",
+        ),
+        ru=(
+            "Значение по умолчанию соблюдает ограничение",
+            "Число 7 нарушает ограничение в той же строке.",
+        ),
         example=change(
             good="Число(1) = 3",
             bad="Число(1) = 7",
@@ -421,7 +472,10 @@ CHECKS = [
             "The error text of a constraint is in quotes",
             "Without quotes the text reads as a part of the condition.",
         ),
-        ru=("Текст ошибки ограничения заключён в кавычки", "Без кавычек текст читается как часть условия."),
+        ru=(
+            "Текст ошибки ограничения заключён в кавычки",
+            "Без кавычек текст читается как часть условия.",
+        ),
         example=change(
             good="≤ 5 «Приоритет уже наивысший»",
             bad="≤ 5 Приоритет уже наивысший",
@@ -463,8 +517,14 @@ CHECKS = [
     ),
     Check(
         "defaults-keep-invariants",
-        en=("A new object keeps its invariants", "A new task is closed, but the closing date is missing."),
-        ru=("Новый объект соблюдает инварианты", "Новая задача закрыта, но дата закрытия не указана."),
+        en=(
+            "A new object keeps its invariants",
+            "A new task is closed, but the closing date is missing.",
+        ),
+        ru=(
+            "Новый объект соблюдает инварианты",
+            "Новая задача закрыта, но дата закрытия не указана.",
+        ),
         example=change(
             good="= Открыта | — |",
             bad="= Закрыта | — |",
@@ -491,11 +551,11 @@ CHECKS = [
     Check(
         "true-as-time-goes",
         en=(
-            "A constraint does not break as time goes",
+            "Constraints and invariants do not break as time goes",
             "Tomorrow today’s date is in the past, and the object breaks its own rule though nothing changed it.",
         ),
         ru=(
-            "Ограничение не нарушается со временем",
+            "Ограничения и инварианты не нарушаются со временем",
             "Завтра сегодняшняя дата окажется в прошлом. Объект нарушит правило без изменения реквизитов.",
         ),
         example=change(
@@ -561,12 +621,16 @@ CHECKS = [
         "last-state-is-named",
         en=(
             "A state without further transitions is marked as final",
-            "No transition leaves “Closed”. The description must confirm that this state is final.",
+            "No transition leaves “Closed”. The description contains the words «конечное состояние» (final state).",
         ),
         ru=(
             "Состояние без дальнейших переходов обозначено как конечное",
             "Из состояния «Закрыта» нет перехода. В описании указывают слова «конечное состояние».",
         ),
-        example=change(good="| Сделана, конечное состояние |", bad="| Сделана |", underline="Сделана"),
+        example=change(
+            good="| Сделана, конечное состояние |",
+            bad="| Сделана |",
+            underline="Сделана",
+        ),
     ),
 ]

@@ -15,7 +15,7 @@ all = tests
 all = off
 ```
 
-On the left is the name of a rule. It is on the card of the rule and in brackets at the end of a message. The line `all` sets the value for the other rules. Without the file or without this line, `all = tests` applies.
+On the left is the name of a rule. It is on the card of the rule and in brackets at the end of a message. The line `all` sets the value for the rules that the same section of the file does not name. Without the file or without this line, `all = tests` applies.
 
 On the right is the last step where a broken rule stops the work.
 

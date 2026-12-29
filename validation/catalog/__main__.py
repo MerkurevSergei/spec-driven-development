@@ -20,8 +20,16 @@ from validation.catalog.sections import SECTIONS
 from validation.rules import FILE
 from validation.settings import CHECK, KNOWN, OFF, TESTS
 
-SCRIPTS = {"wording": wording.CHECKS, "algorithm": algorithm.CHECKS, "object": object.CHECKS}
-USUAL_PLACE = {"wording": "any", "algorithm": "algorithm", "object": "object"}  # keys of WHERE
+SCRIPTS = {
+    "wording": wording.CHECKS,
+    "algorithm": algorithm.CHECKS,
+    "object": object.CHECKS,
+}
+USUAL_PLACE = {
+    "wording": "any",
+    "algorithm": "algorithm",
+    "object": "object",
+}  # keys of WHERE
 
 
 def build() -> dict[str, Any]:
@@ -45,7 +53,11 @@ def build() -> dict[str, Any]:
     shown = set()
     for check in rules.values():
         for part in (check["bad"], check["good"]):
-            shown |= {*part["text"], *part["head"], *(cell for row in part["rows"] for cell in row)}
+            shown |= {
+                *part["text"],
+                *part["head"],
+                *(cell for row in part["rows"] for cell in row),
+            }
     russian = {text for text in shown if re.search("[а-яё]", text, re.IGNORECASE)}
     if russian != set(ENGLISH):
         raise BadExample(
@@ -63,7 +75,10 @@ def _rule(script: str, check: Check) -> dict[str, Any]:
 
 
 def _titles(en: Words, ru: Words) -> dict[str, dict[str, str]]:
-    return {"en": {"title": en[0], "purpose": en[1]}, "ru": {"title": ru[0], "purpose": ru[1]}}
+    return {
+        "en": {"title": en[0], "purpose": en[1]},
+        "ru": {"title": ru[0], "purpose": ru[1]},
+    }
 
 
 def known_rules(catalog: dict[str, Any]) -> str:
