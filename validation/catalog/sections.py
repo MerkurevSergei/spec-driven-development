@@ -147,35 +147,25 @@ SECTIONS = [
                 "ambiguous-expressions",
                 en=(
                     "Ambiguous expressions",
-                    "Requirements for precise names and conditions, complete lists and an unambiguous choice.",
+                    "Requirements for precise names and conditions and for complete lists.",
                 ),
                 ru=(
                     "Неоднозначные выражения",
-                    "Требования к точности названий и условий, полноте перечней и однозначности выбора.",
+                    "Требования к точным названиям и условиям, к полным перечням.",
                 ),
-                rules="no-vague-words no-escape-clauses closed-list no-open-choice no-pronouns exact-reference",
+                rules="no-vague-words no-escape-clauses closed-list no-pronouns exact-reference",
             ),
             Group(
                 "sentence-structure",
                 en=(
                     "Sentence structure",
-                    (
-                        "Requirements for the form and length of a sentence,"
-                        " and for the number of actions and conditions in a row of an algorithm."
-                    ),
+                    "Requirements for the form and length of a sentence.",
                 ),
                 ru=(
                     "Построение предложений",
-                    "Требования к форме и длине предложения, к числу действий и условий в строке алгоритма.",
+                    "Требования к форме и длине предложения.",
                 ),
-                rules="one-sentence one-action-per-row one-condition-per-row single-meaning-condition"
-                " no-parentheses no-questions length-limit",
-            ),
-            Group(
-                "action-wording",
-                en=("Action wording", "Requirements for naming the exact action."),
-                ru=("Формулировка действий", "Требования к точному указанию действия."),
-                rules="condition-first verb-first result-verb say-what-to-do no-reasons no-order-words",
+                rules="no-questions length-limit",
             ),
             Group(
                 "spelling-and-style",

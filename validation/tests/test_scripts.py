@@ -120,11 +120,8 @@ class Algorithm(unittest.TestCase):
 class Wording(unittest.TestCase):
     def test_violation_is_an_error_only_in_an_algorithm(self) -> None:
         for action, error in (
-            ("Сложить адрес и записать зону.", "одно действие"),
             ("Сложить адрес этого.", "«этого» — назвать предмет"),
-            ("Если адреса нет, а если есть, сложить адрес.", "в строке одно условие"),
-            ("При наличии адреса сложить адрес.", "условие начинается с «Если»"),
-            ("Если адреса нет, нужно записать зону.", "неопределённой форме"),
+            ("Сложить все адреса.", "«каждый» и что именно"),
         ):
             with self.subTest(action=action):
                 errors = wording.check("Отправка", True, SHIPMENT.replace(SUM, action), OTHERS).errors
