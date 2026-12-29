@@ -9,7 +9,7 @@ from pathlib import Path
 import validation
 from validation import javascript
 from validation.catalog.__main__ import SCRIPTS, build, known_rules, titles
-from validation.catalog.fixtures import SHIPMENT, TASK
+from validation.catalog.fixtures import TASK
 from validation.catalog.model import BadExample, as_json
 from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
@@ -20,7 +20,6 @@ from validation.settings import CASES, KNOWN, TESTS
 ROOT = Path(validation.__file__).parents[1]
 FILES = {  # where the remarks of a script are made
     "wording": ["validation/wording.py"],
-    "algorithm": ["validation/algorithm.py"],
     "object": [
         *(f"validation/{name}.py" for name in ("document", "expressions", "markdown", "names", "questions")),
         "cases/build.py",
@@ -69,7 +68,6 @@ class Catalog(unittest.TestCase):
     def test_marks_of_the_steps_come_from_a_run(self) -> None:
         self.assertEqual(reached(TASK), [CASES, TESTS])
         self.assertEqual(reached(TASK.replace("| База | N = 0 |", "| База | N < -5 |")), [])  # no such input
-        self.assertEqual(reached(SHIPMENT), [])  # steps in words: nobody can run them yet
 
     def test_a_rule_that_is_checked_can_not_be_marked_as_unchecked(self) -> None:
         checks = SCRIPTS["object"]

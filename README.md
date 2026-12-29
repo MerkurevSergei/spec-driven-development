@@ -22,7 +22,7 @@ The keywords of the standard and the validated text are in Russian. The [site](h
 | How to add it to a project and to CI (in Russian) | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
 | Releases | [CHANGELOG.md](CHANGELOG.md) |
 
-Every step reads only the result of the step before it. `python -m generation` checks the tables of entities, picks the cases and writes the tests. Only `python -m validation` checks the wording and the algorithms.
+Every step reads only the result of the step before it. `python -m generation` checks the tables of entities, picks the cases and writes the tests. Only `python -m validation` checks the wording.
 
 ## Try it
 

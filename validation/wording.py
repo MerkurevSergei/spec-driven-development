@@ -1,10 +1,9 @@
-"""Script "Wording": sentences, terms and examples of any document.
+"""Script "Wording": sentences and terms of any document.
 
 The rules come from guides on writing requirements: INCOSE Guide to Writing Requirements, ISO/IEC/IEEE 29148,
 NASA SE Handbook (appendix C). Pure functions: text in, messages out.
 
-Actions of an algorithm get the strictest rules: a violation is an error. In any other document it is
-a question, and a person decides.
+Every remark is a question, and a person decides.
 """
 
 from __future__ import annotations
@@ -15,15 +14,7 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from itertools import dropwhile
 
-from validation.algorithm import (
-    CALL,
-    STEP_HEAD,
-    Action,
-    blocks_of,
-    parse,
-    table,
-    without_title,
-)
+from validation.markdown import table_of, without_title
 from validation.report import Report
 from validation.words import (
     QUOTED,
@@ -38,7 +29,6 @@ from validation.words import (
     words,
 )
 
-MAX_ACTION = 110
 MAX_SENTENCE = 200
 # Words in the form they are searched in: «ё» is replaced with «е», so «всё» is «все»
 TOTAL = re.compile(
@@ -153,17 +143,9 @@ class Documents:
     names: Collection[str] = ()  # names defined outside the documents
 
 
-def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
-    """Check a document. is_algorithm: the script "Algorithm" checks it too, so violations are errors."""
-    report, article = Report(), parse(text)
-    for step in article.steps:
-        for i, column in enumerate(step.columns, start=1):
-            for action in column.actions:
-                report.add(
-                    _action(action, bold_names(text)),
-                    f"{step.number}.{i} {column.name}: ",
-                    f": {action.text}",
-                )
+def check(name: str, text: str, rest: Documents) -> Report:
+    """Check a document that is not an object."""
+    report = Report()
     for sentence in _texts(text):
         found = _wording(sentence, bold_names(text))
         length = len(re.sub(r"`[^`]*`", "", sentence))
@@ -171,17 +153,17 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
             found.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
         report.add(found, after=f": {sentence[:60]}")
     _check_marks(text, report)
-    report.add(check_questions(text, is_algorithm))
-    _check_first(name, is_algorithm, text, report)
+    report.add(check_questions(text))
+    _check_first(name, text, report)
     _check_concepts(name, text, rest, report)
-    _check_short_forms([*_texts(text), *(a.text for a in article.actions)], text, rest, report)
+    _check_short_forms(_texts(text), text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
-    return report if is_algorithm else report.as_questions()
+    return report
 
 
 def check_notes(notes: Collection[str], rest: Documents) -> Report:
-    """Check separate notes, such as comments and descriptions in the document of an object. All are questions.
+    """Check separate notes, such as notes and descriptions in the document of an object.
 
     `check_questions` is a separate call: it needs the whole document.
     """
@@ -192,19 +174,17 @@ def check_notes(notes: Collection[str], rest: Documents) -> Report:
     _check_short_forms(notes, text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
-    return report.as_questions()
+    return report
 
 
-def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) -> Report:
+def check_questions(text: str, stubs: bool = False) -> Report:
     """Questions of the author. A text for the user, code, an address and the type «Дата?» are not questions.
 
     stubs: «???» is a question too. It is for the texts where nobody looks for `no-stubs`.
     """
-    what = (
-        "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках», в алгоритме — как `код`)"
-    )
+    what = "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках»)"
     report = Report()
-    for line in FENCED.sub("", _without_data(text, is_algorithm)).split("\n"):
+    for line in FENCED.sub("", text).split("\n"):
         bare = re.sub(r"`[^`]*`", _blank, line)
         for allowed in (
             INNER_QUOTE,
@@ -222,32 +202,13 @@ def check_questions(text: str, is_algorithm: bool = False, stubs: bool = False) 
             if not re.search(r"\w", asked):  # a cell «?»: only the line up to the mark says where it is
                 before = line[: mark.end()].strip()
                 shown = before if len(before) <= 60 else f"{before[:30]}…{before[-29:]}"
-            report.error("no-questions", f"{what}: {shown}")
+            report.question("no-questions", f"{what}: {shown}")
     return report
 
 
 def _blank(match: re.Match[str]) -> str:
     """Spaces of the same length: places in the line stay the same."""
     return " " * len(match[0])
-
-
-def _without_data(text: str, is_algorithm: bool) -> str:
-    """The text without examples of an algorithm: «Can you help?» in «Пример» and «Результат» is a value.
-
-    A proposed change has the same tables with «Изменение» before them.
-    """
-    kept = [text[: len(text) - len(without_title(text))].strip()]
-    for block in blocks_of(text):
-        rows = table(block)
-        if rows:
-            head = [cell.strip("*") for cell in rows[0]]
-            changed = head[0] == "Изменение"
-            if head[changed:] == STEP_HEAD:
-                block = "\n".join(f"| {' | '.join(row[:-1])} |" for row in rows)
-            elif head[changed : changed + 1] == ["№"] and (is_algorithm or changed):
-                continue
-        kept.append(block)
-    return "\n\n".join(kept)
 
 
 def _prose(text: str) -> str:
@@ -270,17 +231,17 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     text = re.sub(r"\*+", "", text)  # «**каждого** товара»
     prose, report = _prose(text), Report()
     for word in _found(TOTAL, prose):
-        report.error("each-not-all", f"вместо «{word}» — «каждый» и что именно")
+        report.question("each-not-all", f"вместо «{word}» — «каждый» и что именно")
     for word in _found(PRONOUN, IF_THEN.sub(r"\1", CONJUNCTION.sub(" ", prose))):
-        report.error("no-pronouns", f"местоимение «{word}»: назвать предмет")
+        report.question("no-pronouns", f"местоимение «{word}»: назвать предмет")
     for word in _found(LOOPHOLES, prose):
-        report.error("no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
+        report.question("no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
     for word in _found(OPEN_LIST, prose):
-        report.error("closed-list", f"открытый список «{word}»: назвать каждый случай")
+        report.question("closed-list", f"открытый список «{word}»: назвать каждый случай")
     if any(every(w, lambda p: bool(p.tags & PERSONAL) or p.lemma in OURS) for w in words(prose)):
-        report.error("impersonal", "форма безличная")
+        report.question("impersonal", "форма безличная")
     if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
-        report.error("name-after-each", "после «каждый» назвать предмет")
+        report.question("name-after-each", "после «каждый» назвать предмет")
     for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
         report.question("no-absolutes", f"«{word}» — что именно?")
     for word in _found(VAGUE, LOOPHOLES.sub(" ", prose)):
@@ -306,7 +267,7 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     for clause in re.split(r"[.,;:—()]", prose):
         pointed, vague = _pointing(words(clause))
         for word in pointed:
-            report.error("no-pronouns", f"«{word}» — назвать предмет")
+            report.question("no-pronouns", f"«{word}» — назвать предмет")
         for word in vague:
             report.question("exact-reference", f"«{word}» — какой именно?")
         for word in _compared(words(clause), clause, prose):
@@ -315,7 +276,7 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
             report.question("measure-has-limit", f"«{word}» — начиная с какого числа?")
     for verb, what in re.findall(r"\b([а-я]+) (что|чего)\b", prose):
         if some(verb, "INFN") or some(verb, "VERB"):
-            report.error("no-pronouns", f"«{verb} {what}»: назвать предмет")
+            report.question("no-pronouns", f"«{verb} {what}»: назвать предмет")
     return report
 
 
@@ -403,23 +364,12 @@ def _is_base(after: str) -> bool:
     return False
 
 
-def _action(action: Action, terms: Collection[str]) -> Report:
-    """A cell «Действие». A call is not checked."""
-    if CALL.fullmatch(action.act):
-        return Report()
-    report = _wording(action.text, terms)
-    length = len(re.sub(r"`[^`]*`", "", action.text))
-    if length > MAX_ACTION:
-        report.question("length-limit", f"{length} знаков при пределе {MAX_ACTION}: короче?")
-    return report
-
-
 def _texts(text: str) -> list[str]:
-    """Everything except actions and examples: sentences outside tables, cells «Описание» and «Обязателен»."""
+    """Sentences outside tables and cells «Описание»."""
     found = _sentences(text)
     for rows in tables_of(text):
         for i, title in enumerate(rows[0]):
-            if title in ("Описание", "Обязателен", "Обязательно"):
+            if title == "Описание":
                 found += [part for row in rows[1:] if i < len(row) for part in _split(row[i])]
     return found
 
@@ -427,7 +377,9 @@ def _texts(text: str) -> list[str]:
 def tables_of(text: str) -> list[list[list[str]]]:
     """A table can stand right under a heading, without an empty line."""
     return [
-        rows for lines in re.findall(r"(?:^\|.*\n?)+", text, re.MULTILINE) if (rows := table(lines.strip()))
+        rows
+        for lines in re.findall(r"(?:^\|.*\n?)+", text, re.MULTILINE)
+        if (rows := table_of(lines.strip()))
     ]
 
 
@@ -452,32 +404,32 @@ def _check_marks(text: str, report: Report) -> None:
         line = LINK_ADDRESS.sub(lambda link: "]" if link[0][0] == "]" else "`", line)
         bare = re.sub(r"`[^`]*`", " ", line)
         if any(STUB.search(cell.strip()) for cell in bare.split("|")):
-            report.error("no-stubs", f"заглушка: {start}")
+            report.question("no-stubs", f"заглушка: {start}")
         lists = re.sub(r"(?<![\w(])\w\)", "", bare)  # «а)», «1)» is a number in a list
         if not all(_is_paired(lists, *pair) for pair in ("()", "«»", "[]")):
-            report.error("paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
+            report.question("paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
         if "<br" in bare:
-            report.error("typing-slips", f"перенос <br> в тексте: {start}")
+            report.question("typing-slips", f"перенос <br> в тексте: {start}")
         cells = (
             re.sub(r"`[^`]*`", "`", line).split("|")
             if line.startswith("|")
             else [re.sub(r"`[^`]*`", "`", line)]
         )
         if any(re.search(r"\S {2,}\S", cell) for cell in cells):
-            report.error("typing-slips", f"двойной пробел: {start}")
+            report.question("typing-slips", f"двойной пробел: {start}")
         if re.search(r"[а-яё]{2,}\.[а-яё]{2,}", bare, re.IGNORECASE):
-            report.error("typing-slips", f"после точки нет пробела: {start}")
+            report.question("typing-slips", f"после точки нет пробела: {start}")
         solid = re.sub(r"`[^`]*`", "`", line)  # «`центр` ближе»: the code keeps its place
         if re.search(r"[а-яё0-9»)] +(?:[,;]|[.!?](?=\s|$))", solid, re.IGNORECASE):
-            report.error("typing-slips", f"пробел перед знаком: {start}")
+            report.question("typing-slips", f"пробел перед знаком: {start}")
         if re.search(r"[а-яё»)][,;][а-яё«]", solid, re.IGNORECASE):
-            report.error("typing-slips", f"после запятой нет пробела: {start}")
+            report.question("typing-slips", f"после запятой нет пробела: {start}")
         if re.search(r"[а-яё»)]\.\.(?!\.)", solid, re.IGNORECASE):
-            report.error("typing-slips", f"две точки подряд: {start}")
+            report.question("typing-slips", f"две точки подряд: {start}")
         if MIXED.search(bare):
-            report.error("typing-slips", f"латинская буква в русском слове: {start}")
+            report.question("typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):
-            report.error("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
+            report.question("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
     if any(HISTORY.search(line) for line in text.lower().replace("ё", "е").split("\n")):
         report.question("no-history", "дата или история решения: в документе не нужна")
 
@@ -491,9 +443,9 @@ def _is_paired(text: str, opening: str, closing: str) -> bool:
     return depth == 0
 
 
-def _check_first(name: str, is_algorithm: bool, text: str, report: Report) -> None:
+def _check_first(name: str, text: str, report: Report) -> None:
     first = next(iter(_sentences(text)), "")
-    if not is_algorithm and not re.match(rf"\*\*{re.escape(name)}\*\*(?: \([^)]+\))? — .*\w", first):
+    if not re.match(rf"\*\*{re.escape(name)}\*\*(?: \([^)]+\))? — .*\w", first):
         report.question("definition-first", f"первая фраза — «**{name}** — род понятия и отличие»")
     rest = [line for line in text.split("\n") if DEFINITION.match(line)]
     if any(one.partition(" — ")[2].startswith("не ") for one in [first, *rest]):
@@ -505,7 +457,7 @@ def _check_first(name: str, is_algorithm: bool, text: str, report: Report) -> No
 
 def bold_names(text: str) -> list[str]:
     """Terms that a document defines: «**Имя** — …» at the start of a paragraph or a list item. A subheading
-    «**Название.**» and parts of an algorithm are not terms."""
+    «**Название.**» is not a term."""
     return DEFINITION.findall(text)
 
 
@@ -546,21 +498,15 @@ def _unquoted(text: str) -> str:
 
 
 def _check_repeats(text: str, rest: Documents, report: Report) -> None:
-    """No equal sentences, actions or examples."""
-    actions = [a for a in parse(text).actions if not (a.writes_no or a.is_otherwise or CALL.search(a.act))]
-    mine = Counter([_bare(a.text) for a in actions] + [_bare(s) for s in _long(text)])
+    """No equal sentences."""
+    mine = Counter(_bare(s) for s in _long(text))
     for sentence, count in mine.items():
         if count > 1:
             report.question("no-repeats", f"повтор: {sentence[:60]}")
     for other, other_text in rest.texts.items():
-        theirs = {_bare(s): s for s in [*_long(other_text), *(a.text for a in parse(other_text).actions)]}
-        for bare, sentence in theirs.items():
-            if bare in mine and len(sentence.split()) > 7:
+        for bare, sentence in {_bare(s): s for s in _long(other_text)}.items():
+            if bare in mine:
                 report.question("no-repeats", f"та же фраза в документе «{other}»: {sentence[:60]}")
-    examples = Counter(a.example for a in parse(text).actions if a.example)
-    for example, count in examples.items():
-        if count > 1 and not re.match(r"строк[аи] \d", example):
-            report.question("own-example", f"один пример у {count} действий: {example}")
 
 
 def _long(text: str) -> Iterable[str]:
@@ -575,7 +521,7 @@ def _check_spelling(text: str, rest: Documents, report: Report) -> None:
     """A word is neither in the dictionary nor in the other documents. A capitalised word is checked only when it
     starts a sentence and stands nowhere else: the others are names."""
     known = {w for each in (*rest.texts.values(), *rest.names) for w in words(each)}
-    texts = [*_texts(text), *(a.text for a in parse(text).actions)]
+    texts = _texts(text)
     for first in [m[0] for m in map(re.compile(r"[А-ЯЁ][а-яё]{2,}(?![\w-])").match, texts) if m]:
         if len(re.findall(rf"\b{first}\b", text)) == 1:
             texts.append(first.lower())

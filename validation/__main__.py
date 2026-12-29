@@ -1,8 +1,7 @@
 """python -m validation <folder or documents>: check documents with the scripts that fit them.
 
-A document with «**Вход:**» is an algorithm: "Wording" and "Algorithm". A document with «## Техническое
-соответствие» describes an object: "Wording" for its comments and descriptions, "Object" for the rest. Any other
-document gets "Wording", and "Object" too if there are objects next to it. Questions of the author are looked for
+A document with «## Техническое соответствие» describes an object: "Wording" for its notes and descriptions,
+"Object" for the rest. Any other document gets "Wording", and "Object" too if there are objects next to it. Questions of the author are looked for
 in the whole document of an object and in proposed changes, which nothing else reads. Exit code 1 means there are
 errors; questions do not change it.
 
@@ -16,7 +15,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from validation import algorithm, javascript, object, wording
+from validation import javascript, object, wording
 from validation.documents import Documents, open_documents
 from validation.report import Report
 from validation.settings import CHECK, FILE, OFF, TITLES, Rules, SettingsError
@@ -30,8 +29,6 @@ def check(documents: Documents) -> dict[str, Report]:
     names = {path: Path(path).stem for path in texts}
     same = Counter(names.values())
     shown = {path: name if same[name] == 1 else path for path, name in names.items()}
-    algorithms = {path for path in texts if documents.is_algorithm(path)}
-    fields = algorithm.objects(texts.values())
     objects = {}
     if documents.has_objects():
         objects = object.check(documents.as_objects(CHECK))
@@ -41,14 +38,10 @@ def check(documents: Documents) -> dict[str, Report]:
         rest = wording.Documents(texts={shown[p]: t for p, t in texts.items() if p != path})
         if documents.is_object(path):
             report = wording.check_notes(notes_of(text), rest)
-            report.add(wording.check_questions(text, stubs=True).as_questions())
-        elif path in algorithms:
-            callable_ = {names[p]: texts[p] for p in algorithms if p != path}
-            report = algorithm.check(names[path], text, callable_, fields)
-            report.add(wording.check(names[path], True, text, rest))
+            report.add(wording.check_questions(text, stubs=True))
         else:
-            report = wording.check(names[path], False, text, rest)
-        if path in objects and path not in algorithms:
+            report = wording.check(names[path], text, rest)
+        if path in objects:
             report.add(objects[path])
         else:  # the reader of objects runs them too
             for note in javascript.check(text, path):
@@ -56,7 +49,7 @@ def check(documents: Documents) -> dict[str, Report]:
         reports[path] = report.without(checked[path])
     for path, text in documents.proposed.items():
         if QUESTIONS not in documents.settings.of(path).silent(CHECK):
-            report = wording.check_questions(text, documents.is_algorithm(path), stubs=True)
+            report = wording.check_questions(text, stubs=True)
             reports[path] = report.as_questions()
     return reports
 

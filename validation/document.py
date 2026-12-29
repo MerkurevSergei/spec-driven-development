@@ -568,7 +568,7 @@ def _type_without_default(text: str, where: Place) -> Type:
 
 def _check_purpose(section: Section, where: Place) -> None:
     if not section.has_note:
-        where.error("type-purpose", "под заголовком типа нет абзаца о назначении типа")
+        where.error("purpose-line", "под заголовком типа нет абзаца о назначении типа")
 
 
 def _enumeration(section: Section, where: Place) -> Enumeration:

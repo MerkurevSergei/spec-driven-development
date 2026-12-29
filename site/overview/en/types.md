@@ -99,7 +99,7 @@ The terms of domain-driven design (DDD) and their counterparts:
 | Nested entity, value object | A nested type |
 | Reference to another aggregate | `Ссылка."Заказ"`: it reads a field and calls a method, but does not assign |
 | Consistency between aggregates | A step table: compensation instead of a shared transaction. A refusal of another object does not start it yet ([#91](https://github.com/MerkurevSergei/spec-driven-development/issues/91)) |
-| Domain service: a calculation that belongs to no single object | The document [“Алгоритм”](algorithms.md) |
+| Domain service: a calculation that belongs to no single object | The document of an entity with methods and an empty table of fields |
 | A system outside the project | [External object](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) |
 | Ubiquitous language | Names of fields, methods and terms |
 | Bounded context | The folder of the specification: inside it one name is one object. Two contexts are two folders ([#150](https://github.com/MerkurevSergei/spec-driven-development/issues/150)) |

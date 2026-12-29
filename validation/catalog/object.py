@@ -44,7 +44,6 @@ OF_EXTERNAL_TOO = frozenset(
         "one-type-one-document",
         "one-type-one-heading",
         "one-list-once",
-        "type-purpose",
         "list-property-name",
         "list-property-type",
     ]

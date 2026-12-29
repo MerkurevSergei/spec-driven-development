@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from validation.report import Place
 
+TITLE = re.compile(r"\A\s*#\s[^\n]*(?:\n|\Z)")
 NOT_A_PARAGRAPH = re.compile(
     r"\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~)"
 )  # a table, a heading, a list, a code
@@ -153,3 +154,28 @@ def without_links(text: str) -> str:
 def _cells(line: str) -> list[str]:
     body = line.strip().removeprefix("|").removesuffix("|")
     return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", body)]
+
+
+def table_of(block: str) -> list[list[str]] | None:
+    """Cells of a Markdown table without the `---` row; None if it is not a table. `|` inside code does not split a cell."""
+    lines = block.split("\n")
+    if len(lines) < 2 or not all(line.startswith("|") for line in lines):
+        return None
+    rows = []
+    for line in lines:
+        cells, code = [""], False
+        for char in line.strip().removeprefix("|").removesuffix("|"):
+            code ^= char == "`"
+            if char == "|" and not code:
+                cells.append("")
+            else:
+                cells[-1] += char
+        rows.append([c.strip() for c in cells])
+    if not all(re.fullmatch(r":?-+:?", c) for c in rows[1]):
+        return None
+    return [rows[0], *rows[2:]]
+
+
+def without_title(text: str) -> str:
+    """The title «# Имя» is the name of the document, not a sentence."""
+    return TITLE.sub("", text)

@@ -12,7 +12,7 @@ from cases.__main__ import main as cases_main
 from generation.__main__ import main as generation_main
 from validation.__main__ import main as check_main
 from validation.catalog import object
-from validation.catalog.fixtures import GUIDES, SERVICE, SHIPMENT, SPECS
+from validation.catalog.fixtures import GUIDES, SPECS
 from validation.catalog.object_example import CASE
 from validation.catalog.steps import specs_with
 from validation.settings import CASES, CHECK, TESTS, SettingsError, read_settings
@@ -233,8 +233,7 @@ class OfDocuments(unittest.TestCase):
         self.assertEqual(read_settings(self.folder, [apart]).of(apart).all, "off")
 
     def test_every_document_goes_as_far_as_it_is_ready(self) -> None:
-        self.write("Правила/Отправка.md", SHIPMENT)
-        self.write("Правила/Выбор службы.md", SERVICE)
+        self.write("Правила/Дело.md", CASE)
         self.write("Правила/Справочники.md", GUIDES)
         self.write("Черновик.md", "# Черновик\n\nПока просто мысли и т. п.")
         self.write(
@@ -247,16 +246,13 @@ class OfDocuments(unittest.TestCase):
             "[Правила/Справочники.md]\nall = off",
         )
         code, out = self.run_step(check_main)
-        self.assertEqual((code, "3 documents: 0 errors" in out), (0, True), out)
+        self.assertEqual((code, "2 documents: 0 errors" in out), (0, True), out)
         self.assertIn("Пропущено документов: 4", out)
         for main in (cases_main, generation_main):
             code, out = self.run_step(main)
             self.assertEqual((code, "Счёт" in out), (0, False), out)
-        self.write(
-            "Правила/Отправка.md",
-            SHIPMENT.replace("| № | Заказ | **Срочность**", "| № | Тон | **Срочность**"),
-        )
-        self.assertIn("Правила/Отправка.md: error: ", self.run_step(check_main)[1])
+        self.write("Правила/Дело.md", CASE.replace("| Модуль |", "| Файл |"))
+        self.assertIn("Правила/Дело.md: error: ", self.run_step(check_main)[1])
 
     def test_one_document_and_several(self) -> None:
         self.write("Дело.md", CASE.replace("| Модуль |", "| Файл |"))

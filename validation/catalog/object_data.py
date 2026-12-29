@@ -145,33 +145,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "type-purpose",
-        en=(
-            "The description of a type starts with its purpose",
-            "The purpose is one paragraph under the name of the type.",
-        ),
-        ru=(
-            "В начале описания типа указано назначение типа",
-            "Назначение записывают одним абзацем под названием типа.",
-        ),
-        example=change(
-            good="Стадии задачи.\n\n",
-            bad="",
-            shown=(
-                Part(
-                    ["### СтатусЗадачи"],
-                    ["Имя", "Описание"],
-                    [["Открыта", "Ещё не сделана"]],
-                ),
-                Part(
-                    ["### СтатусЗадачи", "Стадии задачи."],
-                    ["Имя", "Описание"],
-                    [["Открыта", "Ещё не сделана"]],
-                ),
-            ),
-        ),
-    ),
-    Check(
         "field-columns",
         en=(
             "The columns of a data table follow the standard",

@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from validation import javascript
-from validation.algorithm import table
 from validation.catalog.steps import (
     Others,
     checking,
@@ -17,6 +16,7 @@ from validation.catalog.steps import (
     picking,
     reached,
 )
+from validation.markdown import table_of
 from validation.report import Note, Report
 from validation.settings import CASES, CHECK
 
@@ -24,11 +24,8 @@ Words = tuple[str, str]  # title and note of a rule, title and purpose of a grou
 Run = Callable[[str], Report]
 # what a rule is about → the kinds of documents where it works
 WHERE = {
-    "any": ("text", "algorithm", "object"),
-    "prose": ("text", "algorithm"),
+    "any": ("text", "object"),
     "text": ("text",),
-    "algorithm": ("algorithm",),
-    "action": ("algorithm",),
     "object": ("object",),
     "external": ("object",),
     "described": ("object",),  # an entity or an external object
@@ -268,7 +265,7 @@ def _part(lines: list[str], start: int, end: int) -> Part:
         while head and _is_row(lines[head - 1]):
             head -= 1
         shown = [lines[head], lines[head + 1], *lines[max(start, head + 2) : end]]
-        rows = table("\n".join(line for line in shown if _is_row(line))) or []
+        rows = table_of("\n".join(line for line in shown if _is_row(line))) or []
         bare = [[re.sub(r"^\*\*(.+)\*\*$", r"\1", cell) for cell in row] for row in rows]
         return Part(head=bare[0], rows=bare[1:])
     return Part(text=[line for line in lines[start:end] if line.strip()])

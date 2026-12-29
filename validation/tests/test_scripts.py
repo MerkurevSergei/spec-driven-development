@@ -6,138 +6,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validation import algorithm, wording
+from validation import wording
 from validation.__main__ import main
-from validation.algorithm import parse
-from validation.catalog.fixtures import (
-    DAY,
-    GUIDES,
-    PRODUCT,
-    SERVICE,
-    SHIPMENT,
-    SPECS,
-    STOCK,
-    SUM,
-)
+from validation.catalog.fixtures import GUIDES, SPECS
 from validation.markdown import read_sections
-from validation.report import Note, Place, Report
+from validation.report import Place, Report
 
 OTHERS = wording.Documents(texts={"Справочники": GUIDES})
-DOCUMENTS = {"Отправка": SHIPMENT, "Выбор службы": SERVICE, "День доставки": DAY}
-
-
-def shipment(text: str) -> Report:
-    return algorithm.check("Отправка", text, {"Выбор службы": SERVICE}, algorithm.objects([PRODUCT]))
-
-
-class Algorithm(unittest.TestCase):
-    def says(self, part: str, notes: list[Note]) -> None:
-        self.assertTrue(any(part in note.text for note in notes), f"«{part}» is not in {notes}")
-
-    def test_correct_documents_pass(self) -> None:
-        for name, text in DOCUMENTS.items():
-            others = {n: t for n, t in DOCUMENTS.items() if n != name}
-            with self.subTest(document=name):
-                self.assertEqual(algorithm.check(name, text, others), Report())
-                self.assertEqual(wording.check(name, True, text, OTHERS), Report())
-        self.assertEqual(shipment(STOCK), Report())
-
-    def test_errors(self) -> None:
-        for old, new, error in (
-            (
-                "| № | Заказ | **Срочность**",
-                "| № | Тон | **Срочность**",
-                "нет колонки «Заказ»",
-            ),
-        ):
-            with self.subTest(error=error):
-                self.assertIn(old, SHIPMENT)
-                self.says(error, shipment(SHIPMENT.replace(old, new)).errors)
-
-    def test_rows_and_values(self) -> None:
-        for old, new, error in (
-            (
-                "`лампа` | `на складе`",
-                "`лампа` | `под заказ`",
-                "по условиям `на складе`",
-            ),
-            ("| 1.2 | Чайник и лампа", "| 1.2 | Лампа", "в «Заказ» раньше стояло"),
-            ("| 1.2 |", "| 1.3 |", "строки — 1, 2, 3 по запускам"),
-        ):
-            with self.subTest(error=error):
-                self.assertIn(old, STOCK)
-                self.says(error, shipment(STOCK.replace(old, new)).errors)
-
-    def test_condition_needs_a_source(self) -> None:
-        text = SHIPMENT.replace("Если заказ оформлен до полудня", "Если погода ясная")
-        self.says("откуда известно условие", shipment(text).questions)
-
-    def test_unused_column_may_drop_out_of_the_result(self) -> None:
-        step = "\n**Шаг 3. Итог**\n\n| Заполняется | Действие | Пример |\n| --- | --- | --- |\n"
-        step += "| Итог | Повторить метку. | Срочная |\n\n**Результат:**\n\n| № | Метка | Итог |\n"
-        step += "| --- | --- | --- |\n| 1 | Срочная, центр, курьер | Срочная, центр, курьер |\n"
-        self.assertEqual(shipment(SHIPMENT + step).errors, [])
-
-    def test_call_follows_required(self) -> None:
-        """A call passes the required parameters and does not pass what the condition rules out."""
-        calls = ("заказ, срочность", "срочность, заказ", "заказ", "срочность")
-        for first, second, accepted in (
-            ("да", "да", ["заказ, срочность"]),
-            ("да", "нет", ["заказ, срочность", "заказ"]),
-            ("да", "да, если едет курьер", ["заказ, срочность", "заказ"]),
-            ("да, если нет срочности", "да, если нет заказа", ["заказ", "срочность"]),
-            ("да", "да, если есть заказ", ["заказ, срочность"]),
-        ):
-            text = SERVICE.replace("адрес | да |", f"адрес | {first} |")
-            called = parse(text.replace("завтра | да |", f"завтра | {second} |"))
-            with self.subTest(first=first, second=second):
-                self.assertEqual([c for c in calls if called.accepts(c.split(", "))], accepted)
-
-    def test_edit_that_breaks_callers(self) -> None:
-        before, callers = ("Выбор службы", SERVICE), {"Отправка": SHIPMENT}
-        renamed = SERVICE.replace("| Срочность | Когда", "| Срок | Когда")
-        for after in (("Выбор службы", renamed), ("Другой выбор", SERVICE), None):
-            with self.subTest(after=after and after[0]):
-                self.assertEqual(len(algorithm.broken_calls(before, after, callers)), 1)
-        self.assertEqual(algorithm.broken_calls(before, before, callers), [])
-        # the call was wrong before the edit too
-        self.assertEqual(algorithm.broken_calls(("Выбор службы", renamed), None, callers), [])
-
-    def test_fields_of_an_object(self) -> None:
-        self.assertEqual(algorithm.objects([PRODUCT, SHIPMENT]), {"Товар": ["Цена", "Скидка", "Вес"]})
-        for action, error, question in (
-            ("Записать цену товара.", "", ""),
-            ("Если у товара есть вес, записать вес товара.", "", ""),
-            ("Записать цену каждого товара.", "", ""),
-            (
-                "Если у товара нет скидки, записать цену товара.",
-                "",
-                "выбор между полями",
-            ),
-        ):
-            report = shipment(SHIPMENT.replace(SUM, action))
-            for expected, notes in (
-                (error, report.errors),
-                (question, report.questions),
-            ):
-                about = [note.text for note in notes if "«Товар»" in note.text]
-                with self.subTest(action=action):
-                    self.assertEqual([expected in note for note in about], [True] if expected else [])
 
 
 class Wording(unittest.TestCase):
-    def test_violation_is_an_error_only_in_an_algorithm(self) -> None:
-        for action, error in (
+    def test_a_remark_about_the_wording_is_a_question(self) -> None:
+        for sentence, question in (
             ("Сложить адрес этого.", "«этого» — назвать предмет"),
             ("Сложить все адреса.", "«каждый» и что именно"),
         ):
-            with self.subTest(action=action):
-                errors = wording.check("Отправка", True, SHIPMENT.replace(SUM, action), OTHERS).errors
-                self.assertTrue(any(error in e.text for e in errors), errors)
-                self.assertEqual(
-                    wording.check("Возврат", False, f"**Возврат** — ряд. {action}", OTHERS).errors,
-                    [],
-                )
+            with self.subTest(sentence=sentence):
+                report = wording.check("Возврат", f"**Возврат** — ряд. {sentence}", OTHERS)
+                self.assertEqual(report.errors, [])
+                self.assertTrue(any(question in q.text for q in report.questions), report.questions)
 
     def test_questions(self) -> None:
         for text, asked in (
@@ -183,35 +70,9 @@ class Wording(unittest.TestCase):
             ('| Почта | [Ссылка."Почта"](Интеграции/Почта.md)? |', False),
         ):
             with self.subTest(text=text):
-                report = wording.check("Доставка", True, f"# Доставка\n\n{text}\n", OTHERS)
-                self.assertEqual(
-                    [n.id for n in report.errors if n.id == "no-questions"],
-                    ["no-questions"] * asked,
-                )
-                notes = wording.check("Доставка", False, f"# Доставка\n\n{text}\n", OTHERS)
-                self.assertEqual([n.id for n in notes.errors if n.id == "no-questions"], [])
-                self.assertEqual("no-questions" in [n.id for n in notes.questions], asked)
-
-    def test_the_purpose_of_an_algorithm_is_free_and_not_required(self) -> None:
-        purpose = "**Отправка** — алгоритм, который находит службу и метку заказа.\n\n"
-        self.assertIn(purpose, SHIPMENT)
-        for text in ("", "Находит службу и метку заказа.\n\n"):
-            with self.subTest(text=text):
-                changed = SHIPMENT.replace(purpose, text)
-                self.assertEqual(shipment(changed).errors, shipment(SHIPMENT).errors)
-                self.assertEqual(wording.check("Отправка", True, changed, OTHERS).errors, [])
-
-    def test_an_algorithm_with_lost_or_moved_blocks_is_read_to_the_end(self) -> None:
-        blocks = SHIPMENT.split("\n\n")
-        for first in range(1, len(blocks)):
-            for last in range(first + 1, len(blocks) + 1):
-                text = "\n\n".join([*blocks[:first], *blocks[last:]])
-                with self.subTest(without=blocks[first:last]):
-                    shipment(text)
-                    wording.check("Отправка", True, text, OTHERS)
-                moved = "\n\n".join([*blocks[:first], *blocks[last:], *blocks[first:last]])
-                with self.subTest(at_the_end=blocks[first:last]):
-                    shipment(moved)
+                report = wording.check("Доставка", f"# Доставка\n\n{text}\n", OTHERS)
+                self.assertEqual(report.errors, [])
+                self.assertEqual("no-questions" in [note.id for note in report.questions], asked)
 
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
@@ -231,47 +92,14 @@ class Wording(unittest.TestCase):
             self.asked(f"Нужен ли {'склад ' * 20}?"),
             [f"Нужен ли {'склад ' * 20}"[:60] + "…"],
         )
-
-    def asked(self, text: str, is_algorithm: bool = False, stubs: bool = False) -> list[str]:
-        found = wording.check_questions(text, is_algorithm, stubs).errors
-        return [note.text.partition(": ")[2] for note in found]
-
-    def test_questions_of_a_proposed_change(self) -> None:
-        step = "| Изменение | Заполняется | Действие | Пример |\n|---|---|---|---|\n"
-        self.assertEqual(
-            self.asked(f"{step}| Добавить | Просьба | Найти просьбу. | Can you help? |"),
-            [],
-        )
-        self.assertEqual(
-            self.asked(f"{step}| Добавить | Просьба | Нужна? | Can you help? |"),
-            ["Нужна?"],
-        )
-        self.assertEqual(
-            self.asked("| Изменение | № | Просьба |\n|---|---|---|\n| Добавить | 1 | Can you help? |"),
-            [],
-        )
-        self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
-
-    def test_data_of_an_algorithm_is_not_a_question(self) -> None:
-        for old, new, asked in (
-            ("| Тверская, 5 — центр |", "| Can you help? |", 0),
-            ("| 1 | Чайник, Тверская, 5 |", "| 1 | Can you help? |", 0),
-            (SUM, "Кто складывает?", 1),
-            ("**Шаг 2. Подпись**", "**Шаг 2. Подпись?**", 1),
-            ("Как подписать посылку", "Как подписать посылку?", 1),
-            ("# Отправка\n", "# Отправка?\n", 1),
-        ):
-            with self.subTest(new=new):
-                self.assertIn(old, SHIPMENT)
-                found = wording.check("Отправка", True, SHIPMENT.replace(old, new, 1), OTHERS).errors
-                self.assertEqual([n.id for n in found].count("no-questions"), asked)
-        bold = SHIPMENT.replace(
-            "| Заполняется | Действие | Пример |",
-            "| **Заполняется** | **Действие** | **Пример** |",
-        )
-        self.assertEqual(self.asked(bold.replace("Тверская, 5 — центр", "Can you help?"), True), [])
         numbered = "| № | Описание |\n|---|---|\n| 1 | Кто платит? |"
         self.assertEqual(self.asked(numbered), ["Кто платит?"])
+        self.assertEqual(self.asked("Кто платит???"), [])  # no-stubs says it
+        self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
+
+    def asked(self, text: str, stubs: bool = False) -> list[str]:
+        found = wording.check_questions(text, stubs).questions
+        return [note.text.partition(": ")[2] for note in found]
 
     def test_measures(self) -> None:
         for text, expected in (
@@ -312,13 +140,13 @@ class Wording(unittest.TestCase):
                     "exact-time",
                     "exact-amount",
                 ]
-                found = wording.check("Склад", False, f"**Склад** — дом.\n\n{text}", OTHERS).questions
+                found = wording.check("Склад", f"**Склад** — дом.\n\n{text}", OTHERS).questions
                 self.assertEqual([note.id for note in found if note.id in ids], expected)
 
     def test_short_forms(self) -> None:
         def asked(text: str, other: str = "") -> bool:
             rest = wording.Documents(texts={"Другой": other})
-            found = wording.check("Склад", False, f"**Склад** — дом.\n\n{text}", rest).questions
+            found = wording.check("Склад", f"**Склад** — дом.\n\n{text}", rest).questions
             return any(note.id == "short-forms-explained" for note in found)
 
         self.assertTrue(asked("Груз идёт в ПВЗ."))
@@ -328,43 +156,6 @@ class Wording(unittest.TestCase):
         self.assertFalse(asked("Груз идёт в ПВЗ.", "| Имя | Смысл |\n|---|---|\n| ПВЗ | Пункт выдачи |"))
         self.assertFalse(asked("Размеры XS и XXL, глава XIV, файл PDF."))
         self.assertFalse(asked("Цена с НДС, а `ПВЗ` — код. Это НЕ склад."))
-
-    def test_a_choice_of_one(self) -> None:
-        def asked(*rows: str) -> list[str]:
-            old = "| Зона | Найти район заказа в «Тарифах доставки». | Тверская, 5 — центр |\n|  | Если район"
-            self.assertIn(old, SHIPMENT)
-            new = "\n".join(rows) + "\n|  | Если район"
-            text = SHIPMENT.replace(old, new).replace("|  | Если район не найден, записать «нет». |  |\n", "")
-            ids = ("nothing-found-is-covered", "tie-is-broken")
-            return [note.id for note in shipment(text).questions if note.id in ids]
-
-        nearest = "| Зона | Найти ближайший к адресу заказа склад. | центр |"
-        self.assertEqual(asked(nearest), ["nothing-found-is-covered", "tie-is-broken"])
-        self.assertEqual(
-            asked(nearest, "|  | Если склад не найден, записать «нет». |  |"),
-            ["tie-is-broken"],
-        )
-        equal = "|  | Если складов несколько, выбрать первый склад по алфавиту. | центр |"
-        self.assertEqual(asked(nearest, equal), ["nothing-found-is-covered"])
-        self.assertEqual(
-            asked("| Зона | Найти наименьшую цену заказа. | 5 |"),
-            ["nothing-found-is-covered"],
-        )
-        self.assertEqual(asked("| Зона | Записать зону заказа. | центр |"), [])
-        self.assertEqual(asked("| Зона | Найти сумму заказа. | 5 |"), [])
-        self.assertEqual(asked("| Зона | Записать ближайший склад. | центр |"), ["tie-is-broken"])
-        self.assertEqual(asked("| Зона | Записать самую раннюю дату заказа. | 5 мая |"), [])
-        empty = "| Зона | Если адреса заказа нет, записать «нет». |  |"
-        find = "|  | Найти район, к которому относится адрес заказа. | центр |"
-        self.assertEqual(asked(empty, find), ["nothing-found-is-covered"])
-        self.assertEqual(asked("| Зона | Если района нет в тарифах, записать «нет». |  |", find), [])
-        self.assertEqual(
-            asked(
-                find.replace("|  |", "| Зона |"),
-                "|  | Если ни один район не подошёл, записать «нет». |  |",
-            ),
-            [],
-        )
 
     def test_questions_about_a_definition(self) -> None:
         for text, question in (
@@ -380,7 +171,7 @@ class Wording(unittest.TestCase):
             ),
         ):
             with self.subTest(question=question):
-                questions = wording.check("Возврат", False, text, OTHERS).questions
+                questions = wording.check("Возврат", text, OTHERS).questions
                 self.assertTrue(any(question in q.text for q in questions), questions)
 
 
@@ -394,14 +185,6 @@ class CommandLine(unittest.TestCase):
                 Path(folder, path).parent.mkdir(parents=True, exist_ok=True)
                 Path(folder, path).write_text(text, encoding="utf-8")
             return main([folder]), out.getvalue()
-
-    def test_folder_of_algorithms(self) -> None:
-        files = {f"{name}.md": text for name, text in {**DOCUMENTS, "Справочники": GUIDES}.items()}
-        self.assertEqual(self.run_on(files), (0, "4 documents: 0 errors, 0 questions\n"))
-        code, out = self.run_on({**files, "Отправка.md": SHIPMENT.replace("| № | Заказ |", "| № | Тон |")})
-        self.assertEqual(code, 1)
-        self.assertIn("Отправка.md: error: шаг 1, результат: нет колонки «Заказ»", out)
-        self.assertIn("[result-is-complete]\n", out)
 
     def test_folder_of_objects(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
@@ -537,10 +320,10 @@ class CommandLine(unittest.TestCase):
             ("| Повышение | — |", "| Повышение | - |", "no-empty-cells"),
             ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "no-empty-cells"),
             (columns, columns.partition("\n")[0], "text-in-tables"),
-            ("Стадии задачи.", "—", "type-purpose"),
+            ("Стадии задачи.", "—", "purpose-line"),
             ("Стадии задачи.", "\\# Стадии задачи.", "text-in-tables"),
             ("Стадии задачи.", "Стадии задачи.\n\nИх две.", "text-in-tables"),
-            ("Стадии задачи.", "- Стадии задачи.", "text-in-tables type-purpose"),
+            ("Стадии задачи.", "- Стадии задачи.", "text-in-tables purpose-line"),
         ):
             files = {
                 p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")
@@ -562,30 +345,18 @@ class CommandLine(unittest.TestCase):
             expected,
         )
 
-    def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
+    def test_spaces_at_the_end_of_a_heading_do_not_change_the_kind(self) -> None:
         task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")
-        for text, mark in (
-            (SHIPMENT.replace("| № | Заказ |", "| № | Тон |"), "**Вход:**"),
-            (task, "## Техническое соответствие"),
-        ):
-            with self.subTest(mark=mark):
-                name = text.partition("\n")[0].removeprefix("# ")
-                expected = self.run_on({f"{name}.md": text})
-                self.assertEqual(expected[0], 1)
-                self.assertEqual(
-                    self.run_on({f"{name}.md": text.replace(mark, f"{mark}  \t")}),
-                    expected,
-                )
+        mark = "## Техническое соответствие"
+        expected = self.run_on({"Задача.md": task})
+        self.assertEqual(expected[0], 1)
+        self.assertEqual(self.run_on({"Задача.md": task.replace(mark, f"{mark}  \t")}), expected)
 
     def test_questions_in_objects_and_in_proposed_changes(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
         change = "предлагаемые-изменения/срок.md"
         files["Задача.md"] = files["Задача.md"].replace("| Модуль | `", "| Модуль | Какой??? `")
         files[change] = "# Срок\n\nTODO ???\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
-        version = "предлагаемые-изменения/Отправка.md"
-        files[version] = SHIPMENT.replace("| 1 | Чайник, Тверская, 5 |", "| 1 | Can you help? |").replace(
-            SUM, "Нужна?"
-        )
         code, out = self.run_on(files)
         self.assertEqual(code, 0)
         found = [line for line in out.split("\n") if "[no-questions]" in line]
@@ -593,15 +364,13 @@ class CommandLine(unittest.TestCase):
             [line.partition(":")[0] + line.rpartition(":")[2] for line in found],
             [
                 "Задача.md Какой? [no-questions]",
-                f"{version} Нужна? [no-questions]",
                 f"{change} TODO? [no-questions]",
                 f"{change} Нужен ли срок? [no-questions]",
             ],
         )
-        self.assertEqual([line for line in out.split("\n") if change in line], found[2:])
-        self.assertIn("4 documents: 0 errors", out)
+        self.assertEqual([line for line in out.split("\n") if change in line], found[1:])
+        self.assertIn("3 documents: 0 errors", out)
         self.assertNotIn("Пропущено", out)
-        del files[version]
         for section in (change, "предлагаемые-изменения/*"):
             code, out = self.run_on({**files, "rules.ini": f"[{section}]\nno-questions = off\n"})
             self.assertEqual(code, 0)

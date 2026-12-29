@@ -22,7 +22,7 @@ This page names the published works behind the standard. The wording of the rule
 | [Failures and compensation](https://merkurevsergei.github.io/spec-driven-development/behavior/failures/) | Garcia-Molina, Salem | Compensation of the completed steps in reverse order | Similar |
 | [Object life cycle](https://merkurevsergei.github.io/spec-driven-development/behavior/life-cycle/) | Harel et al.; Mroczek, Ligęza | Initial and final states, transitions by events, unreachable actions | Taken |
 | Choice of input data for tests | ISTQB | Values at a boundary and next to it, a separate test for every row of a decision table | Similar |
-| [Data and calls](https://merkurevsergei.github.io/spec-driven-development/data/value-sources/) | — | A check that a value is obtained before it is used | Own design |
+| [Data and calls](https://merkurevsergei.github.io/spec-driven-development/data/names/) | — | A comparison of every name with the described fields and methods | Own design |
 | [Examples in a specification](https://merkurevsergei.github.io/spec-driven-development/examples/correctness/) | — | A comparison of an example with the result of the rules | Own design |
 | [Empty cells of a table](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | Broman, Woo | No empty cells, one sign marks a missing value | Similar |
 | [Tables and the expression language](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | — | The set of columns, the notation, the order of operations | Own design |

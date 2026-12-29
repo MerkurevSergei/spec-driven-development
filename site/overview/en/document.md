@@ -1,6 +1,6 @@
 # Document format
 
-One document describes one object. Examples of objects: an order, an algorithm that chooses the delivery service, the term “district”.
+One document describes one object. Examples of objects: an order, a delivery service, the term “district”.
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.
 
@@ -58,7 +58,6 @@ A document with every section: [Задача.md](https://github.com/MerkurevSerg
 |---|---|
 | Entity | Describes the data and the behavior of an object of the subject area |
 | [External object](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) | Describes the methods of an outside system that the project calls |
-| [Algorithm](algorithms.md) | Finds a value from the input data |
 | [Term](https://merkurevsergei.github.io/spec-driven-development/model/definitions/) | Defines a concept of the subject area |
 
 Only the documents of an entity and of an external object have the row `Вид` (kind).
