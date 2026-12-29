@@ -110,7 +110,6 @@ ENGLISH = {
     "Если у товара есть вес, записать вес товара.": "If the product has a weight, write the weight of the product.",
     "«Служба»": "“Service”",
     "Служба": "Service",
-    "«Выбор службы»(заказ, срочность).": "“Choice of service”(order, urgency).",
     "«Выбор службы»(заказ, срочность)": "“Choice of service”(order, urgency)",
     "«Выбор службы» для заказа.": "“Choice of service” for the order.",
     "«Расчёт веса»(заказ, срочность)": "“Weight calculation”(order, urgency)",

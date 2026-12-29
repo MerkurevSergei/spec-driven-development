@@ -444,16 +444,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "call-shape",
-        en=("An action with a call has no other text", "No full stop and no words follow the brackets."),
-        ru=("Действие с вызовом не содержит другого текста", "После скобок не ставят ни точку, ни слова."),
-        example=change(
-            good="(заказ, срочность)",
-            bad="(заказ, срочность).",
-            underline=").",
-        ),
-    ),
-    Check(
         "call-not-mention",
         en=(
             "A call of an algorithm lists its parameters",

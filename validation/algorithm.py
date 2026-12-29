@@ -489,11 +489,6 @@ def _check_call(
     """A call: the algorithm exists, parameters and output have its names, the values are already filled."""
     call = CALL.fullmatch(action.act)
     if not call:
-        if "»(" in action.text:
-            report.error(
-                "call-shape",
-                f"{where}: вызов — всё действие, без точки: «Алгоритм»(параметр, параметр): {action.text}",
-            )
         for quoted in re.findall(r"«([^«»]+)»(?!\()", action.text):
             if any(same_name(quoted, other) for other in others):
                 report.error(
