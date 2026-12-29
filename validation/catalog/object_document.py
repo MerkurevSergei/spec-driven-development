@@ -298,6 +298,30 @@ CHECKS = [
         ),
     ),
     Check(
+        "method-has-rules",
+        en=(
+            "A method has at least one rule",
+            "A method without rules defines neither actions nor an answer.",
+        ),
+        ru=(
+            "У метода не меньше одного правила",
+            "Метод без правил не определяет ни действия, ни ответ.",
+        ),
+        example=change(
+            good="| Повышение | — | Приоритет := Приоритет + 1 | — |\n",
+            bad="",
+            underline="| Правило | Условие | Действия | Ответ |",
+            shown=(
+                lines("### ПовыситьПриоритет()\n| Правило | Условие | Действия | Ответ |"),
+                Part(
+                    ["### ПовыситьПриоритет()"],
+                    ["Правило", "Условие", "Действия", "Ответ"],
+                    [["Повышение", "—", "Приоритет := Приоритет + 1", "—"]],
+                ),
+            ),
+        ),
+    ),
+    Check(
         "tables-in-items",
         en=(
             "A method with examples has two items",

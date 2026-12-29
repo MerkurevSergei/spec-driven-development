@@ -620,18 +620,19 @@ def _method(section: Section, where: Place) -> Method:
 
 
 def _read_rows(method: Method, section: Section, where: Place) -> None:
+    found = 0
     for table in _method_tables(section, where):
         columns, rows = header(table), table[1:]
         if columns != EXAMPLE_COLUMNS:
             _unique([row[0] for row in rows], "правило", where)
         if columns == DECISION_COLUMNS:
-            method.kind = "решения"
+            method.kind, found = "решения", len(rows)
             method.rows = _readable(rows, lambda row: _decision(row, where))
             method.unread |= len(method.rows) < len(rows)
             if rows and rows[-1][1] != "—":
                 where.error("last-row-open", "последняя строка таблицы решений должна быть без условия")
         elif columns == STEP_COLUMNS:
-            method.kind = "шаги"
+            method.kind, found = "шаги", len(rows)
             method.rows = _readable(rows, lambda row: _step(row, where))
             method.unread |= len(method.rows) < len(rows)
             if rows and not is_empty(rows[-1][4]):
@@ -653,7 +654,9 @@ def _read_rows(method: Method, section: Section, where: Place) -> None:
         else:
             where.stop("decision-columns", f"таблица с колонками {columns} здесь не ожидается")
     if not method.kind:
-        where.lost("decision-columns", f"у метода {method.name} нет таблицы решений или шагов")
+        where.lost("method-has-rules", f"у метода {method.name} нет таблицы решений или шагов")
+    elif not found:
+        where.error("method-has-rules", f"в таблице метода {method.name} нет ни одного правила")
 
 
 def _method_tables(section: Section, where: Place) -> list[Table]:
