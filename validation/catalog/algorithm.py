@@ -72,22 +72,6 @@ def change(
 
 CHECKS = [
     Check(
-        "table-columns",
-        en=(
-            "The column names of an algorithm follow the standard",
-            "The script recognises a table by its column names.",
-        ),
-        ru=(
-            "Названия колонок алгоритма соответствуют стандарту",
-            "Скрипт определяет таблицу по названиям колонок.",
-        ),
-        example=change(
-            good="| Заполняется | Действие | Пример |",
-            bad="| Поле | Действие | Пример |",
-            underline="Поле",
-        ),
-    ),
-    Check(
         "no-duplicates",
         en=(
             "Column names are not repeated",

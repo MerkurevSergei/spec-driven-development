@@ -91,7 +91,7 @@ SECTIONS = [
                 block=PARTS,
                 en=("Algorithm", "Requirements for the parts of an algorithm and their notation."),
                 ru=("Алгоритм", "Требования к составу и записи частей алгоритма."),
-                rules="table-columns no-empty-cells call-shape",
+                rules="no-empty-cells call-shape",
             ),
             Group(
                 "tables",
