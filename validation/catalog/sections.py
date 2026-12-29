@@ -264,18 +264,6 @@ SECTIONS = [
         ),
         groups=[
             Group(
-                "definitions",
-                en=(
-                    "Definitions",
-                    "Requirements for the definition of a term.",
-                ),
-                ru=(
-                    "Определения",
-                    "Требования к определению термина.",
-                ),
-                rules="definition-first definition-says-what",
-            ),
-            Group(
                 "terms",
                 en=(
                     "Terms and abbreviations",
@@ -285,7 +273,7 @@ SECTIONS = [
                     "Термины и сокращения",
                     "Требования к определению и использованию термина и сокращения.",
                 ),
-                rules="one-definition term-is-used short-forms-explained",
+                rules="definition-says-what one-definition term-is-used short-forms-explained",
             ),
             Group(
                 "unique-names",

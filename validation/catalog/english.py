@@ -147,7 +147,6 @@ ENGLISH = {
     "N * Факториал(N - 1)": "N * Factorial(N - 1)",
     "- **Склад** — здание с товарами.": "- **Warehouse** — a building with products.",
     "**Возврат** — заказ, который едет на склад.": "**Return** — an order that goes to the warehouse.",
-    "Покупатель вернул заказ.": "The buyer returned the order.",
     "Закрыта": "Closed",
     "Сделана": "Done",
     "Адрес": "Address",

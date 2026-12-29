@@ -56,7 +56,7 @@
 |---|---|
 | Сущность | Описание данных и поведения объекта предметной области |
 | [Внешний объект](https://merkurevsergei.github.io/spec-driven-development/ru/model/external-objects/) | Описание методов внешней системы, которые вызывает проект |
-| [Термин](https://merkurevsergei.github.io/spec-driven-development/ru/model/definitions/) | Определение понятия предметной области |
+| [Термин](https://merkurevsergei.github.io/spec-driven-development/ru/model/terms/) | Определение понятия предметной области |
 
 Строку `Вид` содержат только документы сущности и внешнего объекта.
 
