@@ -69,7 +69,7 @@ A proposed change is described in a separate document until the change is in the
 
 | About | Rules |
 |---|---|
-| Title, file name, purpose | [Beginning of the document](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) |
+| Title, file name, purpose | [Title and purpose](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) |
 | List of sections, their order, and subsections | [Sections](https://merkurevsergei.github.io/spec-driven-development/format/sections/) |
 | Data of the entity | [Fields and invariants](https://merkurevsergei.github.io/spec-driven-development/format/fields/) |
 | Table and examples of a method | [Methods](https://merkurevsergei.github.io/spec-driven-development/format/methods/) |
