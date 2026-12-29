@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from fractions import Fraction
 from typing import Any
 
 from validation.report import Place, Report
 from validation.spec import (
+    FUNCTIONS,
     UNKNOWN,
+    And,
     Arithmetic,
     Assign,
     Attribute,
@@ -22,7 +25,9 @@ from validation.spec import (
     Method,
     Name,
     Node,
+    Not,
     Object,
+    Or,
     Record,
     Refusal,
     Row,
@@ -30,18 +35,10 @@ from validation.spec import (
     Type,
     calculate,
     compare,
+    names_from_outside,
     names_in,
     parts_of,
 )
-
-FUNCTIONS = {
-    "Длина": 1,
-    "Первый": 1,
-    "КромеПервого": 1,
-    "Последние": 2,
-    "Отбор": 2,
-    "Прежнее": 1,
-}
 
 Scope = dict[str, "Type | None"]  # name → its type; None: the type is not known without a run
 
@@ -119,6 +116,9 @@ class _Document:
                 for constraint in field.constraints:
                     self._expression(constraint.condition, {field.name: field.type}, where)
                 _check_default(field, where)
+        for enumeration in self.object.enumerations.values():
+            for one in enumeration.properties:
+                self._type(one.type, self.place.at(enumeration.name).at(one.name))
         for invariant in self.object.invariants:
             where = self.place.at(f"Инварианты: {invariant.rule}")
             self._expression(invariant.condition, self._fields(), where)
@@ -145,9 +145,10 @@ class _Document:
         self._type(kind.item, where)
         self._expression(kind.default, {}, where)
         chosen = self.enumerations.get(kind.target or "")
-        if chosen and isinstance(kind.default, Name) and kind.default.name not in chosen.values:
-            text = f"значения «{kind.default.name}» нет в перечислении {chosen.name}"
-            self._missing(where, "default-from-own-list", text)
+        if chosen:
+            for name in sorted(names_in(kind.default) - set(chosen.values)):
+                text = f"значения «{name}» нет в перечислении {chosen.name}"
+                self._missing(where, "default-from-own-list", text)
 
     # --- methods
     def _method(self, method: Method, where: Place) -> None:
@@ -242,6 +243,14 @@ class _Document:
         if isinstance(node, Call):
             return self._call(node, scope, where)
         parts = [self._expression(part, scope, where) for part in parts_of(node)]
+        if isinstance(node, (And, Or, Not)):
+            for part, kind in zip(parts_of(node), parts):
+                is_value = isinstance(part, Literal) and not isinstance(part.value, bool)
+                if is_value or (kind and kind is not UNKNOWN and kind.kind != "Булево"):
+                    sign = "не" if isinstance(node, Not) else "и" if isinstance(node, And) else "или"
+                    text = f"«{sign}» принимает только условия и значения типа «Булево»"
+                    where.lost("same-kind-of-values", text)
+                    break
         is_list = isinstance(node, Arithmetic) and parts[0] is not None and parts[0].kind == "Список"
         return parts[0] if is_list else None
 
@@ -326,7 +335,7 @@ def _check_count(node: Call, expected: int, where: Place) -> bool:
 
 def _names_of(row: Row) -> set[str]:
     nodes = (row.condition, *row.actions, *row.compensation, row.answer)
-    return set().union(*map(names_in, nodes))
+    return set().union(*map(names_from_outside, nodes))
 
 
 def _check_answers(method: Method, where: Place) -> None:
@@ -357,36 +366,41 @@ def _check_default(field: Field, where: Place) -> None:
     """A default value that is written in the column «Тип» keeps the constraints of its row."""
     if field.type.default is None:
         return
+    about = "в значении по умолчанию"
     try:
         value = _constant(field.type.default, {})
         if value is None:
             return  # a constraint is checked when there is a value
-        broken = [c for c in field.constraints if not _constant(c.condition, {field.name: value})]
+        for constraint in field.constraints:
+            about = f"в ограничении «{constraint.text}»"
+            if not _constant(constraint.condition, {field.name: value}):
+                shown = float(value) if isinstance(value, Fraction) else value
+                shown = {True: "Истина", False: "Ложь"}[value] if isinstance(value, bool) else shown
+                text = f"значение по умолчанию {shown} нарушает ограничение «{constraint.text}»"
+                where.lost("default-is-allowed", f"{text}; задайте другое после «=»")
+                return
     except _NotConstant:
         return
     except TypeError:
-        text = "значение по умолчанию не сравнить с ограничением: у них разные типы"
-        where.lost("default-is-allowed", text)
-        return
+        where.lost("same-kind-of-values", f"{about} операция над значениями разных типов")
     except ZeroDivisionError:
-        where.lost("no-division-by-zero", "в значении по умолчанию деление на ноль")
-        return
-    if broken:
-        where.lost(
-            "default-is-allowed",
-            f"значение по умолчанию {value} нарушает ограничение «{broken[0].text}»; задайте другое после «=»",
-        )
+        where.lost("no-division-by-zero", f"{about} деление на ноль")
 
 
 def _constant(node: Node, known: dict[str, Any]) -> Any:
     """The value of an expression without calls of methods and other fields."""
-    if isinstance(node, Literal):
-        return node.value
+    if isinstance(node, Literal):  # 0.1 + 0.2 is 0.3 here
+        return Fraction(str(node.value)) if isinstance(node.value, float) else node.value
     if isinstance(node, Name):
         return known.get(node.name, node.name)  # a value of an enumeration is its name
     if isinstance(node, ListOf):
         return [_constant(item, known) for item in node.items]
-    if isinstance(node, Call) and node.method == "Длина":
+    if isinstance(node, Not):
+        return not _constant(node.value, known)
+    if isinstance(node, (And, Or)):
+        left, right = _constant(node.left, known), _constant(node.right, known)
+        return left and right if isinstance(node, And) else left or right
+    if isinstance(node, Call) and node.method == "Длина" and len(node.arguments) == 1:
         return len(_constant(node.arguments[0], known))
     if isinstance(node, (Compare, Arithmetic)):
         left, right = _constant(node.left, known), _constant(node.right, known)

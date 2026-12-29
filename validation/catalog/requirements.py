@@ -147,7 +147,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
     },
     "one-table-per-part": {
         "en": """
-A part has either one table or smaller parts. Besides them only a comment is allowed.
+A part has either one table or smaller parts. Besides them only a note is allowed.
 """,
         "ru": """
 Часть содержит либо одну таблицу, либо вложенные части. Кроме таблицы и вложенных частей допустимо только пояснение.
@@ -178,10 +178,10 @@ The item `Реквизиты` (fields) is required, the item `Инвариант
     # --- tables
     "text-in-tables": {
         "en": """
-A comment is a line that starts with `\\#`. The generator skips comments, so a comment has no rules.
+A note is one paragraph right under a heading. The generator skips notes, so a note has no rules.
 """,
         "ru": """
-Пояснение — это строка, которая начинается с `\\#`. Генератор пропускает пояснения, поэтому правила в пояснениях не записывают.
+Пояснение — это один абзац сразу под заголовком. Генератор пропускает пояснения, поэтому правила в пояснениях не записывают.
 """,
     },
     "field-columns": {
@@ -307,10 +307,10 @@ The table has the columns of the changed table. The column `Изменение` 
     },
     "moved-rows-are-removed": {
         "en": """
-When the change is done, the row is moved into the document and deleted from the file of the change.
+When the change is done, the row is deleted from the file of the change. An added or changed row is written into the document, a deleted one is removed from it.
 """,
         "ru": """
-Когда изменение выполнено, строку переносят в документ и удаляют из файла изменения.
+Когда изменение выполнено, строку удаляют из файла изменения. Добавленную или изменённую строку записывают в документ, а удалённую убирают из документа.
 """,
     },
     "empty-change-is-removed": {

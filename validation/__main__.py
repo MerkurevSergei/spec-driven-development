@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 from validation import algorithm, javascript, object, wording
@@ -27,15 +28,17 @@ def check(documents: Documents) -> dict[str, Report]:
     """Path of a document → its report, for the documents where some rule is on."""
     texts, checked = documents.texts, documents.at(CHECK)
     names = {path: Path(path).stem for path in texts}
+    same = Counter(names.values())
+    shown = {path: name if same[name] == 1 else path for path, name in names.items()}
     algorithms = {path for path in texts if documents.is_algorithm(path)}
     fields = algorithm.objects(texts.values())
     objects = {}
-    if any(map(documents.is_object, texts)):
+    if documents.has_objects():
         objects = object.check(documents.as_objects(CHECK))
     reports = {}
     for path in checked:
         text = texts[path]
-        rest = wording.Documents(texts={names[p]: t for p, t in texts.items() if p != path})
+        rest = wording.Documents(texts={shown[p]: t for p, t in texts.items() if p != path})
         if documents.is_object(path):
             report = wording.check_notes(notes_of(text), rest)
             report.add(wording.check_questions(text, stubs=True).as_questions())
@@ -59,14 +62,16 @@ def check(documents: Documents) -> dict[str, Report]:
 
 
 def notes_of(text: str) -> list[str]:
-    """What people write in the document of an object: comments and cells «Описание». Links become their text."""
-    notes = [line.removeprefix("\\#").strip() for line in text.split("\n") if line.startswith("\\#")]
-    for block in algorithm.blocks_of(text):
-        rows = algorithm.table(block)
-        if rows and "Описание" in rows[0]:
+    """What people write in the document of an object: paragraphs and cells «Описание». Links become their text."""
+    notes = [line.strip() for line in text.split("\n") if line.strip() and not line.startswith(("|", "#"))]
+    for rows in wording.tables_of(text):
+        if "Описание" in rows[0]:
             column = rows[0].index("Описание")
             notes += [row[column] for row in rows[1:] if column < len(row)]
-    return [re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", note) for note in notes]
+    return [
+        re.sub(rf"\[([^\]]+){wording.LINK_ADDRESS.pattern}", lambda link: link[1] or link[0], note)
+        for note in notes
+    ]
 
 
 def main(arguments: list[str]) -> int:
@@ -79,7 +84,7 @@ def main(arguments: list[str]) -> int:
     except SettingsError as error:
         print(error, file=sys.stderr)
         return 1
-    if documents.chosen and not reports:
+    if (documents.chosen or documents.proposed) and not reports:
         print(f"Этап «{TITLES[CHECK]}» выключен в {FILE}")
         return 0
     for path, report in reports.items():

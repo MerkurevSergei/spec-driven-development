@@ -9,7 +9,7 @@ from validation.spec import SpecError, Specification
 
 DOCUMENT = """# Заказ
 
-\\# Покупка в магазине.
+Покупка в магазине.
 
 ## Реквизиты и инварианты
 
@@ -31,7 +31,7 @@ DOCUMENT = """# Заказ
 
 ### СтатусЗаказа
 
-\\# Стадии заказа.
+Стадии заказа.
 
 | Имя | Описание |
 |---|---|
@@ -126,7 +126,9 @@ class Names(unittest.TestCase):
         )
 
     def test_default_from_another_enumeration(self) -> None:
-        other = "### Оплата\n\n\\# Стадии оплаты.\n\n| Имя | Описание |\n|---|---|\n| Возвращена | Деньги ушли |\n\n"
+        other = (
+            "### Оплата\n\nСтадии оплаты.\n\n| Имя | Описание |\n|---|---|\n| Возвращена | Деньги ушли |\n\n"
+        )
         text = DOCUMENT.format(title="Узнать()", table=DECISIONS + "| Узнать | — | — | — |")
         text = text.replace("= Новый |", "= Возвращена |").replace("## Техническое", other + "## Техническое")
         with self.assertRaisesRegex(SpecError, "«Возвращена» нет в перечислении СтатусЗаказа"):

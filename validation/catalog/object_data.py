@@ -21,7 +21,7 @@ INVARIANT = next(line for line in LINES if line.startswith("| ДатаТольк
 
 LETTER = """### СтатусПисьма
 
-\\# Стадии письма.
+Стадии письма.
 
 | Имя | Описание |
 |---|---|
@@ -30,7 +30,7 @@ LETTER = """### СтатусПисьма
 
 """
 WITH_LETTER = TASK.replace("### СтатусЗадачи\n", LETTER + "### СтатусЗадачи\n")
-CASE_TYPES = "## Типы и перечисления\n\n### ВидДела\n\n\\# Какие бывают дела.\n\n| Имя | Описание |\n|---|---|\n| Личное | Своё дело |\n\n"
+CASE_TYPES = "## Типы и перечисления\n\n### ВидДела\n\nКакие бывают дела.\n\n| Имя | Описание |\n|---|---|\n| Личное | Своё дело |\n\n"
 CASE_WITH_TYPES = CASE.replace(TECHNICAL_HEAD, CASE_TYPES + TECHNICAL_HEAD)
 CASE_FIELD = "| Текст | Что записано | Строка(100) | — |\n"
 STATUS_POINTS = TASK.replace(
@@ -56,7 +56,7 @@ CASE_WITH_LIMIT = CASE.replace(
 CURRENCIES = [["Рубль", "Россия"], ["Доллар", "США"], ["Евро", "Еврозона"]]
 CURRENCY = """### Валюта
 
-\\# В чём считают деньги.
+В чём считают деньги.
 
 | Имя | Описание |
 |---|---|
@@ -119,6 +119,7 @@ CHECKS = [
     ),
     Check(
         "sized-number",
+        where="described",
         en=(
             "The type “Число” (number) says how many digits it has",
             "The code learns from it how many digits to store.",
@@ -147,14 +148,14 @@ CHECKS = [
         "type-purpose",
         en=(
             "The description of a type starts with its purpose",
-            "The purpose is one line under the name of the type.",
+            "The purpose is one paragraph under the name of the type.",
         ),
         ru=(
             "В начале описания типа указано назначение типа",
-            "Назначение записывают одной строкой под названием типа.",
+            "Назначение записывают одним абзацем под названием типа.",
         ),
         example=change(
-            good="\\# Стадии задачи.\n\n",
+            good="Стадии задачи.\n\n",
             bad="",
             shown=(
                 Part(
@@ -163,7 +164,7 @@ CHECKS = [
                     [["Открыта", "Ещё не сделана"]],
                 ),
                 Part(
-                    ["### СтатусЗадачи", "\\# Стадии задачи."],
+                    ["### СтатусЗадачи", "Стадии задачи."],
                     ["Имя", "Описание"],
                     [["Открыта", "Ещё не сделана"]],
                 ),
@@ -219,7 +220,7 @@ CHECKS = [
         ),
         example=change(
             good=PART,
-            bad="### Часть\n\n\\# Кусок задачи.\n\n"
+            bad="### Часть\n\nКусок задачи.\n\n"
             + FIELDS
             + "\n|---|---|---|---|\n| Готово | Сколько сделано | Число(3) | — |\n\n",
             underline="| Имя | Описание | Тип | Ограничение |",
@@ -317,9 +318,9 @@ CHECKS = [
             "В заголовке указано число, а строка возвращает текст.",
         ),
         example=change(
-            good="| База | N = 0 | — | 1 |",
-            bad="| База | N = 0 | — | «один» |",
-            underline="«один»",
+            good="| Ошибка «Факториал определён для N ≥ 0» |",
+            bad="| «Факториал определён для N ≥ 0» |",
+            underline="«Факториал определён для N ≥ 0»",
         ),
         checked=False,
     ),
@@ -569,11 +570,11 @@ CHECKS = [
         "one-list-once",
         en=(
             "A list of values is described once",
-            "A new value may get into only one of the two lists. Both fields must refer to a common list.",
+            "A new value may get into only one of the two lists. Both fields must refer to a common list. The script compares lists with at least three values.",
         ),
         ru=(
             "Список значений описан один раз",
-            "Новое значение могут добавить только в один из двух списков. Каждый реквизит должен ссылаться на общий список.",
+            "Новое значение могут добавить только в один из двух списков. Каждый реквизит должен ссылаться на общий список. Скрипт сравнивает списки, в которых не меньше трёх значений.",
         ),
         example=change(
             good=CURRENCY,

@@ -3,7 +3,7 @@
 Pure functions: text in, messages out. Another script, `wording.py`, checks the sentences. The parts of
 a document:
 
-    \\# Purpose        one line, not required
+    Purpose            one paragraph, not required
     **Вход:**         table «Параметр | Описание | Обязателен»
     **Выход:**        table «Параметр | Описание»
     **Понятия:**      list `- **Имя** — описание.`, if the algorithm needs its own terms

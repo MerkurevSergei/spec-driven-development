@@ -35,6 +35,7 @@ from validation.spec import (
     Field,
     Invariant,
     Method,
+    Name,
     Node,
     Object,
     Parameter,
@@ -207,7 +208,7 @@ def _a_part_of(found: Object, section: Section) -> Iterator[None]:
 
 
 def _read_object(found: Object, sections: list[Section], place: Place) -> None:
-    current = None
+    current, has_fields = None, False
     passed: list[str] = []
     for section in sections:
         where = place.at(section.title)
@@ -225,13 +226,14 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 if current in WITH_SUBSECTIONS and section.tables:
                     where.stop(
                         "one-table-per-part",
-                        "до первого подраздела — только комментарий",
+                        "до первого подраздела — только пояснение",
                     )
                 if current in ORDER and current != TECHNICAL:
                     _check_one_table(section, where)
             elif current is None:
                 where.stop("known-subsections", "подраздел до первого раздела")
             elif current == DATA:
+                has_fields |= section.title == FIELDS
                 _read_data(found, section, where)
             elif current == TYPES:
                 _check_purpose(section, where)
@@ -252,7 +254,8 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 found.unread = True
             else:
                 place.error("required-sections", f"нет раздела «{required}»")
-    if DATA in passed and not any(s.level == 3 and s.title == FIELDS for s in sections):
+    _check_not_bare(sections, place)
+    if DATA in passed and not has_fields:
         place.at(DATA).lost("required-sections", f"нет подраздела «{FIELDS}»")
         found.unread = True
 
@@ -282,7 +285,7 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                 if current in (METHODS, TYPES) and section.tables:
                     where.stop(
                         "one-table-per-part",
-                        "до первого подраздела — только комментарий",
+                        "до первого подраздела — только пояснение",
                     )
             elif current == TECHNICAL or current is None:
                 where.stop(
@@ -306,6 +309,12 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
             place.error("required-sections", f"нет раздела «{required}»")
     if METHODS in passed and not found.methods and not found.unread:
         place.at(METHODS).error("external-has-method", "у внешнего объекта есть хотя бы один метод")
+
+
+def _check_not_bare(sections: list[Section], place: Place) -> None:
+    for section, after in zip(sections, [*sections[1:], Section(2, "")], strict=True):
+        if section.level == after.level == 2 and section.title in (METHODS, TYPES):
+            place.at(section.title).error("one-table-per-part", "в разделе нет ни одного подраздела")
 
 
 def _check_order(title: str, passed: list[str], order: list[str], where: Place) -> None:
@@ -452,11 +461,12 @@ def _constraint(field: str, part: str, fields: set[str], cell: str, where: Place
     quoted = re.fullmatch(r"(.*?)\s*«([^«»]*)»", part)
     if quoted:
         before = quoted.group(1).strip()
-        if before not in _COMPARISONS and not before.endswith((*_COMPARISONS, "[", ",")):
+        is_value = before.endswith((*_COMPARISONS, "[", ",")) or re.search(r"\bДата$", before)
+        if not is_value:  # «≥ Дата«2026-10-17 15:00»»: the text belongs to the condition
             text, error = before, quoted.group(2)
     if text.startswith(_COMPARISONS):
         full = f"{field} {text}"
-    elif re.match(r"Длина\s*[=≠<>≤≥]", text):
+    elif re.match(r"Длина\s*[=≠<>≤≥∈∉]", text):
         full = f"Длина({field}) {text.removeprefix('Длина').strip()}"
     else:
         where.stop(
@@ -467,6 +477,8 @@ def _constraint(field: str, part: str, fields: set[str], cell: str, where: Place
     where = where.at(f"ограничение «{text}»")
     condition = parse_expression(full, where, rest="limit-text-in-quotes")
     check_simple(condition, where)
+    if sum(part == Name(field) for part in walk(condition)) > 1:
+        where.stop("constraint-starts-with-comparison", f"имя реквизита «{field}» не пишется")
     others = (names_in(condition) & fields) - {field}
     if others:
         where.stop(
@@ -520,6 +532,7 @@ def _type(text: str, where: Place) -> Type:
     try:
         kind = _type_without_default(text.removesuffix("?").strip(), where)
         value = parse_expression(default, where) if equals else None
+        _check_no_previous([value], where)
     except Unread:
         return UNKNOWN
     return Type(kind.kind, kind.target, kind.item, optional, value)
@@ -554,9 +567,8 @@ def _type_without_default(text: str, where: Place) -> Type:
 
 
 def _check_purpose(section: Section, where: Place) -> None:
-    if not section.has_purpose:
-        text = "после заголовка типа ожидается комментарий о назначении (строка «\\# …»)"
-        where.error("type-purpose", text)
+    if not section.has_note:
+        where.error("type-purpose", "под заголовком типа нет абзаца о назначении типа")
 
 
 def _enumeration(section: Section, where: Place) -> Enumeration:
@@ -571,7 +583,18 @@ def _enumeration(section: Section, where: Place) -> Enumeration:
         _name(section.title, where),
         [_name(row[0], where) for row in rows],
         [row[1] for row in rows],
+        [_property(column, where) for column in columns[2:] if column],
     )
+
+
+def _property(column: str, where: Place) -> Field:
+    """A column of an enumeration after «Имя» and «Описание»: «Баллы: Число(3)»."""
+    name, colon, kind = (part.strip() for part in column.partition(":"))
+    if not colon:
+        where.error(
+            "field-columns", f"колонка свойства «{column}» — это имя и тип, например «Баллы: Число(3)»"
+        )
+    return Field(_name(name, where), _type(kind, where.at(name)) if colon else UNKNOWN)
 
 
 def _nested_type(section: Section, where: Place) -> list[Field]:
@@ -631,8 +654,9 @@ def _method_header(title: str, where: Place) -> Method:
 
 def _without_limit(kind: str) -> tuple[str, str]:
     """`Число(3) ≥ 0` → the type and the constraint that a parameter can not have."""
-    found = re.fullmatch(r"(.*?)\s*((?:Длина\s*)?[≠<>≤≥∈∉].*)", kind)
-    return (found.group(1), found.group(2)) if found else (kind, "")
+    outside = re.sub(r"«[^»]*»", lambda text: "«" * len(text[0]), kind)  # «Строка = «>»» has no constraint
+    found = re.search(r"\s*(?:Длина\s*)?[≠<>≤≥∈∉]", outside)
+    return (kind[: found.start()], kind[found.start() :].strip()) if found else (kind, "")
 
 
 def _closing_bracket(text: str) -> int | None:
@@ -727,6 +751,8 @@ def _method_tables(section: Section, where: Place) -> list[Table]:
     expected = DECISION_COLUMNS if titles[0] == DECISIONS else STEP_COLUMNS
     if header(section.items[0].tables[0]) != expected:
         where.at(titles[0]).stop("decision-columns", f"шапка таблицы — {' | '.join(expected)}")
+    if header(section.items[1].tables[0]) != EXAMPLE_COLUMNS:
+        where.at(EXAMPLES).stop("examples-table", f"шапка таблицы — {' | '.join(EXAMPLE_COLUMNS)}")
     return [item.tables[0] for item in section.items]
 
 

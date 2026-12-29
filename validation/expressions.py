@@ -7,6 +7,7 @@ from datetime import datetime
 
 from validation.report import Place
 from validation.spec import (
+    FUNCTIONS,
     And,
     Arithmetic,
     Assign,
@@ -53,6 +54,7 @@ _KEYWORDS = {
     "Дата",
 }
 _KINDS = {"name": "имя", "text": "строка", "number": "число"}  # for the messages
+MAX_DEPTH = 30
 _SIMPLE_CALLS = {"Длина"}
 OPPOSITE = {
     "=": "≠",
@@ -129,6 +131,9 @@ def _tokens(text: str, where: Place) -> list[tuple[str, str]]:
         value = match.group()
         if kind == "space":
             continue
+        if value == "Дата" and not re.match(r"\s*«", text[position:]):
+            tokens.append((kind, value))  # a field can have this name
+            continue
         tokens.append((value if kind == "name" and value in _KEYWORDS else kind, value))
     return [*tokens, ("end", "")]
 
@@ -139,6 +144,7 @@ class _Parser:
         self.where = where
         self.tokens = _tokens(text, where)
         self.position = 0
+        self.depth = 0
 
     # --- tokens
     @property
@@ -166,10 +172,14 @@ class _Parser:
 
     # --- expressions, from the weakest sign to the strongest
     def expression(self) -> Node:
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            self.where.stop("known-notation", f"в выражении больше {MAX_DEPTH} вложенных скобок")
         left = self.conjunction()
         while self.at("или"):
             self.take()
             left = Or(left, self.conjunction())
+        self.depth -= 1
         return left
 
     def conjunction(self) -> Node:
@@ -218,6 +228,9 @@ class _Parser:
     def chain(self) -> Node:
         node = self.primary()
         while self.at("."):
+            if isinstance(node, (Literal, Now, ListOf, Record)):
+                text = f"у значения перед точкой в «{self.text}» нет реквизитов и методов"
+                self.where.stop("known-notation", text)
             self.take()
             name = self.take("name")
             node = Call(node, name, self.arguments()) if self.at("(") else Attribute(node, name)
@@ -312,10 +325,15 @@ class _Parser:
             self.take()
             self.take("каждого")
             name = self.take("name")
+            if not name[0].isupper():
+                self.where.error("capital-names", f"имя «{name}» — с заглавной буквы")
             self.take("из")
             items = self.expression()
             self.take(":")
-            return ForEach(name, items, self.actions())
+            actions = self.actions()
+            if not actions:
+                self.where.stop("action-does-something", f"после двоеточия в «{self.text}» нет действия")
+            return ForEach(name, items, actions)
         target = self.chain()
         if self.at(":="):
             self.take()
@@ -329,5 +347,10 @@ class _Parser:
             self.where.stop(
                 "action-does-something",
                 f"действие «{self.text}» — не присваивание и не вызов",
+            )
+        if target.owner is None and target.method in FUNCTIONS:
+            self.where.stop(
+                "action-does-something",
+                f"«{target.method}» только возвращает значение, а в «{self.text}» значение не используется",
             )
         return Do(target)

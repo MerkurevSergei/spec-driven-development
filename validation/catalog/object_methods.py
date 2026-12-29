@@ -163,11 +163,11 @@ CHECKS = [
         "parameter-not-a-field",
         en=(
             "A parameter and a field have different names",
-            "With equal names it is not known which “Priority” the row uses.",
+            "A parameter hides a field with the same name, and the row can no longer use the field.",
         ),
         ru=(
             "Имена параметра и реквизита различаются",
-            "При одинаковых именах неизвестно, какой «Приоритет» использует строка.",
+            "Параметр скрывает реквизит с тем же именем, и строка уже не может использовать реквизит.",
         ),
         example=change(
             good=BY_NUMBER,
@@ -607,8 +607,8 @@ CHECKS = [
         ),
         example=change(
             good="### ПриСоздании()",
-            bad="### ПриНачале()",
-            underline="ПриНачале",
+            bad="### ПриОплате()",
+            underline="ПриОплате",
             base=WITH_START,
         ),
         checked=False,

@@ -7,7 +7,7 @@ The scripts do not check these requirements. The members of the project and CI d
 | Requirement | Reason |
 |---|---|
 | The names in the code are the same as in the specification: the class `Заказ`, the field `ДатаОплаты`, the method `Оплатить`, the value `Оплачен` | The tests call the code by the names of the specification |
-| Steps of a method can be separated in the code, for example each step is its own method | Otherwise `сбой_на_шаге` cannot make one step fail |
+| Steps of a method must be separate in the code, for example each step is its own method | Otherwise `сбой_на_шаге` cannot make one step fail |
 | An object with the row `Хранение` (storage) stores all its fields | After a restart and a new version it loads with the same values |
 | What is not stored is a method or a field of an object without storage | The document shows which data is kept after a restart |
 | To rename or remove a stored field, or to change its type, add the method `ПриОбновлении()` (on update) | Otherwise the old data is lost |

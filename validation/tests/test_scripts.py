@@ -195,7 +195,7 @@ class Wording(unittest.TestCase):
     def test_the_purpose_of_an_algorithm_is_free_and_not_required(self) -> None:
         purpose = "**Отправка** — алгоритм, который находит службу и метку заказа.\n\n"
         self.assertIn(purpose, SHIPMENT)
-        for text in ("", "\\# Находит службу и метку заказа.\n\n"):
+        for text in ("", "Находит службу и метку заказа.\n\n"):
             with self.subTest(text=text):
                 changed = SHIPMENT.replace(purpose, text)
                 self.assertEqual(shipment(changed).errors, shipment(SHIPMENT).errors)
@@ -462,6 +462,14 @@ class CommandLine(unittest.TestCase):
             "Скидка действует при сумме больше 100.",
             "Всего товаров — 5.",
             "Файл Задача.md и адрес example.com указаны в письме.",
+            "Склад хранит **каждый** товар.",
+            "Склад стоит около вокзала.",
+            "Описание говорит, что нужно сделать.",
+            "Если заказ оплачен, то склад собирает товар.",
+            "Вес (г) указан на коробке (1).",
+            "Адрес сайта — [сайт](https://магазин.рф).",
+            "Срок оплаты — 31.12.2026.",
+            "Если вес заказа меньше 5 кг, звонит курьер. Если вес заказа < 5 кг, звонит курьер.",
         ):
             with self.subTest(text=text):
                 self.assertEqual(wording.check_notes([text], OTHERS).questions, [])
@@ -469,6 +477,22 @@ class CommandLine(unittest.TestCase):
     def test_wrong_wording_has_a_remark(self) -> None:
         for text, rule in (
             ("Каждому выдаётся чек.", "name-after-each"),
+            ("Оплата в любом банке.", "each-not-all"),
+            ("Доставка по нескольким адресам.", "exact-amount"),
+            ("Для крупных заказов срок 2 дня.", "measure-has-limit"),
+            ("Вес от 1 до 2 кг включительно, цена от 3 до 4 рублей.", "range-ends"),
+            ("5 % при оплате картой.", "percent-of-what"),
+            ("Скидка 5 % от цены и сбор 2 %.", "percent-of-what"),
+            ("Скидка при своевременной оплате.", "exact-time"),
+            ("Показать цену остальных хрупких товаров.", "exact-reference"),
+            ("Оплата (дописать условия).", "no-stubs"),
+            ("Вес )кг(.", "paired-marks"),
+            ("Закказ оплачен.", "spelling"),
+            ("Покупатели не могут не заплатить.", "no-double-negation"),
+            ("Изменено 2026-12-01.", "no-history"),
+            ("Доставка в ПВЗ (бесплатно).", "short-forms-explained"),
+            ("Оплата, доставка и тому подобное.", "closed-list"),
+            ("Если нужно, склад звонит.", "no-escape-clauses"),
             ("После того склад собирает товар.", "no-pronouns"),
             ("Покупка, решено 19.12.", "no-history"),
             ("Всего заказа не видно.", "no-absolutes"),
@@ -513,7 +537,10 @@ class CommandLine(unittest.TestCase):
             ("| Повышение | — |", "| Повышение | - |", "no-empty-cells"),
             ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "no-empty-cells"),
             (columns, columns.partition("\n")[0], "text-in-tables"),
-            ("\\# Стадии задачи.", "\\# —", "type-purpose"),
+            ("Стадии задачи.", "—", "type-purpose"),
+            ("Стадии задачи.", "\\# Стадии задачи.", "text-in-tables"),
+            ("Стадии задачи.", "Стадии задачи.\n\nИх две.", "text-in-tables"),
+            ("Стадии задачи.", "- Стадии задачи.", "text-in-tables type-purpose"),
         ):
             files = {
                 p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")
@@ -523,7 +550,9 @@ class CommandLine(unittest.TestCase):
             with self.subTest(new=new):
                 _, out = self.run_on(files)
                 errors = [line for line in out.split("\n") if ": error: " in line]
-                self.assertEqual([line.rpartition(" ")[2] for line in errors], [f"[{rule}]"], out)
+                self.assertEqual(
+                    [line.rpartition(" ")[2] for line in errors], [f"[{id}]" for id in rule.split()], out
+                )
 
     def test_a_file_from_windows_is_read(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}

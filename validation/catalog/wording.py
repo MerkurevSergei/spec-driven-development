@@ -272,11 +272,11 @@ CHECKS = [
         where="prose",
         en=(
             "A term is defined once",
-            "After an edit of one definition the other stays outdated.",
+            "The document “Справочники” (reference tables) already defines “Тарифы доставки” (delivery rates). After an edit of one definition the other stays outdated.",
         ),
         ru=(
             "Термин определён один раз",
-            "После правки одного определения второе останется старым.",
+            "Документ «Справочники» уже определяет «Тарифы доставки». После правки одного определения второе останется старым.",
         ),
         example=term(
             good="**Возврат** — ряд цен из «Тарифов доставки».",
@@ -370,11 +370,11 @@ CHECKS = [
         "typing-slips",
         en=(
             "Spaces and punctuation are correct",
-            "Mistakes: no space after a full stop, two spaces, straight quotes, a Latin letter inside a Russian word.",
+            "Mistakes: no space after a full stop or a comma, a space before a comma or a full stop, two spaces, two full stops, straight quotes, a Latin letter inside a Russian word.",
         ),
         ru=(
             "Пробелы и знаки расставлены верно",
-            "Ошибки: нет пробела после точки, два пробела подряд, прямые кавычки, латинская буква в русском слове.",
+            "Ошибки: нет пробела после точки или запятой, лишний пробел перед точкой или запятой, два пробела подряд, две точки подряд, прямые кавычки, латинская буква в русском слове.",
         ),
         example=about(
             good="Покупка: товар и адрес. Оплата отдельно",

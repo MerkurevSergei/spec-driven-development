@@ -6,6 +6,7 @@ from validation.catalog.fixtures import TASK
 from validation.catalog.model import Check, Example, Part
 from validation.catalog.object_example import (
     CASE,
+    DECISIONS,
     WITH_PART,
     add,
     change,
@@ -13,14 +14,16 @@ from validation.catalog.object_example import (
 )
 
 LINES = TASK.split("\n")
-PURPOSE = next(line for line in LINES if line.startswith("\\#"))
+PURPOSE = next(line for line in LINES[1:] if line)
+GUARD = next(line for line in LINES if line.startswith("| ЗакрытиеЗакрытой"))
+CLOSE = next(line for line in LINES if line.startswith("| Закрытие |"))
 MODULE = next(line for line in LINES if line.startswith("| Модуль"))
 TECHNICAL = TASK[TASK.index("## Техническое соответствие") :]
 
 
 MAIL = """# Журнал
 
-\\# Служба записи событий.
+Служба записи событий.
 
 ## Методы
 
@@ -37,7 +40,7 @@ OUTSIDE = "Интеграции/{title}.md"
 
 CHANGE = """# Срок
 
-\\# Другой текст ответа.
+Другой текст ответа.
 
 ## [Задача: Закрыть()](../Задача.md#Закрыть())
 
@@ -53,7 +56,7 @@ MOVED = "| Удалить | Закрытие | — | Статус := Закры�
 IMPORTANCE = """
 ### Важность
 
-\\# Ступени важности.
+Ступени важности.
 
 | Имя | Описание |
 |---|---|
@@ -62,7 +65,7 @@ IMPORTANCE = """
 TWO_LISTS = add("| Закрыта | Сделана, конечное состояние |\n", IMPORTANCE)
 CLOSED = "| Закрытая | Статус = Закрыта | — | Ошибка «Задача в архиве» |"
 GUARDED = add(
-    "### ПовыситьПриоритет()\n\n\\# Охранной строки нет: если приоритет уже 5, метод отвечает ошибкой по ограничению реквизита.\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n",
+    "### ПовыситьПриоритет()\n\nОхранной строки нет: если приоритет уже 5, метод отвечает ошибкой по ограничению реквизита.\n\n| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n",
     CLOSED + "\n",
 )
 EXAMPLES = "| Правило | Реквизиты | Параметры |\n|---|---|---|\n| Шаг | — | {N: 5} |"
@@ -83,18 +86,18 @@ CHECKS = [
         example=change(
             good="# Задача\n\n",
             bad="",
-            underline="\\#",
+            underline="Дело из списка",
             shown=(
                 Part(
                     [
-                        "\\# Дело из списка: его можно закрыть один раз…",
+                        "Дело из списка. Задачу закрывают один раз…",
                         "## Реквизиты и инварианты",
                     ]
                 ),
                 Part(
                     [
                         "# Задача",
-                        "\\# Дело из списка: его можно закрыть один раз…",
+                        "Дело из списка. Задачу закрывают один раз…",
                         "## Реквизиты и инварианты",
                     ]
                 ),
@@ -123,11 +126,11 @@ CHECKS = [
         "purpose-line",
         en=(
             "The purpose of the object follows the title",
-            "The purpose is one line under the title.",
+            "The purpose is one paragraph under the title, above the first section.",
         ),
         ru=(
             "После заголовка указано назначение объекта",
-            "Назначение записывают одной строкой под заголовком.",
+            "Назначение записывают одним абзацем под заголовком, до первого раздела.",
         ),
         example=change(
             good=PURPOSE + "\n\n",
@@ -137,7 +140,7 @@ CHECKS = [
                 Part(
                     [
                         "# Задача",
-                        "\\# Дело из списка: его можно закрыть один раз…",
+                        "Дело из списка. Задачу закрывают один раз…",
                         "## Реквизиты и инварианты",
                     ]
                 ),
@@ -292,17 +295,20 @@ CHECKS = [
         "text-in-tables",
         en=(
             "The rules of an object are only in tables",
-            "A rule in a paragraph is not checked. A note for people starts with `\\#`.",
+            "A rule in a paragraph is not checked. A note for people is one paragraph under a heading.",
         ),
         ru=(
             "Правила объекта записаны только в таблицах",
-            "Правило из абзаца не проверяется. Пояснение для человека начинают с `\\#`.",
+            "Правило из абзаца не проверяется. Пояснение для человека записывают одним абзацем сразу под заголовком.",
         ),
         example=change(
-            good="### Закрыть()\n\n\\# Задачу закрывают один раз.\n",
-            bad="### Закрыть()\n\nЗадачу закрывают один раз.\n",
+            good=f"{GUARD}\n{CLOSE}\n",
+            bad=f"{CLOSE}\n\nЗадачу закрывают один раз.\n",
             underline="Задачу закрывают один раз.",
-            base=add("### Закрыть()\n", "\n\\# Задачу закрывают один раз.\n"),
+            shown=(
+                lines(f"{DECISIONS}\n|---|---|---|---|\n{CLOSE}\n\nЗадачу закрывают один раз."),
+                lines(f"{DECISIONS}\n|---|---|---|---|\n{GUARD}\n{CLOSE}"),
+            ),
         ),
     ),
     Check(
@@ -349,7 +355,7 @@ CHECKS = [
         ),
         example=change(
             good=IMPORTANCE,
-            bad=IMPORTANCE.replace("### Важность\n\n\\# Ступени важности.\n\n", ""),
+            bad=IMPORTANCE.replace("### Важность\n\nСтупени важности.\n\n", ""),
             underline="| Высокая | Сделать сегодня |",
             base=TWO_LISTS,
             shown=(
@@ -425,7 +431,6 @@ CHECKS = [
             bad="| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n| Плохое | N < 0 | — | 0 |\n| Другая | — | — | N |",
             underline="Условие",
         ),
-        checked=False,
     ),
     Check(
         "code-in-technical-part",
@@ -505,8 +510,8 @@ CHECKS = [
             underline="(#Реквизиты)",
             base=WITH_PART,
             shown=(
-                lines("### Часть\n\\# Кусок задачи: [Реквизиты](#Реквизиты)."),
-                lines("### Часть\n\\# Кусок задачи."),
+                lines("### Часть\nКусок задачи: [Реквизиты](#Реквизиты)."),
+                lines("### Часть\nКусок задачи."),
             ),
         ),
         checked=False,
@@ -560,8 +565,8 @@ CHECKS = [
             "Файл изменения удаляют, когда изменение выполнено.",
         ),
         example=change(
-            good="\\# Стадии задачи.",
-            bad="\\# Стадии задачи: [срок](предлагаемые-изменения/срок.md).",
+            good="Стадии задачи.",
+            bad="Стадии задачи: [срок](предлагаемые-изменения/срок.md).",
             underline="предлагаемые-изменения/срок.md",
         ),
         checked=False,

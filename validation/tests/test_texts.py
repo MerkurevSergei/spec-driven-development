@@ -24,7 +24,6 @@ DATA = "Can you help?"  # an example of data in the requirement of `no-questions
 NAMES = {
     "sources.md": {"closed-list", "short-forms-explained"},
     "types.md": {"short-forms-explained"},
-    "Подключение-к-проекту.md": {"no-history"},  # "Python 3.12" is taken for a date: #172
 }
 
 

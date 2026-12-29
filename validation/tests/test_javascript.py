@@ -46,7 +46,7 @@ FIRST_LINES = [  # a document, is the title its first line
     ("#Задача", False),
     ("# ", False),
     ("## Методы\n\n# Задача", False),
-    ("\\# Дело из списка.\n\n# Задача", False),
+    ("Дело из списка.\n\n# Задача", False),
 ]
 TITLE_RULES = ("title-first", "title-matches-file")
 KINDS = {"объект": TASK, "алгоритм": DAY, "текст": GUIDES}

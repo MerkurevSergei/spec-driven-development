@@ -1,0 +1,173 @@
+"""Small documents, one mistake in each: what the scripts say, and that they never stop with a traceback."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from validation.__main__ import check
+from validation.documents import open_documents
+
+DECISIONS = "| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n"
+STEPS = "| Правило | Шаг | Условие | Действия | Компенсация |\n|---|---|---|---|---|\n"
+FIELDS = "| Имя | Описание | Тип | Ограничение |\n|---|---|---|---|\n"
+NUMBER = "| К | Код | Число(1) | — |\n"
+FLAG = "| Ф | Флаг | Булево | — |\n"
+COLORS = "### Ц\n\nЦвета.\n\n| Имя | Описание |\n|---|---|\n| Алый | Красный |\n"
+STATES = (
+    "### В\n\nВиды.\n\n| Имя | Описание |\n|---|---|\n| Б | Белый |\n| Г | Голубой, конечное состояние |\n"
+)
+
+
+def document(
+    fields: str = NUMBER, methods: str = "", types: str = "", invariants: str = "", tail: str = ""
+) -> str:
+    parts = [f"# А\n\nУчёт.\n\n## Реквизиты и инварианты\n\n### Реквизиты\n\n{FIELDS}{fields}", invariants]
+    parts += [
+        f"## Методы\n\n{methods}" if methods else "",
+        f"## Типы и перечисления\n\n{types}" if types else "",
+    ]
+    technical = "| Свойство | Значение |\n|---|---|\n| Вид | Сущность |\n| Модуль | `а.py` |\n"
+    parts.append(f"## Техническое соответствие\n\n{technical}{tail}")
+    return "\n".join(part for part in parts if part)
+
+
+def decide(title: str, *rows: str) -> str:
+    return f"### {title}\n\n{DECISIONS}" + "".join(f"| {row} |\n" for row in rows)
+
+
+def steps(title: str, *rows: str) -> str:
+    return f"### {title}\n\n{STEPS}" + "".join(f"| {row} |\n" for row in rows)
+
+
+def status(default: str = "") -> str:
+    return f'| Статус | Этап | [Ссылка."В"](#В){default} | — |\n'
+
+
+class SmallDocuments(unittest.TestCase):
+    def found(self, text: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "А.md").write_text(text, encoding="utf-8")
+            report = check(open_documents([Path(folder)]))["А.md"]
+        return [note.id for note in (*report.errors, *report.questions)]
+
+    def test_fields_and_types(self) -> None:
+        for text, *rules in (
+            (document("| А | Код | Число(1) = 1 | ≥ Длина() |\n"), "argument-count"),
+            (document("| А | Код | Число(1) = Длина() | — |\n"), "argument-count"),
+            (document("| Д | Срок | Дата | ≥ Дата«2026-10-17 15:00» |\n"),),
+            (document("| Дата | Срок | Дата | ≤ Сейчас |\n"),),
+            (document("| Б | Код | Строка | Длина ∈ [1, 2] |\n"),),
+            (document("| Б | Код | Число(1) | = Б |\n"), "constraint-starts-with-comparison"),
+            (document("| Б | Код | Число(2,1) = 0.1 + 0.2 | ≤ 0.3 |\n"),),
+            (document("| Б | Код | Булево = не Истина | = Истина |\n"), "default-is-allowed"),
+            (document("| Б | Код | Число(1) = 1 | ≥ 1 / 0 |\n"), "no-division-by-zero"),
+            (document("| Б | Код | Строка = «а» * 99999999999999 | — |\n"), "same-kind-of-values"),
+            (
+                document(
+                    '| К | Цвет | [Ссылка."Ц"](#Ц) = Прежнее(К) | — |\n', types=COLORS.replace("Алый", "К")
+                ),
+                "previous-only-in-undo",
+            ),
+            (
+                document(
+                    '| Б | Цвет | [Ссылка."Ц"](#Ц) = Первый([К]) | — |\n',
+                    types=COLORS + COLORS.replace("### Ц", "\n### О").replace("Алый", "К"),
+                ),
+                "default-from-own-list",
+            ),
+            (
+                document(
+                    types=COLORS.replace("Описание |", "Описание | Баллы |")
+                    .replace("---|\n", "---|---|\n")
+                    .replace("Красный |", "Красный | 1 |")
+                ),
+                "field-columns",
+            ),
+            (
+                document(
+                    types=COLORS.replace("Описание |", "Описание | Балл: Логическое |")
+                    .replace("---|\n", "---|---|\n")
+                    .replace("Красный |", "Красный | 1 |")
+                ),
+                "known-types",
+            ),
+            (
+                document(
+                    types=COLORS.replace("Описание |", "Описание |  |")
+                    .replace("---|\n", "---|---|\n")
+                    .replace("Красный |", "Красный | 1 |")
+                ),
+                "no-empty-cells",
+            ),
+            (
+                document(types=COLORS.replace("### Ц", "### Реквизиты")).replace(
+                    f"### Реквизиты\n\n{FIELDS}{NUMBER}", ""
+                ),
+                "required-sections",
+            ),
+            (document(methods="\n"), "one-table-per-part"),
+            (document(tail="|  |  |\n"), "no-empty-cells"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.found(text), rules)
+
+    def test_methods(self) -> None:
+        for text, *rules in (
+            (decide("М()", "Р | — | Для каждого Э из [1]: | —"), "action-does-something"),
+            (decide("М()", "Р | — | Длина(«а») | —"), "action-does-something"),
+            (decide("М()", "Р | — | Для каждого э из [1]: К := э | —"), "capital-names"),
+            (decide("М(): Булево", "Р | — | — | Истина.Флаг"), "known-notation"),
+            (decide("М(): Строка", "Р | — | — | «чай» или «кофе»"), "same-kind-of-values"),
+            (
+                decide("М(): Булево", "Р | — | — | К = 1 или не К = 2 и К"),
+                "no-not-before-comparison",
+                "same-kind-of-values",
+            ),
+            (decide(f"М(): Дата = {'[' * 200}", "Р | — | — | 1"), "known-notation"),
+            (decide("М(П: Строка = «>»): Строка", "Р | — | — | П"),),
+            (decide("М(Э: Строка): Список.Число(1)", "Р | — | — | Отбор([1], Э = 1)"), "parameter-is-used"),
+            (
+                decide("М(П: Число(1))", "Рост | П < 5 | К := К + П | —", "Предел | — | — | Ошибка «Много»"),
+                "bad-argument-refused",
+            ),
+            (decide("М(П: Число(1))", "Предел | П < К | — | Ошибка «Мало»", "Рост | — | К := П | —"),),
+            (
+                decide("М(): Булево", "Р | — | К := 1 | Стоп()")
+                + "\n"
+                + decide("Стоп(): Булево", "Р | — | — | Ошибка «Стоп»"),
+                "refusing-call-first",
+            ),
+            (steps("М()", "Р | 1 | — | К := 1 | К := {}", "С | 2 | — | — | —"),),
+            (
+                steps("М()", "Р | 1 | — | К := 1 | К := К", "С | 2 | — | К := 2 | —"),
+                "step-undoes-its-changes",
+            ),
+            (
+                steps("М()", "Р | 1 | К = 0 или К = 2 | К := 1 | К := 0", "С | 2 | — | К := 2 | —"),
+                "step-undoes-its-changes",
+            ),
+            (steps("М()", "Р | 1 | К = 0 | К := 1 | К := 0", "С | 2 | — | К := 2 | —"),),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.found(document(methods=text)), rules)
+
+    def test_states(self) -> None:
+        change = decide("М()", "Р | Статус = Б | Статус := Г | —", "С | — | — | —")
+        partly = decide("ПриСоздании()", "Р | Ф | Статус := Б | —", "С | — | — | —")
+        for default, methods, states, *rules in (
+            ("", partly + "\n" + change, STATES, "first-state"),
+            (" = Б", partly + "\n" + change, STATES),
+            (
+                " = Б",
+                change,
+                STATES.replace("Голубой, конечное состояние", "Бесконечность"),
+                "last-state-is-named",
+            ),
+            (" = Б", steps("ПриСоздании()", "Р | 1 | Ф | Статус := Г | —") + "\n" + change, STATES),
+        ):
+            with self.subTest(methods=methods, default=default):
+                self.assertEqual(self.found(document(status(default) + FLAG, methods, states)), rules)
+
+
+if __name__ == "__main__":
+    unittest.main()
