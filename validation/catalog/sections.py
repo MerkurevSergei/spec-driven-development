@@ -87,13 +87,6 @@ SECTIONS = [
                 rules="known-properties known-kind",
             ),
             Group(
-                "algorithm",
-                block=PARTS,
-                en=("Algorithm", "Requirements for the parts of an algorithm and their notation."),
-                ru=("Алгоритм", "Требования к составу и записи частей алгоритма."),
-                rules="call-shape",
-            ),
-            Group(
                 "tables",
                 block=COMMON,
                 en=("Headings and tables", "Requirements for heading levels, columns, and rows of tables."),
