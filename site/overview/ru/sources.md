@@ -24,6 +24,7 @@
 | Подбор входных данных для тестов | ISTQB | Значения на границе и рядом с границей, отдельный тест для каждой строки таблицы решений | Совпадает |
 | [Данные и вызовы](https://merkurevsergei.github.io/spec-driven-development/ru/data/value-sources/) | — | Проверка, что значение получено до использования | Собственное решение |
 | [Примеры в спецификации](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/) | — | Сравнение примера с результатом правил | Собственное решение |
+| [Пустые ячейки таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | Broman, Woo | Пустых ячеек нет, отсутствие значения отмечают одним знаком | Совпадает |
 | [Таблицы и язык выражений](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | — | Состав колонок, обозначения, порядок вычислений | Собственное решение |
 | Этапы и настройки правил | — | «Проверка», «Случаи», «Тесты», файл `rules.ini` | Собственное решение |
 
@@ -72,6 +73,7 @@
 | [DMN](https://www.omg.org/spec/DMN/), нотация таблиц решений | По статье Calvanese и др. |
 | [Calvanese и др. Semantics and Analysis of DMN Decision Tables](https://arxiv.org/abs/1603.07466) | Статья полностью |
 | [Garcia-Molina, Salem. Sagas](https://doi.org/10.1145/38713.38742) | Порядок компенсации |
+| [Broman, Woo. Data Organization in Spreadsheets](https://kbroman.org/dataorg/pages/no_empty_cells.html) | Страница о пустых ячейках |
 | [Harel и др. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | Введение и разделы 1–2 |
 | [Mroczek, Ligęza. A Note on BPMN Analysis](https://doi.org/10.15439/2014F185) | Статья полностью |
 | [ISTQB Foundation Level Syllabus](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) | Граничные значения и таблицы решений |

@@ -146,7 +146,6 @@ class Algorithm:
     outputs: list[list[str]] = field(default_factory=list)
     concepts: list[tuple[str, str]] = field(default_factory=list)  # the name and the whole line of a term
     steps: list[Step] = field(default_factory=list)
-    broken: list[Note] = field(default_factory=list)  # what is missing or out of place
 
     @property
     def params(self) -> list[str]:
@@ -222,7 +221,7 @@ def blocks_of(text: str) -> list[str]:
 
 
 def parse(text: str) -> Algorithm:
-    """Split a document into parts; everything out of place goes to `broken`."""
+    """Split a document into parts; everything out of place is skipped."""
     found = Algorithm()
     blocks = blocks_of(text)
     if blocks[0] not in PARTS and not STEP.fullmatch(blocks[0]):  # the purpose of the algorithm
@@ -265,8 +264,7 @@ def _read_actions(found: Algorithm, rows: list[list[str]]) -> None:
         if name:
             columns.append(Column(_plain(name)))
         elif not columns:
-            found.broken.append(Note("no-empty-cells", "в первой строке шага не указано, что заполняется"))
-            return
+            return  # the first row does not say what is filled
         columns[-1].actions.append(Action(text, example))
 
 
@@ -315,23 +313,11 @@ def check(
 
 
 def _check_parts(found: Algorithm, report: Report) -> None:
-    """Numbers and names of the steps, no empty cells."""
-    report.errors += found.broken
-    for title, rows in (("Вход", found.inputs), ("Выход", found.outputs)):
-        if any(cell in EMPTY for row in rows for cell in row):
-            report.error("no-empty-cells", f"{title}: есть пустая клетка")
+    """Numbers and names of the steps."""
     if [s.number for s in found.steps] != list(range(1, len(found.steps) + 1)):
         report.error("step-numbers", "шаги нумеруются подряд с 1")
     for repeated in _twice([s.name for s in found.steps]):
         report.error("no-duplicates", f"имя шага «{repeated}» стоит дважды")
-    for step in found.steps:
-        for column in step.columns:
-            where = f"шаг {step.number}, {column.name}"
-            for action in column.actions:
-                if action.text in EMPTY:
-                    report.error("no-empty-cells", f"{where}: пустое действие")
-                elif action.example in EMPTY and not (action.writes_no or action.finishes):
-                    report.error("no-empty-cells", f"{where}: нет примера: {action.text}")
 
 
 def _check_names(found: Algorithm, report: Report) -> None:
@@ -615,9 +601,6 @@ def _check_result(step: Step, filled: list[str], found: Algorithm, report: Repor
     for name in head:
         if name not in filled and name not in inputs:
             report.error("result-columns", f"{where}: «{name}» не заполняет ни одно действие")
-    for number, row in zip(step.numbers, step.rows, strict=True):
-        if any(cell in EMPTY for cell in row):
-            report.error("no-empty-cells", f"{where}, строка {number}: пустая клетка")
 
 
 def _check_values(step: Step, found: Algorithm, report: Report) -> None:

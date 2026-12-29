@@ -218,14 +218,6 @@ A comment is a line that starts with `\\#`. The generator skips comments, so a c
 | Примеры | `Правило \\| Реквизиты \\| Параметры` |
 """,
     },
-    "full-rows": {
-        "en": """
-If there is no value, the cell holds a dash: `—`.
-""",
-        "ru": """
-Если значения нет, в ячейке ставят тире: `—`.
-""",
-    },
     # --- external objects and the code
     "external-folder": {
         "en": """

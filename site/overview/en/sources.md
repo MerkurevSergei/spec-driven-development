@@ -24,6 +24,7 @@ This page names the published works behind the standard. The wording of the rule
 | Choice of input data for tests | ISTQB | Values at a boundary and next to it, a separate test for every row of a decision table | Similar |
 | [Data and calls](https://merkurevsergei.github.io/spec-driven-development/data/value-sources/) | — | A check that a value is obtained before it is used | Own design |
 | [Examples in a specification](https://merkurevsergei.github.io/spec-driven-development/examples/correctness/) | — | A comparison of an example with the result of the rules | Own design |
+| [Empty cells of a table](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | Broman, Woo | No empty cells, one sign marks a missing value | Similar |
 | [Tables and the expression language](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | — | The set of columns, the notation, the order of operations | Own design |
 | Steps and rule settings | — | “Check”, “Cases”, “Tests”, the file `rules.ini` | Own design |
 
@@ -72,6 +73,7 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 | [DMN](https://www.omg.org/spec/DMN/), a notation of decision tables | Through the paper by Calvanese et al. |
 | [Calvanese et al. Semantics and Analysis of DMN Decision Tables](https://arxiv.org/abs/1603.07466) | The whole paper |
 | [Garcia-Molina, Salem. Sagas](https://doi.org/10.1145/38713.38742) | The order of compensation |
+| [Broman, Woo. Data Organization in Spreadsheets](https://kbroman.org/dataorg/pages/no_empty_cells.html) | The page about empty cells |
 | [Harel et al. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | The introduction and sections 1–2 |
 | [Mroczek, Ligęza. A Note on BPMN Analysis](https://doi.org/10.15439/2014F185) | The whole paper |
 | [ISTQB Foundation Level Syllabus](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) | Boundary values and decision tables |
