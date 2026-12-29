@@ -131,11 +131,11 @@ CHECKS = [
         where="any",
         en=(
             "A document has a description under the title",
-            "The description names the subject of the document, for example “An item on a list” or “How orders are delivered”.",
+            "The description defines the subject of the document, for example “An item on a list” or “How orders are delivered”.",
         ),
         ru=(
             "Под заголовком документа указано описание",
-            "Описание называет предмет документа, например «Дело из списка» или «Порядок доставки заказов».",
+            "Описание определяет предмет документа, например «Дело из списка» или «Порядок доставки заказов».",
         ),
         example=change(
             good=DESCRIPTION + "\n\n",
