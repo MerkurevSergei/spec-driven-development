@@ -40,14 +40,9 @@
 | R8 Escape Clauses | `no-escape-clauses` |
 | R9 Open-ended Clauses | `closed-list` |
 | R13 Correct Spelling | `spelling` |
-| R15 Logical Expressions, R19 Combinators | `single-meaning-condition` |
-| R16 Use of "Not" | `say-what-to-do`, `no-double-negation` |
-| R17 Use of Oblique Symbol, R21 Parentheses | `no-parentheses` |
-| R18 Single-thought Sentence | `one-sentence`, `one-action-per-row` |
-| R20 Purpose Phrases | `no-reasons` |
+| R16 Use of "Not" | `no-double-negation` |
 | R24 Pronouns | `no-pronouns` |
 | R26 Absolutes | `no-absolutes` |
-| R28 Multiple Conditions | `one-condition-per-row` |
 | R30 Unique Expression | `no-repeats` |
 | R32 Universal Qualification | `each-not-all` |
 | R33 Range of Values | `range-ends` |

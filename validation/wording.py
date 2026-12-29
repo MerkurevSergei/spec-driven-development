@@ -21,7 +21,6 @@ from validation.words import (
     WORD,
     every,
     in_dictionary,
-    is_infinitive,
     mentions,
     names_in,
     parses,
@@ -32,10 +31,6 @@ from validation.words import (
 
 MAX_ACTION = 110
 MAX_SENTENCE = 200
-RESULT_VERBS = frozenset(
-    {"записать", "найти", "выбрать", "разделить", "соединить", "заменить", "добавить", "убрать"}
-    | {"сложить", "составить", "создать", "завершить"}
-)
 # Words in the form they are searched in: «ё» is replaced with «е», so «всё» is «все»
 TOTAL = re.compile(r"\b(?:все|всех|всем|всеми|люб(?:ой|ая|ое|ые|ого|ую|ых|ому|ым|ыми)|оба|обе|обоих|обеих)\b")
 TOTAL_ONE = re.compile(r"\b(?:весь|вся|всю|всей|всего|всегда|никогда)\b")
@@ -81,14 +76,7 @@ SOON = re.compile(
 SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 # Roman numerals, sizes of clothes and forms that nobody reads in full
 KNOWN_FORM = re.compile(r"[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
-ELSE = re.compile(r", иначе\b|\bв противном случае\b|\bв ином случае\b")
-HIDDEN_IF = re.compile(
-    r"\bпри (?:отсутствии|наличии)\b|\bв остальных случаях\b|\bдо тех пор\b|\bкроме случаев\b"
-)
-WHEN = re.compile(r"\b(?:когда|пока)\b")
 DOUBLE_NOT = re.compile(r"\bне может не\b|\bнельзя не\b")
-ORDER = re.compile(r"\b(?:затем|потом|сначала|позже|после этого)\b")
-PURPOSE = re.compile(r"\b(?:чтобы|потому что|так как|поскольку|то есть|например)\b")
 STUB = re.compile(r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)\)|^(?:уточнить|дописать)\.?$", re.IGNORECASE)
 FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
@@ -340,58 +328,13 @@ def _is_base(after: str) -> bool:
 
 
 def _action(action: Action, terms: Collection[str]) -> Report:
-    """A cell «Действие». A call is not checked, the condition before it is."""
+    """A cell «Действие». A call is not checked."""
     if CALL.fullmatch(action.act):
-        return _condition(action.condition)
-    text, prose, act = action.text, _prose(action.text), _prose(action.act)
-    report = _wording(text, terms)
-    if not text.endswith(".") or re.search(r"[.?!]\s+[А-ЯЁ«]|;", QUOTED.sub("«»", text)):
-        report.error("one-sentence", "нужно одно предложение с точкой в конце")
-    report.add(_condition(action.condition))
-    late = re.search(r"\bесли\b", act)
-    if ELSE.search(prose) or (late and action.condition):
-        report.error("one-condition-per-row", "в строке одно условие; второе — своей строкой")
-    elif late:
-        report.error("condition-first", "условие стоит в начале строки")
-    if HIDDEN_IF.search(prose):
-        report.error("condition-first", "условие начинается с «Если»")
-    if WHEN.search(prose):
-        report.question("condition-first", "«когда», «пока» — это условие «Если»?")
-    tokens = words(act)
-    denied = tokens[:1] == ["не"]
-    tokens = tokens[denied:]
-    if not tokens or not is_infinitive(tokens[0]):
-        report.error("verb-first", "действие — глагол в неопределённой форме")
-    else:
-        if tokens[0] not in RESULT_VERBS:
-            report.question("result-verb", f"«{tokens[0]}» — какой результат записан?")
-        joined = re.findall(r"(?:\bи|,) ([а-я]+)", act)
-        if any(is_infinitive(w) for w in joined):
-            report.error("one-action-per-row", "в строке одно действие; второе — своей строкой")
-        elif any(is_infinitive(w) or every(w, lambda p: "GRND" in p.tags) for w in tokens[1:]):
-            report.question("one-action-per-row", "второе действие — своей строкой?")
-    if denied:
-        report.question("say-what-to-do", "сказать, что делать, а не чего не делать?")
-    if re.search(r"\b(?:или|либо)\b", act):
-        report.question("no-open-choice", "«или» — по какому правилу выбрать?")
-    if PURPOSE.search(prose):
-        report.question("no-reasons", "цель, причина и пример не входят в действие: убрать?")
-    if ORDER.search(prose):
-        report.question("no-order-words", "порядок задают строки: слово лишнее?")
-    if re.search(r"\(|[а-я]/[а-я]", prose):
-        report.question("no-parentheses", "скобки и «/» читаются двояко: сказать словами?")
-    length = len(re.sub(r"`[^`]*`", "", text))
+        return Report()
+    report = _wording(action.text, terms)
+    length = len(re.sub(r"`[^`]*`", "", action.text))
     if length > MAX_ACTION:
         report.question("length-limit", f"{length} знаков при пределе {MAX_ACTION}: короче?")
-    return report
-
-
-def _condition(text: str) -> Report:
-    prose, report = _prose(text), Report()
-    if len(re.findall(r"\bесли\b", prose)) > 1:
-        report.error("one-condition-per-row", "в строке одно условие; второе — своей строкой")
-    if re.search(r"\b(?:и|или)\b", prose):
-        report.question("single-meaning-condition", "«и», «или» в условии читаются двояко")
     return report
 
 

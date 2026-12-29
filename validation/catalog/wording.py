@@ -44,71 +44,6 @@ def term(*, good: str, bad: str, underline: str = "") -> Example:
 
 CHECKS = [
     Check(
-        "one-sentence",
-        where="action",
-        en=(
-            "A row holds one sentence",
-            "A second sentence usually holds a second action. The cell ends with a full stop, unless it calls an algorithm.",
-        ),
-        ru=(
-            "В строке одно предложение",
-            "Второе предложение содержит второе действие. В конце ячейки ставится точка, кроме ячейки с вызовом алгоритма.",
-        ),
-        example=act(
-            good="Найти адрес заказа.",
-            bad="Найти адрес заказа. Проверить.",
-            underline="Проверить.",
-        ),
-    ),
-    Check(
-        "one-action-per-row",
-        where="action",
-        en=(
-            "A row holds one action",
-            "Each action has its own result, so each one needs its own row.",
-        ),
-        ru=(
-            "В строке одно действие",
-            "У каждого действия свой результат, поэтому каждое действие записывают в отдельной строке.",
-        ),
-        example=act(
-            good="Найти адрес.",
-            bad="Найти адрес и записать зону.",
-            underline="и записать",
-        ),
-    ),
-    Check(
-        "one-condition-per-row",
-        where="action",
-        en=("A row has at most one condition", "“Otherwise” starts a second case. It needs its own row."),
-        ru=(
-            "В строке не больше одного условия",
-            "«Иначе» вводит второй случай. Второй случай записывают в отдельной строке.",
-        ),
-        example=act(
-            good="Если заказ срочный, записать курьера.",
-            bad="Если заказ срочный, записать курьера, иначе записать почту.",
-            underline=", иначе",
-        ),
-    ),
-    Check(
-        "single-meaning-condition",
-        where="action",
-        en=(
-            "A condition has no “and” or “or”",
-            "A compound condition can be understood in different ways. Split it into rows.",
-        ),
-        ru=(
-            "Условие не содержит «и» и «или»",
-            "Составное условие допускает разные толкования. Условие разделяют на строки.",
-        ),
-        example=act(
-            good="Если адрес есть, сложить адрес и зону.",
-            bad="Если адрес есть и зона есть, сложить адрес и зону.",
-            underline="есть и зона",
-        ),
-    ),
-    Check(
         "length-limit",
         where="prose",
         en=(
@@ -122,51 +57,6 @@ CHECKS = [
         example=act(
             good="Сложить адрес, зону и службу.",
             bad="Сложить адрес, зону и службу в том порядке, в котором каждая колонка стоит в таблице результата первого и второго шага.",
-        ),
-    ),
-    Check(
-        "no-parentheses",
-        where="action",
-        en=(
-            "An action has no parentheses or slashes",
-            "A word in parentheses can be a synonym or an optional detail.",
-        ),
-        ru=(
-            "Действие не содержит скобок и косой черты",
-            "Слово в скобках может быть и синонимом, и необязательным уточнением.",
-        ),
-        example=act(
-            good="Сложить адрес и зону.",
-            bad="Сложить адрес (зону).",
-            underline="(зону)",
-        ),
-    ),
-    Check(
-        "condition-first",
-        where="action",
-        en=(
-            "The condition comes before the action",
-            "The reader first learns when to act and then what to do.",
-        ),
-        ru=(
-            "Условие стоит перед действием",
-            "Сначала читатель узнаёт, когда выполнять действие, затем — что сделать.",
-        ),
-        example=act(
-            good="Если заказ срочный, записать курьера.",
-            bad="Записать курьера, если заказ срочный.",
-            underline="если заказ срочный",
-        ),
-    ),
-    Check(
-        "verb-first",
-        where="action",
-        en=("An action starts with a verb", "Without a verb it is not known what to do."),
-        ru=("Действие начинается с глагола", "Без глагола неизвестно, что сделать."),
-        example=act(
-            good="Сложить адрес и зону.",
-            bad="Адрес вместе с зоной.",
-            underline="Адрес вместе",
         ),
     ),
     Check(
@@ -186,17 +76,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "say-what-to-do",
-        where="action",
-        en=("An action says what to do, not what to avoid", "A ban does not say which value to write."),
-        ru=("Указано, что сделать, а не чего не делать", "Из запрета неизвестно, какое значение записать."),
-        example=act(
-            good="Если адреса нет, записать «нет».",
-            bad="Если адреса нет, не записывать зону.",
-            underline="не записывать",
-        ),
-    ),
-    Check(
         "no-double-negation",
         en=("A sentence has no double negation", "Two negatives in one sentence are easy to misread."),
         ru=(
@@ -207,40 +86,6 @@ CHECKS = [
             good="Заказ, который подходит",
             bad="Заказ, который не может не подойти",
             underline="не может не",
-        ),
-    ),
-    Check(
-        "no-reasons",
-        where="action",
-        en=(
-            "An action has no reasons and no examples",
-            "A reason does not change the action: it is carried out the same way with or without it.",
-        ),
-        ru=(
-            "Действие не содержит причин и примеров",
-            "Причина не меняет действие: действие с причиной и действие без причины совпадают.",
-        ),
-        example=act(
-            good="Сложить адрес и зону.",
-            bad="Сложить адрес и зону, чтобы получить метку.",
-            underline="чтобы получить метку",
-        ),
-    ),
-    Check(
-        "no-order-words",
-        where="action",
-        en=(
-            "Words do not repeat the order of actions",
-            "The rows of the table set the order. “First” repeats it.",
-        ),
-        ru=(
-            "Порядок действий не повторяется словами",
-            "Порядок задают строки таблицы. Слово «сначала» повторяет порядок строк.",
-        ),
-        example=act(
-            good="Сложить адрес и зону.",
-            bad="Сначала сложить адрес и зону.",
-            underline="Сначала",
         ),
     ),
     Check(
@@ -302,17 +147,6 @@ CHECKS = [
             good="Записать цену каждого товара.",
             bad="Записать цену остальных товаров.",
             underline="остальных",
-        ),
-    ),
-    Check(
-        "no-open-choice",
-        where="action",
-        en=("A choice has a rule", "“Or” without a rule leaves the decision to the reader."),
-        ru=("Для выбора указано правило", "«Или» без правила оставляет решение читателю."),
-        example=act(
-            good="Записать курьера.",
-            bad="Записать курьера или почту.",
-            underline="или",
         ),
     ),
     Check(
@@ -378,23 +212,6 @@ CHECKS = [
             good="Записать два адреса.",
             bad="Записать несколько адресов.",
             underline="несколько",
-        ),
-    ),
-    Check(
-        "result-verb",
-        where="action",
-        en=(
-            "The verb names an action with a definite result",
-            "After “check” it is not known what to write down.",
-        ),
-        ru=(
-            "Глагол обозначает действие с определённым результатом",
-            "После «проверить» неизвестно, что записать.",
-        ),
-        example=act(
-            good="Найти адрес заказа.",
-            bad="Проверить адрес заказа.",
-            underline="Проверить",
         ),
     ),
     Check(
