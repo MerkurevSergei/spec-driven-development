@@ -44,10 +44,10 @@ SECTIONS = [
                 "document-start",
                 block=PARTS,
                 en=(
-                    "Beginning of the document",
+                    "Title and purpose",
                     "Requirements for the title, the file name, and the purpose of the object.",
                 ),
-                ru=("Начало документа", "Требования к заголовку, имени файла и назначению объекта."),
+                ru=("Заголовок и назначение", "Требования к заголовку, имени файла и назначению объекта."),
                 rules="title-first title-matches-file purpose-line",
             ),
             Group(

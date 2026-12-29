@@ -65,7 +65,7 @@
 
 | О чём | Правила |
 |---|---|
-| Заголовок, имя файла, назначение | [Начало документа](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) |
+| Заголовок, имя файла, назначение | [Заголовок и назначение](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) |
 | Состав и порядок разделов, подразделы | [Разделы](https://merkurevsergei.github.io/spec-driven-development/ru/format/sections/) |
 | Данные сущности | [Реквизиты и инварианты](https://merkurevsergei.github.io/spec-driven-development/ru/format/fields/) |
 | Таблица и примеры метода | [Методы](https://merkurevsergei.github.io/spec-driven-development/ru/format/methods/) |

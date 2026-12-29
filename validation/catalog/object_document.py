@@ -112,11 +112,11 @@ CHECKS = [
     Check(
         "purpose-line",
         en=(
-            "The document starts with the purpose of the object",
+            "The purpose of the object follows the title",
             "The purpose is one line under the title.",
         ),
         ru=(
-            "В начале документа указано назначение объекта",
+            "После заголовка указано назначение объекта",
             "Назначение записывают одной строкой под заголовком.",
         ),
         example=change(
