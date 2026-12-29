@@ -70,7 +70,7 @@ SECTIONS = [
                 block=PARTS,
                 en=("Methods", "Requirements for the header, the table, and the examples of a method."),
                 ru=("Методы", "Требования к заголовку, таблице и примерам метода."),
-                rules="method-header tables-in-items decision-columns action-does-something examples-table",
+                rules="method-header method-has-rules tables-in-items decision-columns action-does-something examples-table",
             ),
             Group(
                 "nested-types",

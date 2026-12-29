@@ -364,6 +364,25 @@ class CommandLine(unittest.TestCase):
             "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n", out
         )
 
+    def test_a_method_without_rules(self) -> None:
+        files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
+        head = "### Отложить()\n\n"
+        decisions = "| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n"
+        steps = "| Правило | Шаг | Условие | Действия | Компенсация |\n|---|---|---|---|---|\n"
+        types = "## Типы и перечисления"
+        for table, said in (
+            ("", "нет таблицы решений или шагов"),
+            (decisions, "нет ни одного правила"),
+            (steps, "нет ни одного правила"),
+        ):
+            with self.subTest(table=table):
+                method = f"{head}{table}\n{types}"
+                code, out = self.run_on({**files, "Задача.md": files["Задача.md"].replace(types, method)})
+                errors = [line for line in out.split("\n") if ": error: " in line]
+                self.assertEqual((code, len(errors)), (1, 1), out)
+                self.assertIn(said, errors[0])
+                self.assertIn("[method-has-rules]", errors[0])
+
     def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
         task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")
         for text, mark in (
