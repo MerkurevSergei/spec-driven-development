@@ -20,7 +20,6 @@ from validation.catalog.model import Check, Example, Part, Run
 from validation.report import Report
 
 OUTPUT = SHIPMENT[SHIPMENT.index("| Параметр | Описание |\n") : SHIPMENT.index("**Понятия:**")]
-TERMS = SHIPMENT[SHIPMENT.index("**Понятия:**") : SHIPMENT.index("**Шаг 1.")]
 
 
 FIND = "Найти район заказа в «Тарифах доставки»."
@@ -72,27 +71,6 @@ def change(
 
 
 CHECKS = [
-    Check(
-        "part-order",
-        en=(
-            "The order of the parts of an algorithm follows the standard",
-            "The order: input, output, concepts, steps. Every step is followed by its result.",
-        ),
-        ru=(
-            "Порядок частей алгоритма соответствует стандарту",
-            "Порядок: вход, выход, понятия, шаги. После каждого шага стоит результат шага.",
-        ),
-        example=Example(
-            run=run_shipment,
-            good=SHIPMENT,
-            bad=SHIPMENT.replace(TERMS, "").replace("**Вход:**", TERMS + "**Вход:**"),
-            underline="**Понятия:**",
-            shown=(
-                Part(["**Понятия:**", "**Вход:**", "**Выход:**"]),
-                Part(["**Вход:**", "**Выход:**", "**Понятия:**"]),
-            ),
-        ),
-    ),
     Check(
         "no-extra-text",
         en=(

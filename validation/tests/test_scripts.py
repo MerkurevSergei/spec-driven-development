@@ -193,7 +193,7 @@ class Wording(unittest.TestCase):
                 self.assertEqual(shipment(changed).errors, shipment(SHIPMENT).errors)
                 self.assertEqual(wording.check("Отправка", True, changed, OTHERS).errors, [])
 
-    def test_an_algorithm_without_any_of_its_blocks_is_read_to_the_end(self) -> None:
+    def test_an_algorithm_with_lost_or_moved_blocks_is_read_to_the_end(self) -> None:
         blocks = SHIPMENT.split("\n\n")
         for first in range(1, len(blocks)):
             for last in range(first + 1, len(blocks) + 1):
@@ -201,6 +201,9 @@ class Wording(unittest.TestCase):
                 with self.subTest(without=blocks[first:last]):
                     shipment(text)
                     wording.check("Отправка", True, text, OTHERS)
+                moved = "\n\n".join([*blocks[:first], *blocks[last:], *blocks[first:last]])
+                with self.subTest(at_the_end=blocks[first:last]):
+                    shipment(moved)
 
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."

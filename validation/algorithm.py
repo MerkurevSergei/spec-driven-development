@@ -1,7 +1,7 @@
 """Script "Algorithm": structure, data, calls, conditions and the worked example of an algorithm document.
 
 Pure functions: text in, messages out. Another script, `wording.py`, checks the sentences. The parts of
-a document go in a fixed order:
+a document:
 
     \\# Purpose        one line, not required
     **Вход:**         table «Параметр | Описание | Обязателен»
@@ -73,7 +73,6 @@ ONE_OF = re.compile(r"\b(?:наи)?(?:мень|боль)ш(?:ее|ую|ий) и�
 VALUES = frozenset({"дата", "время", "срок", "цена", "стоимость", "вес", "размер", "значение", "число"})
 
 PARTS = ("**Вход:**", "**Выход:**", "**Понятия:**", "**Результат:**")
-PARTS_ORDER = re.compile(r"Вход Выход (?:Понятия )?(?:Шаг Результат )+")
 INPUT_HEAD = ["Параметр", "Описание", "Обязателен"]
 OUTPUT_HEAD = ["Параметр", "Описание"]
 STEP_HEAD = ["Заполняется", "Действие", "Пример"]
@@ -147,7 +146,6 @@ class Algorithm:
     outputs: list[list[str]] = field(default_factory=list)
     concepts: list[tuple[str, str]] = field(default_factory=list)  # the name and the whole line of a term
     steps: list[Step] = field(default_factory=list)
-    order: list[str] = field(default_factory=list)  # headings of the parts in order
     broken: list[Note] = field(default_factory=list)  # what is missing or out of place
 
     @property
@@ -236,7 +234,6 @@ def parse(text: str) -> Algorithm:
             step = STEP.fullmatch(block)
             if step or block in PARTS:
                 part = "Шаг" if step else block.strip("*:")
-                found.order.append(part)
                 if step:
                     found.steps.append(Step(int(step[1]), step[2]))
             elif part == "Понятия" and all(TERM.fullmatch(line) for line in block.split("\n")):
@@ -323,13 +320,8 @@ def check(
 
 
 def _check_parts(found: Algorithm, report: Report) -> None:
-    """The parts are present and in order, no empty cells."""
+    """Numbers and names of the steps, no empty cells."""
     report.errors += found.broken
-    if not PARTS_ORDER.fullmatch(" ".join(found.order) + " "):
-        report.error(
-            "part-order",
-            "порядок частей: вход, выход, понятия, шаги; каждая по разу, после каждого шага — результат",
-        )
     for title, rows in (("Вход", found.inputs), ("Выход", found.outputs)):
         if any(cell in EMPTY for row in rows for cell in row):
             report.error("no-empty-cells", f"{title}: есть пустая клетка")
