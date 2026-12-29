@@ -243,6 +243,7 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 else:
                     found.enumerations[section.title] = _enumeration(section, where)
             elif current == METHODS:
+                _ask_purpose(section, where)
                 _add_method(found, _method(section, where), where)
             elif current == TECHNICAL:
                 where.stop("known-subsections", f"у раздела «{current}» подразделов нет")
@@ -296,6 +297,7 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                 if section.tables or section.items:
                     text = "у метода внешнего объекта только заголовок, таблиц нет"
                     where.error("external-only-headers", text)
+                _ask_purpose(section, where)
                 _add_method(found, _method_header(section.title, where), where)
             elif current == TYPES:
                 if section.items:
@@ -564,6 +566,13 @@ def _type_without_default(text: str, where: Place) -> Type:
     if items:
         return Type("Список", item=_type_without_default(items.group(1), where))
     where.stop("known-types", f"неизвестный тип «{text}»")
+
+
+def _ask_purpose(section: Section, where: Place) -> None:
+    if not section.has_note:
+        where.question(
+            "method-purpose", "для чего вызывают метод? Записать назначение абзацем под заголовком"
+        )
 
 
 def _check_purpose(section: Section, where: Place) -> None:

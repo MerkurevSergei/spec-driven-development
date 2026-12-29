@@ -26,6 +26,8 @@ An order is created with the status “Новый” (new). The method “Опл
 
 ### Оплатить()
 
+Записать оплату, когда деньги получены. Возврат денег метод не выполняет.
+
 | Правило | Условие | Действия | Ответ |
 |---|---|---|---|
 | ПовторнаяОплата | Статус ≠ Новый | — | Ошибка «Заказ уже оплачен» |
@@ -68,12 +70,13 @@ A proposed change is described in a separate document until the change is in the
 
 | About | Rules |
 |---|---|
-| Title, file name, purpose | [Title and purpose](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) |
+| Title of the document and file name | [Document title](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) |
 | List of sections, their order, and subsections | [Sections](https://merkurevsergei.github.io/spec-driven-development/format/sections/) |
 | Data of the entity | [Fields and invariants](https://merkurevsergei.github.io/spec-driven-development/format/fields/) |
 | Table and examples of a method | [Methods](https://merkurevsergei.github.io/spec-driven-development/format/methods/) |
 | Nested types and lists of values | [Types and enumerations](https://merkurevsergei.github.io/spec-driven-development/format/nested-types/) |
 | Properties and kind of the document | [Technical part](https://merkurevsergei.github.io/spec-driven-development/format/technical/) |
+| Purpose of an object, a type, and a method | [Text under a heading](https://merkurevsergei.github.io/spec-driven-development/format/text-under-heading/) |
 | Heading levels, columns and rows of tables | [Headings and tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
 | How to write conditions, names, and dates | [Conditions and signs](https://merkurevsergei.github.io/spec-driven-development/format/expressions/) |
 | How to write links | [Links](https://merkurevsergei.github.io/spec-driven-development/format/links/) |

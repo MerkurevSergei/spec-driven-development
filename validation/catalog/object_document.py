@@ -15,6 +15,7 @@ from validation.catalog.object_example import (
 
 LINES = TASK.split("\n")
 PURPOSE = next(line for line in LINES[1:] if line)
+CLOSE_PURPOSE = LINES[LINES.index("### Закрыть()") + 2]
 GUARD = next(line for line in LINES if line.startswith("| ЗакрытиеЗакрытой"))
 CLOSE = next(line for line in LINES if line.startswith("| Закрытие |"))
 MODULE = next(line for line in LINES if line.startswith("| Модуль"))
@@ -28,6 +29,8 @@ MAIL = """# Журнал
 ## Методы
 
 ### Записать(Текст: Строка(200))
+
+Текст — описание события.
 
 ## Техническое соответствие
 
@@ -144,6 +147,26 @@ CHECKS = [
                         "## Реквизиты и инварианты",
                     ]
                 ),
+            ),
+        ),
+    ),
+    Check(
+        "method-purpose",
+        en=(
+            "A method has a purpose under the heading",
+            "The purpose says why the method is called and what the name of the method does not show.",
+        ),
+        ru=(
+            "Под заголовком метода указано назначение",
+            "Назначение объясняет, для чего вызывают метод и чего не видно из имени метода.",
+        ),
+        example=change(
+            good=f"### Закрыть()\n\n{CLOSE_PURPOSE}\n\n",
+            bad="### Закрыть()\n\n",
+            underline="### Закрыть()",
+            shown=(
+                Part(["### Закрыть()"]),
+                Part(["### Закрыть()", CLOSE_PURPOSE]),
             ),
         ),
     ),
@@ -294,12 +317,12 @@ CHECKS = [
     Check(
         "text-in-tables",
         en=(
-            "The rules of an object are only in tables",
-            "A rule in a paragraph is not checked. A note for people is one paragraph under a heading.",
+            "Text is allowed only under a heading, as one paragraph",
+            "A paragraph under a heading is an explanation for people. The facts about an object go into tables.",
         ),
         ru=(
-            "Правила объекта записаны только в таблицах",
-            "Правило из абзаца не проверяется. Пояснение для человека записывают одним абзацем сразу под заголовком.",
+            "Текст допускается только под заголовком, одним абзацем",
+            "Абзац под заголовком — пояснение для человека. Сведения об объекте записывают в таблицах.",
         ),
         example=change(
             good=f"{GUARD}\n{CLOSE}\n",

@@ -47,14 +47,14 @@ SECTIONS = [
                 "document-start",
                 block=PARTS,
                 en=(
-                    "Title and purpose",
-                    "Requirements for the title, the file name, and the purpose of an object and a type.",
+                    "Document title",
+                    "Requirements for the title of the document and the file name.",
                 ),
                 ru=(
-                    "Заголовок и назначение",
-                    "Требования к заголовку, имени файла, назначению объекта и типа.",
+                    "Заголовок документа",
+                    "Требования к заголовку документа и имени файла.",
                 ),
-                rules="title-first title-matches-file purpose-line",
+                rules="title-first title-matches-file",
             ),
             Group(
                 "sections",
@@ -120,6 +120,19 @@ SECTIONS = [
                 rules="known-properties known-kind",
             ),
             Group(
+                "text-under-heading",
+                block=COMMON,
+                en=(
+                    "Text under a heading",
+                    "Requirements for the explanation under the heading of an object, a type, a method, and a section.",
+                ),
+                ru=(
+                    "Текст под заголовком",
+                    "Требования к пояснению под заголовком объекта, типа, метода и раздела.",
+                ),
+                rules="text-in-tables purpose-line method-purpose",
+            ),
+            Group(
                 "tables",
                 block=COMMON,
                 en=(
@@ -130,7 +143,7 @@ SECTIONS = [
                     "Заголовки и таблицы",
                     "Требования к уровням заголовков, колонкам и строкам таблиц.",
                 ),
-                rules="heading-levels one-table-per-part text-in-tables field-columns full-rows no-empty-cells",
+                rules="heading-levels one-table-per-part field-columns full-rows no-empty-cells",
             ),
             Group(
                 "expressions",

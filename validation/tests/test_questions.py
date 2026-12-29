@@ -63,6 +63,8 @@ ACCOUNT = """# Счёт
 
 ### Списать(Сколько: Число(5))
 
+Пояснение.
+
 | Правило | Условие | Действия | Ответ |
 |---|---|---|---|
 | Списание | — | Остаток := Остаток - Сколько | — |
@@ -82,6 +84,8 @@ MAIL = """# Почта
 
 ### Отправить(Текст: Строка(200))
 
+Пояснение.
+
 ## Техническое соответствие
 
 | Свойство | Значение |
@@ -92,12 +96,12 @@ MAIL = """# Почта
 DECISIONS = "| Правило | Условие | Действия | Ответ |\n|---|---|---|---|\n"
 STEPS = "| Правило | Шаг | Условие | Действия | Компенсация |\n|---|---|---|---|---|\n"
 PAY = (
-    "### Оплатить()\n\n"
+    "### Оплатить()\n\nПояснение.\n\n"
     + DECISIONS
     + "| Оплата | Статус = Новый | Статус := Оплачен | — |\n| Нет | — | — | — |"
 )
 GIVE = (
-    "### Отдать()\n\n"
+    "### Отдать()\n\nПояснение.\n\n"
     + DECISIONS
     + "| Выдача | Статус = Оплачен | Статус := Отдан | — |\n| Нет | — | — | — |"
 )
@@ -112,7 +116,7 @@ def texts(*methods: str, **changes: str) -> dict[str, str]:
 
 
 def decide(rows: str, title: str = "Сделать()") -> str:
-    return f"### {title}\n\n{DECISIONS}{rows}"
+    return f"### {title}\n\nПояснение.\n\n{DECISIONS}{rows}"
 
 
 class Questions(unittest.TestCase):
@@ -123,6 +127,13 @@ class Questions(unittest.TestCase):
 
     def test_a_correct_order_is_not_asked(self) -> None:
         self.assertEqual(self.asked(texts(PAY, GIVE)), [])
+
+    def test_the_purpose_of_a_method(self) -> None:
+        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.\n\n", ""), GIVE)), ["method-purpose"])
+        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.", "—"), GIVE)), ["method-purpose"])
+        mail = MAIL.replace("Пояснение.\n\n", "")
+        report = read_texts({"Интеграции/Почта.md": mail}).reports["Интеграции/Почта.md"]
+        self.assertEqual([note.id for note in report.questions], ["method-purpose"])
 
     def test_life_cycle(self) -> None:
         with_start = decide("| Начало | — | Статус := Новый | — |", "ПриСоздании()")
@@ -207,7 +218,7 @@ class Questions(unittest.TestCase):
             ("Почта.Отправить(«Да»)", "Почта.Отправить(«Отмена»)", 0),
         ):
             with self.subTest(actions):
-                steps = f"### Сделать()\n\n{STEPS}| Раз | 1 | — | {actions} | {undo} |\n| Два | 2 | — | Сумма := 2 | — |"
+                steps = f"### Сделать()\n\nПояснение.\n\n{STEPS}| Раз | 1 | — | {actions} | {undo} |\n| Два | 2 | — | Сумма := 2 | — |"
                 found = self.asked(texts(PAY, GIVE, steps))
                 self.assertEqual(found, ["step-undoes-its-changes"] * expected)
 
