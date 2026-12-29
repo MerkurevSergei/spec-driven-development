@@ -18,6 +18,8 @@ A project that keeps its texts outside of files installs the scripts as a packag
 pip install https://github.com/MerkurevSergei/spec-driven-development/archive/<commit>.tar.gz
 ```
 
+`pip` keeps the installed package while its version is the same. After a change of the commit, use a new environment or `pip install --force-reinstall --no-deps <address>`.
+
 The rules in JavaScript are called with `javascript.check(text, only={"title-first"})`. They need Node.js: the one of the system, or the package from `spec-validation[node] @ <the same address>`.
 
 To show the settings to people, take the rules from `rules.all_rules()`: section, title, level, kinds of documents and the address of the card. `read_settings(folder, paths_of_documents).of(path).choice(id)` tells what `rules.ini` says about a rule: `on`, `off` or `unset`, when only `all` works for it.

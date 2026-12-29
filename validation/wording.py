@@ -91,6 +91,11 @@ RANGE = re.compile(
 )
 # In a condition a single end is a limit too: «если сумма до 5000», «если вес 5–10 кг»
 LIMIT_IN_CONDITION = re.compile(rf"\bдо\s+{NUMBER}|(?<![\d.])\d+\s*–\s*\d+(?![\d.])")
+# «пункты 1–4» are numbers of things, both ends are among them
+NUMBERED = frozenset(
+    {"вопрос", "глава", "номер", "правило", "пункт", "раздел", "рисунок"}
+    | {"статья", "страница", "строка", "таблица", "шаг"}
+)
 ENDS_ARE_NAMED = re.compile(r"\b(?:включительно|включая|исключая)\b")
 PERCENT = re.compile(r"(?:(\S+)\s+|^\s*)(\d+(?:[.,]\d+)?\s*(?:%|процент[а-я]*))(?=\s*([^.,;:()\d]*))")
 COMPARED = frozenset(
@@ -290,6 +295,9 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
         _, _, condition = prose.partition("если ")
         ranges = [*LIMIT_IN_CONDITION.finditer(condition)]
     for limit, after in zip(ranges, [*ranges[1:], None]):  # «от 1 до 2 включительно, от 3 до 4»
+        named = re.search(r"([а-я]+)\s+$", condition[: limit.start()])
+        if named and limit[0][0].isdigit() and _is(named[1], NUMBERED):
+            continue
         last_digit = limit.start() + max(i for i, sign in enumerate(limit[0]) if sign.isdigit())
         if not ENDS_ARE_NAMED.search(condition[last_digit : after.start() if after else None]):
             report.question("range-ends", f"«{limit[0].strip()}»: входит ли сама граница?")
