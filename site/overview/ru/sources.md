@@ -24,7 +24,7 @@
 | Подбор входных данных для тестов | ISTQB | Значения на границе и рядом с границей, отдельный тест для каждой строки таблицы решений | Совпадает |
 | [Данные и вызовы](https://merkurevsergei.github.io/spec-driven-development/ru/data/names/) | — | Сравнение каждого имени с описанием реквизитов и методов | Собственное решение |
 | [Примеры в спецификации](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/) | — | Сравнение примера с результатом правил | Собственное решение |
-| [Текст под заголовком](https://merkurevsergei.github.io/spec-driven-development/ru/format/text-under-heading/) | PEP 257 | У типа и у метода есть описание назначения рядом с именем. Описание метода рекомендовано | Совпадает |
+| [Заголовки и пояснения](https://merkurevsergei.github.io/spec-driven-development/ru/format/headings/) | PEP 257 | У типа и у метода есть описание назначения рядом с именем. Описание метода рекомендовано | Совпадает |
 | [Пустые ячейки таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | Broman, Woo | Пустых ячеек нет, отсутствие значения отмечают одним знаком | Совпадает |
 | [Таблицы и язык выражений](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | — | Состав колонок, обозначения, порядок вычислений | Собственное решение |
 | Этапы и настройки правил | — | «Проверка», «Случаи», «Тесты», файл `rules.ini` | Собственное решение |

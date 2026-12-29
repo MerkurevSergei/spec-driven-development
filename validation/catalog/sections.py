@@ -120,30 +120,30 @@ SECTIONS = [
                 rules="known-properties known-kind",
             ),
             Group(
-                "text-under-heading",
+                "headings",
                 block=COMMON,
                 en=(
-                    "Text under a heading",
-                    "Requirements for the explanation under the heading of an object, a type, a method, and a section.",
+                    "Headings and explanations",
+                    "Requirements for heading levels and the text under a heading.",
                 ),
                 ru=(
-                    "Текст под заголовком",
-                    "Требования к пояснению под заголовком объекта, типа, метода и раздела.",
+                    "Заголовки и пояснения",
+                    "Требования к уровням заголовков и тексту под заголовком.",
                 ),
-                rules="text-in-tables purpose-line method-purpose",
+                rules="heading-levels text-in-tables purpose-line method-purpose",
             ),
             Group(
                 "tables",
                 block=COMMON,
                 en=(
-                    "Headings and tables",
-                    "Requirements for heading levels, columns, and rows of tables.",
+                    "Tables",
+                    "Requirements for the number of tables, their columns, and rows.",
                 ),
                 ru=(
-                    "Заголовки и таблицы",
-                    "Требования к уровням заголовков, колонкам и строкам таблиц.",
+                    "Таблицы",
+                    "Требования к числу таблиц, колонкам и строкам.",
                 ),
-                rules="heading-levels one-table-per-part field-columns full-rows no-empty-cells",
+                rules="one-table-per-part field-columns full-rows no-empty-cells",
             ),
             Group(
                 "expressions",

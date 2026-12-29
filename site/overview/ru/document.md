@@ -72,8 +72,8 @@
 | Таблица и примеры метода | [Методы](https://merkurevsergei.github.io/spec-driven-development/ru/format/methods/) |
 | Вложенные типы и списки значений | [Типы и перечисления](https://merkurevsergei.github.io/spec-driven-development/ru/format/nested-types/) |
 | Свойства и вид документа | [Техническое соответствие](https://merkurevsergei.github.io/spec-driven-development/ru/format/technical/) |
-| Назначение объекта, типа и метода | [Текст под заголовком](https://merkurevsergei.github.io/spec-driven-development/ru/format/text-under-heading/) |
-| Уровни заголовков, колонки и строки таблиц | [Заголовки и таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) |
+| Уровни заголовков, назначение объекта, типа и метода | [Заголовки и пояснения](https://merkurevsergei.github.io/spec-driven-development/ru/format/headings/) |
+| Колонки и строки таблиц | [Таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) |
 | Запись условий, имён и дат | [Условия и обозначения](https://merkurevsergei.github.io/spec-driven-development/ru/format/expressions/) |
 | Запись ссылок | [Ссылки](https://merkurevsergei.github.io/spec-driven-development/ru/format/links/) |
 | Внешний объект | [Внешние объекты](https://merkurevsergei.github.io/spec-driven-development/ru/model/external-objects/) |

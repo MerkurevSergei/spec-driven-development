@@ -76,8 +76,8 @@ A proposed change is described in a separate document until the change is in the
 | Table and examples of a method | [Methods](https://merkurevsergei.github.io/spec-driven-development/format/methods/) |
 | Nested types and lists of values | [Types and enumerations](https://merkurevsergei.github.io/spec-driven-development/format/nested-types/) |
 | Properties and kind of the document | [Technical part](https://merkurevsergei.github.io/spec-driven-development/format/technical/) |
-| Purpose of an object, a type, and a method | [Text under a heading](https://merkurevsergei.github.io/spec-driven-development/format/text-under-heading/) |
-| Heading levels, columns and rows of tables | [Headings and tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
+| Heading levels, purpose of an object, a type, and a method | [Headings and explanations](https://merkurevsergei.github.io/spec-driven-development/format/headings/) |
+| Columns and rows of tables | [Tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
 | How to write conditions, names, and dates | [Conditions and signs](https://merkurevsergei.github.io/spec-driven-development/format/expressions/) |
 | How to write links | [Links](https://merkurevsergei.github.io/spec-driven-development/format/links/) |
 | External object | [External objects](https://merkurevsergei.github.io/spec-driven-development/model/external-objects/) |
