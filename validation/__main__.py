@@ -10,7 +10,6 @@ errors; questions do not change it.
 
 from __future__ import annotations
 
-import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -60,13 +59,11 @@ def notes_of(text: str) -> list[str]:
     text = tidy(text)
     notes = [line.strip() for line in text.split("\n") if line.strip() and not line.startswith(("|", "#"))]
     for rows in wording.tables_of(text):
-        if "Описание" in rows[0]:
-            column = rows[0].index("Описание")
+        titles = [wording.visible(title) for title in rows[0]]
+        if "Описание" in titles:
+            column = titles.index("Описание")
             notes += [row[column] for row in rows[1:] if column < len(row)]
-    return [
-        re.sub(rf"\[([^\]]+){wording.LINK_ADDRESS.pattern}", lambda link: link[1] or link[0], note)
-        for note in notes
-    ]
+    return [wording.visible(note) for note in notes]
 
 
 def main(arguments: list[str]) -> int:

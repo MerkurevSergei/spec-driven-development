@@ -24,7 +24,7 @@
 | Подбор входных данных для тестов | ISTQB | Значения на границе и рядом с границей, отдельный тест для каждой строки таблицы решений | Совпадает |
 | [Данные и вызовы](https://merkurevsergei.github.io/spec-driven-development/ru/data/names/) | — | Сравнение каждого имени с описанием реквизитов и методов | Собственное решение |
 | [Примеры в спецификации](https://merkurevsergei.github.io/spec-driven-development/ru/examples/correctness/) | — | Сравнение примера с результатом правил | Собственное решение |
-| [Заголовки и пояснения](https://merkurevsergei.github.io/spec-driven-development/ru/format/headings/) | PEP 257 | У типа и у метода есть описание назначения рядом с именем. Описание метода рекомендовано | Совпадает |
+| [Описание под заголовком](https://merkurevsergei.github.io/spec-driven-development/ru/format/document-start/) | Standard Readme, DITA, Aggregate Design Canvas, Google, PEP 257 | Первый абзац после имени — краткое описание. У документа и типа описание обязательно, у метода рекомендовано | Взято |
 | [Пустые ячейки таблицы](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | Broman, Woo | Пустых ячеек нет, отсутствие значения отмечают одним знаком | Совпадает |
 | [Таблицы и язык выражений](https://merkurevsergei.github.io/spec-driven-development/ru/format/tables/) | — | Состав колонок, обозначения, порядок вычислений | Собственное решение |
 | Этапы и настройки правил | — | «Проверка», «Случаи», «Тесты», файл `rules.ini` | Собственное решение |
@@ -69,6 +69,10 @@
 | [DMN](https://www.omg.org/spec/DMN/), нотация таблиц решений | По статье Calvanese и др. |
 | [Calvanese и др. Semantics and Analysis of DMN Decision Tables](https://arxiv.org/abs/1603.07466) | Статья полностью |
 | [Garcia-Molina, Salem. Sagas](https://doi.org/10.1145/38713.38742) | Порядок компенсации |
+| [Standard Readme](https://github.com/RichardLitt/standard-readme/blob/main/spec.md) | Часть «Short Description» |
+| [OASIS DITA 1.3](https://docs.oasis-open.org/dita/dita/v1.3/os/part1-base/langRef/base/shortdesc.html) | Элемент `shortdesc` |
+| [Aggregate Design Canvas](https://github.com/ddd-crew/aggregate-design-canvas) | Часть «Description» |
+| [Google. API reference code comments](https://developers.google.com/style/api-reference-comments) | Описание класса и метода |
 | [PEP 257. Docstring Conventions](https://peps.python.org/pep-0257/) | Раздел «What is a Docstring?» |
 | [Broman, Woo. Data Organization in Spreadsheets](https://kbroman.org/dataorg/pages/no_empty_cells.html) | Страница о пустых ячейках |
 | [Harel и др. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | Введение и разделы 1–2 |

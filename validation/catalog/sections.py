@@ -47,14 +47,14 @@ SECTIONS = [
                 "document-start",
                 block=PARTS,
                 en=(
-                    "Document title",
-                    "Requirements for the title of the document and the file name.",
+                    "Title and description of a document",
+                    "Requirements for the title of the document, the file name, and the description.",
                 ),
                 ru=(
-                    "Заголовок документа",
-                    "Требования к заголовку документа и имени файла.",
+                    "Заголовок и описание документа",
+                    "Требования к заголовку документа, имени файла и описанию.",
                 ),
-                rules="title-first title-matches-file",
+                rules="title-first title-matches-file document-description",
             ),
             Group(
                 "sections",
@@ -91,7 +91,7 @@ SECTIONS = [
                     "Requirements for the header, the table, and the examples of a method.",
                 ),
                 ru=("Методы", "Требования к заголовку, таблице и примерам метода."),
-                rules="method-header method-has-rules tables-in-items decision-columns action-does-something examples-table",
+                rules="method-header method-description method-has-rules tables-in-items decision-columns action-does-something examples-table",
             ),
             Group(
                 "nested-types",
@@ -104,7 +104,7 @@ SECTIONS = [
                     "Типы и перечисления",
                     "Требования к записи вложенных типов и списков значений.",
                 ),
-                rules="nested-type-items list-property-name",
+                rules="type-description nested-type-items list-property-name",
             ),
             Group(
                 "technical",
@@ -130,7 +130,7 @@ SECTIONS = [
                     "Заголовки и пояснения",
                     "Требования к уровням заголовков и тексту под заголовком.",
                 ),
-                rules="heading-levels text-in-tables purpose-line method-purpose",
+                rules="heading-levels text-in-tables",
             ),
             Group(
                 "tables",

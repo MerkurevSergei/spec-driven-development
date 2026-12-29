@@ -59,6 +59,9 @@ class SmallDocuments(unittest.TestCase):
             ("Учёт в версии\n2. Поиск.",),
             ("Учёт в версии\n1. Поиск.", "text-in-tables"),
             ("Учёт __всех__ заказов.", "each-not-all"),
+            ("<!-- Учёт. -->", "document-description"),
+            ("Учёт.\n***\nПоиск.", "text-in-tables", "text-in-tables"),
+            ("  \\# Учёт.", "text-in-tables"),
         ):
             with self.subTest(purpose=purpose):
                 self.assertEqual(self.found(document().replace("Учёт.", purpose)), rules)
@@ -76,6 +79,13 @@ class SmallDocuments(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(tidy(text), expected)
                 self.assertEqual(tidy(expected), expected)
+
+    def test_a_link_in_the_header(self) -> None:
+        text = document("| К | Код всех заказов | Число(1) | — |\n")
+        for header in ("Описание", "[Описание](#Методы)"):
+            with self.subTest(header=header):
+                changed = text.replace("| Имя | Описание |", f"| Имя | {header} |")
+                self.assertIn("each-not-all", self.found(changed))
 
     def test_quotes_and_signs_in_cells(self) -> None:
         for fields, methods in (

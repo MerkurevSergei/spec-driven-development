@@ -236,14 +236,14 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 has_fields |= section.title == FIELDS
                 _read_data(found, section, where)
             elif current == TYPES:
-                _check_purpose(section, where)
+                _check_description(section, where)
                 _check_one_table(section, where)
                 if section.items:
                     found.nested[_name(section.title, where)] = _nested_type(section, where)
                 else:
                     found.enumerations[section.title] = _enumeration(section, where)
             elif current == METHODS:
-                _ask_purpose(section, where)
+                _ask_description(section, where)
                 _add_method(found, _method(section, where), where)
             elif current == TECHNICAL:
                 where.stop("known-subsections", f"у раздела «{current}» подразделов нет")
@@ -297,13 +297,13 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                 if section.tables or section.items:
                     text = "у метода внешнего объекта только заголовок, таблиц нет"
                     where.error("external-only-headers", text)
-                _ask_purpose(section, where)
+                _ask_description(section, where)
                 _add_method(found, _method_header(section.title, where), where)
             elif current == TYPES:
                 if section.items:
                     text = "у внешнего объекта вложенных типов нет, только перечисления"
                     where.stop("known-subsections", text)
-                _check_purpose(section, where)
+                _check_description(section, where)
                 _check_one_table(section, where)
                 found.enumerations[section.title] = _enumeration(section, where)
     for required in EXTERNAL_REQUIRED:
@@ -568,16 +568,16 @@ def _type_without_default(text: str, where: Place) -> Type:
     where.stop("known-types", f"неизвестный тип «{text}»")
 
 
-def _ask_purpose(section: Section, where: Place) -> None:
+def _ask_description(section: Section, where: Place) -> None:
     if not section.has_note:
         where.question(
-            "method-purpose", "для чего вызывают метод? Записать назначение абзацем под заголовком"
+            "method-description", "для чего вызывают метод? Записать описание абзацем под заголовком"
         )
 
 
-def _check_purpose(section: Section, where: Place) -> None:
+def _check_description(section: Section, where: Place) -> None:
     if not section.has_note:
-        where.error("purpose-line", "под заголовком типа нет абзаца о назначении типа")
+        where.error("type-description", "под заголовком типа нет абзаца с описанием типа")
 
 
 def _enumeration(section: Section, where: Place) -> Enumeration:
