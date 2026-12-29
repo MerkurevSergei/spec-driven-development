@@ -210,7 +210,10 @@ class OfDocuments(unittest.TestCase):
         for main in (cases_main, generation_main):
             code, out = self.run_step(main)
             self.assertEqual((code, "Счёт" in out), (0, False), out)
-        self.write("Правила/Отправка.md", SHIPMENT.replace("- **Район** — часть", "Район — часть"))
+        self.write(
+            "Правила/Отправка.md",
+            SHIPMENT.replace("| № | Заказ | **Срочность**", "| № | Тон | **Срочность**"),
+        )
         self.assertIn("Правила/Отправка.md: error: ", self.run_step(check_main)[1])
 
     def test_one_document_and_several(self) -> None:
