@@ -76,7 +76,6 @@ ENGLISH = {
     "Как подписать посылку": "How to mark the parcel",
     "**Шаг 2. Подпись**": "**Step 2. Marking**",
     "**Шаг 3. Подпись**": "**Step 3. Marking**",
-    "Поле": "Field",
     "Заказ": "Order",
     "Срочность": "Urgency",
     "да": "yes",

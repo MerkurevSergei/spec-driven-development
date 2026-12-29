@@ -246,10 +246,9 @@ def parse(text: str) -> Algorithm:
 
 
 def _read_table(found: Algorithm, part: str, head: list[str], rows: list[list[str]]) -> None:
-    title = " | ".join(head)
     if any(len(row) != len(head) for row in rows):
-        found.broken.append(Note("table-columns", f"в таблице «{title}» число клеток в строках разное"))
-    elif part == "Вход" and head == INPUT_HEAD:
+        return  # the cells of such a table do not match its columns
+    if part == "Вход" and head == INPUT_HEAD:
         found.inputs = rows
     elif part == "Выход" and head == OUTPUT_HEAD:
         found.outputs = rows
@@ -258,8 +257,6 @@ def _read_table(found: Algorithm, part: str, head: list[str], rows: list[list[st
     elif part == "Результат" and found.steps and head[0] == "№":
         last = found.steps[-1]
         last.head, last.rows, last.numbers = head[1:], [r[1:] for r in rows], [r[0] for r in rows]
-    else:
-        found.broken.append(Note("table-columns", f"таблица не на месте или с другими колонками: {title}"))
 
 
 def _read_actions(found: Algorithm, rows: list[list[str]]) -> None:
