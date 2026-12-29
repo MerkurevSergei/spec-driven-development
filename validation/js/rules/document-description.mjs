@@ -1,7 +1,8 @@
-// A paragraph stands right under the title of the document. A list, a table or a comment is not one.
+// A paragraph stands right under the title of the document. A list or a table is not one. Pictures and comments may stand before it.
+const SKIPPED = /<!--[\s\S]*?(?:-->|$)|!\[[^\]\n]*\]\([^)\n]*\)/g;
 const OTHER = /^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~)/;
 export default function check(text) {
-  const bare = text.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  const bare = text.replace(/^\uFEFF/, '').replace(SKIPPED, '').replace(/\[\]\([^)\n]*\)/g, ''); // «[![значок](…)](…)» too
   const lines = bare.split(/\r\n|[\r\n\u2028\u2029]/);
   let fence = '';
   const title = lines.findIndex((line) => {
