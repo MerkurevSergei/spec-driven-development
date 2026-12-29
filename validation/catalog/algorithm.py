@@ -9,7 +9,6 @@ from validation.catalog.fixtures import (
     ABOUT,
     DAY,
     NOT_FOUND,
-    OTHERWISE,
     PRODUCT,
     SERVICE,
     SHIPMENT,
@@ -72,50 +71,6 @@ def change(
 
 CHECKS = [
     Check(
-        "no-duplicates",
-        en=(
-            "Column names are not repeated",
-            "With two columns of one name it is not known which one the next step uses.",
-        ),
-        ru=(
-            "Названия колонок не повторяются",
-            "Если колонок с одним названием две, неизвестно, какую использует следующий шаг.",
-        ),
-        example=change(
-            good="| № | Заказ | **Срочность** | Зона |",
-            bad="| № | Заказ | **Срочность** | Срочность |",
-        ),
-    ),
-    Check(
-        "step-numbers",
-        en=(
-            "The steps of an algorithm are numbered in sequence from 1",
-            "Step 3 follows step 1, and step 2 is missing.",
-        ),
-        ru=("Шаги алгоритма пронумерованы подряд, начиная с 1", "После шага 1 идёт шаг 3, шага 2 нет."),
-        example=change(
-            good="**Шаг 2. Подпись**",
-            bad="**Шаг 3. Подпись**",
-            underline="Шаг 3",
-        ),
-    ),
-    Check(
-        "unique-names",
-        en=(
-            "Inputs and columns have different names",
-            "If two values share a name, the rows below are ambiguous.",
-        ),
-        ru=(
-            "Названия входов и колонок различаются",
-            "Если у двух значений одно название, строки ниже неоднозначны.",
-        ),
-        example=change(
-            good="| Зона | Найти",
-            bad="| Заказ | Найти",
-            underline="Заказ",
-        ),
-    ),
-    Check(
         "link-instead-of-copy",
         en=(
             "A link to the object replaces a copy of its fields",
@@ -177,22 +132,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "input-is-used",
-        en=(
-            "Every input parameter of an algorithm is used",
-            "An unused parameter is not needed, or the algorithm misses a rule.",
-        ),
-        ru=(
-            "Каждый входной параметр алгоритма используется",
-            "Неиспользуемый параметр лишний, или в алгоритме пропущено правило.",
-        ),
-        example=change(
-            good="адрес | да |",
-            bad="адрес | да |\n| Подарок | Нужна ли упаковка | да |",
-            underline="Подарок",
-        ),
-    ),
-    Check(
         "missing-parameter",
         en=(
             "The case when an optional parameter is not passed is described",
@@ -206,19 +145,6 @@ CHECKS = [
             good="адрес | да |",
             bad="адрес | нет |",
             underline="нет",
-        ),
-    ),
-    Check(
-        "output-is-filled",
-        en=("Every output has an action that fills it", "No action fills the output “Weight”."),
-        ru=(
-            "Для каждого выхода есть действие, которое заполняет выход",
-            "Выход «Вес» не заполняет ни одно действие.",
-        ),
-        example=change(
-            good="| Метка | Как подписать посылку |",
-            bad="| Вес | Вес посылки |",
-            underline="Вес",
         ),
     ),
     Check(
@@ -276,83 +202,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-repeated-condition",
-        en=(
-            "Conditions in a column are not repeated",
-            "The second row replaces the value of the first one without a warning.",
-        ),
-        ru=("Условия в колонке не повторяются", "Вторая строка заменит значение первой без предупреждения."),
-        example=change(
-            good=OTHERWISE,
-            bad="Если заказ оформлен до полудня, записать «нет».",
-            underline="Если заказ оформлен до полудня",
-        ),
-    ),
-    Check(
-        "one-default-action",
-        en=(
-            "An action without a condition does not replace the values above",
-            "Such an action runs in every case, and the value above is lost.",
-        ),
-        ru=(
-            "Действие без условия не заменяет значения строк выше",
-            "Действие без условия выполняется в каждом случае, и значение выше теряется.",
-        ),
-        example=change(
-            good=OTHERWISE,
-            bad="Записать «нет».",
-            underline="Записать",
-        ),
-    ),
-    Check(
-        "remaining-case",
-        en=(
-            "The case when no condition is true is described",
-            "Without this row the column gets “нет” (no), and it is not known whether this is intended.",
-        ),
-        ru=(
-            "Описан случай, когда ни одно условие не выполнено",
-            "Без строки для случая «ни одно условие не выполнено» колонка получит значение «нет». Неизвестно, задумано ли значение «нет».",
-        ),
-        example=change(
-            good=f"|  | {OTHERWISE} |  |\n",
-            bad="",
-        ),
-    ),
-    Check(
-        "tested-value-exists",
-        en=(
-            "A condition tests a possible value",
-            "No action writes “soon”, so the condition is false in every case.",
-        ),
-        ru=(
-            "Условие проверяет одно из допустимых значений",
-            "Ни одно действие не записывает «скоро», поэтому условие ложно в каждом случае.",
-        ),
-        example=change(
-            good="Если наличие — `под заказ`",
-            bad="Если наличие — `скоро`",
-            underline="`скоро`",
-            document=STOCK,
-        ),
-    ),
-    Check(
-        "no-jumps",
-        en=(
-            "An action does not jump to another step",
-            "The rows set the order. A jump creates a loop that is hard to check.",
-        ),
-        ru=(
-            "Действие не содержит перехода к другому шагу",
-            "Порядок задан строками. Переход создаёт цикл, который трудно проверить.",
-        ),
-        example=change(
-            good=SUM,
-            bad="Вернуться к шагу 1 для метки.",
-            underline="Вернуться к шагу 1",
-        ),
-    ),
-    Check(
         "value-source",
         en=("An action names the source of the value", "The action does not say which parts to add."),
         ru=("Указано, откуда взять значение", "По действию неизвестно, какие части сложить."),
@@ -387,24 +236,6 @@ CHECKS = [
         ru=("Для проверки условия есть данные", "На входе есть заказ, но сведений о погоде в заказе нет."),
         example=change(
             good="Если заказ оформлен до полудня,", bad="Если погода ясная,", underline="погода ясная"
-        ),
-    ),
-    Check(
-        "known-field",
-        en=(
-            "An algorithm uses an existing field of the object",
-            "“Product” has a price, a discount and a weight. It has no brand.",
-        ),
-        ru=(
-            "Алгоритм использует существующий реквизит объекта",
-            "У объекта «Товар» есть цена, скидка и вес. Бренда нет.",
-        ),
-        example=change(
-            place=SUM,
-            good="Записать цену товара.",
-            bad="Записать бренд товара.",
-            underline="бренд",
-            run=run_product,
         ),
     ),
     Check(
@@ -444,58 +275,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "call-not-mention",
-        en=(
-            "A call of an algorithm lists its parameters",
-            "The name alone does not say which values to pass.",
-        ),
-        ru=(
-            "Вызов алгоритма записан с параметрами",
-            "По одному названию неизвестно, какие значения передать.",
-        ),
-        example=change(
-            good="«Выбор службы»(заказ, срочность)",
-            bad="«Выбор службы» для заказа.",
-            underline="«Выбор службы» для заказа",
-        ),
-    ),
-    Check(
-        "called-exists",
-        en=("The called algorithm exists", "There is no document with this name."),
-        ru=("Вызванный алгоритм существует", "Документа с названием из вызова нет."),
-        example=change(
-            good="«Выбор службы»(",
-            bad="«Расчёт веса»(",
-            underline="«Расчёт веса»",
-        ),
-    ),
-    Check(
-        "call-ready-values",
-        en=("A call uses columns that are already filled", "The row below fills the column “Label”."),
-        ru=("В вызове используются заполненные колонки", "Колонку «Метка» заполняет строка ниже."),
-        example=change(
-            good="(заказ, срочность)",
-            bad="(заказ, метка)",
-            underline="метка",
-        ),
-    ),
-    Check(
-        "call-arguments",
-        en=(
-            "The values in a call match the input of the algorithm",
-            "“Choice of service” needs two parameters.",
-        ),
-        ru=(
-            "Значения в вызове соответствуют входу алгоритма",
-            "У алгоритма «Выбор службы» два параметра.",
-        ),
-        example=change(
-            good="(заказ, срочность)",
-            bad="(заказ)",
-            underline="(заказ)",
-        ),
-    ),
-    Check(
         "call-output",
         en=(
             "The column has the name of the output",
@@ -509,23 +288,6 @@ CHECKS = [
             good="| «Служба» | «Выбор службы»",
             bad="| Склад | «Выбор службы»",
             underline="Склад",
-        ),
-    ),
-    Check(
-        "no-self-call",
-        en=(
-            "An algorithm does not call itself",
-            "A call through another algorithm is not allowed either: here “Choice of service” calls the first one.",
-        ),
-        ru=(
-            "Алгоритм не вызывает сам себя",
-            "Вызов через другой алгоритм тоже запрещён: здесь «Выбор службы» вызывает исходный алгоритм.",
-        ),
-        example=Example(
-            run=run_service,
-            good=SERVICE,
-            bad=SERVICE.replace("Найти службу по заказу и срочности.", "«Отправка»(заказ)"),
-            underline="«Отправка»(заказ)",
         ),
     ),
     Check(
@@ -543,21 +305,6 @@ CHECKS = [
             good=SERVICE,
             bad=SERVICE.replace("| Срочность | Когда", "| Срок | Когда"),
             underline="Срок",
-        ),
-    ),
-    Check(
-        "known-values",
-        en=("The result holds only possible values", "No action writes “yesterday”."),
-        ru=(
-            "Результат содержит только возможные значения",
-            "Ни одно действие не записывает «вчера».",
-        ),
-        example=change(
-            good="| 1 | `центр` | `сегодня` |",
-            bad="| 1 | `центр` | `вчера` |",
-            underline="вчера",
-            run=run_day,
-            document=DAY,
         ),
     ),
     Check(
@@ -654,17 +401,6 @@ CHECKS = [
             good="| 1 | Срочная | `центр` | `курьер` |",
             bad="| 1 | Обычная | `центр` | `курьер` |",
             underline="Обычная",
-        ),
-    ),
-    Check(
-        "example-rows-exist",
-        en=("An example refers to existing rows", "The table has only one row."),
-        ru=("Пример ссылается на существующие строки", "В таблице одна строка."),
-        example=change(
-            place=f"{SUM} | «Срочная, центр, курьер»",
-            good=f"{SUM} | строка 1",
-            bad=f"{SUM} | строки 1–4",
-            underline="1–4",
         ),
     ),
     Check(

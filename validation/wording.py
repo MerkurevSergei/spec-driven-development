@@ -118,8 +118,6 @@ def check(name: str, is_algorithm: bool, text: str, rest: Documents) -> Report:
     _check_marks(text, report)
     report.add(check_questions(text, is_algorithm))
     _check_first(name, is_algorithm, text, report)
-    if is_algorithm:  # elsewhere «quotes» are both a citation and a reference: a program cannot tell
-        _check_quoted(name, text, rest, report)
     _check_concepts(name, text, rest, report)
     _check_short_forms([*_texts(text), *(a.text for a in article.actions)], text, rest, report)
     _check_repeats(text, rest, report)
@@ -395,27 +393,6 @@ def bold_names(text: str) -> list[str]:
     """Terms that a document defines: «**Имя** — …» at the start of a paragraph or a list item. A subheading
     «**Название.**» and parts of an algorithm are not terms."""
     return re.findall(r"^(?:- |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", text, re.MULTILINE)
-
-
-def _linked(text: str) -> list[str]:
-    """What «quotes» can refer to: bold text outside tables and a short name in brackets right after it."""
-    lines = "\n".join(line for line in text.split("\n") if not line.startswith("|"))
-    return [n.strip(" .:") for m in re.findall(r"\*\*([^*]+)\*\*(?: \(([^)]+)\))?", lines) for n in m if n]
-
-
-def _check_quoted(name: str, text: str, rest: Documents, report: Report) -> None:
-    """A name in «quotes» is defined in one of the documents."""
-    article = parse(text)
-    known = {*rest.names, *rest.texts, name, *article.params, *(c.name for c in article.columns)}
-    known |= {term for each in (text, *rest.texts.values()) for term in _linked(each)}
-    strict = " ".join(
-        [a.text for a in article.actions] + [row[1] for row in article.inputs + article.outputs]
-    )
-    loose = " ".join(line for _, line in article.concepts)
-    for source, note in ((strict, report.error), (loose, report.question)):
-        for quoted in dict.fromkeys(re.findall(r"«([^«»]+)»(?!\()", re.sub(r"`[^`]*`", "", source))):
-            if quoted != "нет" and not any(same_name(quoted, k) for k in known):
-                note("known-names", f"«{quoted}» нет в документах")
 
 
 def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> None:

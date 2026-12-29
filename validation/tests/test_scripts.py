@@ -12,7 +12,6 @@ from validation.algorithm import parse
 from validation.catalog.fixtures import (
     DAY,
     GUIDES,
-    OTHERWISE,
     PRODUCT,
     SERVICE,
     SHIPMENT,
@@ -45,9 +44,7 @@ class Algorithm(unittest.TestCase):
 
     def test_errors(self) -> None:
         for old, new, error in (
-            ("| Метка | Как", "| Метка | Имя |\n| Метка | Как", "«Метка» стоит дважды"),
             ("| № | Заказ | **Срочность**", "| № | Тон | **Срочность**", "нет колонки «Заказ»"),
-            ("| `курьер` | Срочная, центр, курьер |", "| `курьер` | нет |", "а такого значения не бывает"),
         ):
             with self.subTest(error=error):
                 self.assertIn(old, SHIPMENT)
@@ -56,11 +53,8 @@ class Algorithm(unittest.TestCase):
     def test_rows_and_values(self) -> None:
         for old, new, error in (
             ("`лампа` | `на складе`", "`лампа` | `под заказ`", "по условиям `на складе`"),
-            ("| `под заказ` | нет |", "| `скоро` | нет |", "которого нет в действиях"),
-            ("Если наличие — `под заказ`, завершить", "Если наличие — `скоро`, завершить", "значения нет"),
             ("| 1.2 | Чайник и лампа", "| 1.2 | Лампа", "в «Заказ» раньше стояло"),
             ("| 1.2 |", "| 1.3 |", "строки — 1, 2, 3 по запускам"),
-            ("строки 1.1 и 1.2", "строки 1.1–1.3", "нет строки 1.3"),
         ):
             with self.subTest(error=error):
                 self.assertIn(old, STOCK)
@@ -107,7 +101,6 @@ class Algorithm(unittest.TestCase):
             ("Записать цену товара.", "", ""),
             ("Если у товара есть вес, записать вес товара.", "", ""),
             ("Записать цену каждого товара.", "", ""),
-            ("Если у товара нет скидки и бренда, записать заказ.", "нет поля «бренда»", ""),
             ("Если у товара нет скидки, записать цену товара.", "", "выбор между полями"),
         ):
             report = shipment(SHIPMENT.replace(SUM, action))
@@ -346,10 +339,10 @@ class CommandLine(unittest.TestCase):
     def test_folder_of_algorithms(self) -> None:
         files = {f"{name}.md": text for name, text in {**DOCUMENTS, "Справочники": GUIDES}.items()}
         self.assertEqual(self.run_on(files), (0, "4 documents: 0 errors, 0 questions\n"))
-        code, out = self.run_on({**files, "Отправка.md": SHIPMENT.replace(OTHERWISE, "Записать «нет».")})
+        code, out = self.run_on({**files, "Отправка.md": SHIPMENT.replace("| № | Заказ |", "| № | Тон |")})
         self.assertEqual(code, 1)
-        self.assertIn("Отправка.md: error: 1.1 Срочность: действие без «Если» заменит", out)
-        self.assertIn("[one-default-action]\n", out)
+        self.assertIn("Отправка.md: error: шаг 1, результат: нет колонки «Заказ»", out)
+        self.assertIn("[result-is-complete]\n", out)
 
     def test_folder_of_objects(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
@@ -399,7 +392,7 @@ class CommandLine(unittest.TestCase):
     def test_spaces_at_the_end_of_a_line_do_not_change_the_kind(self) -> None:
         task = (SPECS / "Задача.md").read_text(encoding="utf-8").replace("Булево = Ложь", "Логическое = Ложь")
         for text, mark in (
-            (SHIPMENT.replace("**Выход:**", "Выход"), "**Вход:**"),
+            (SHIPMENT.replace("| № | Заказ |", "| № | Тон |"), "**Вход:**"),
             (task, "## Техническое соответствие"),
         ):
             with self.subTest(mark=mark):

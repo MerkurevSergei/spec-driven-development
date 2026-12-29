@@ -200,14 +200,14 @@ SECTIONS = [
                     "Термины и сокращения",
                     "Требования к определению и использованию термина и сокращения.",
                 ),
-                rules="one-definition term-is-used known-names concept-is-used short-forms-explained",
+                rules="one-definition term-is-used concept-is-used short-forms-explained",
             ),
             Group(
                 "unique-names",
                 en=("Unique names", "Requirements for names: one name stands for one thing."),
                 ru=("Уникальность имён", "Требования к именам: одно имя обозначает один предмет."),
                 rules="object-once one-type-one-document one-type-one-heading no-repeated-names unique-methods"
-                " parameter-not-a-field unique-names no-duplicates",
+                " parameter-not-a-field",
             ),
             Group(
                 "object-boundaries",
@@ -258,8 +258,7 @@ SECTIONS = [
                 "conditions",
                 en=("Choice by conditions", "Requirements for describing the action for every case."),
                 ru=("Выбор по условиям", "Требования к описанию действия для каждого случая."),
-                rules="remaining-case last-row-open empty-value-is-covered no-repeated-condition no-repeated-rows"
-                " one-default-action reachable-row tested-value-exists",
+                rules="last-row-open empty-value-is-covered no-repeated-rows reachable-row",
             ),
             Group(
                 "selection",
@@ -277,7 +276,7 @@ SECTIONS = [
                 "steps",
                 en=("Order of steps", "Requirements for the order of the actions."),
                 ru=("Порядок шагов", "Требования к порядку действий."),
-                rules="step-numbers steps-in-order no-jumps",
+                rules="steps-in-order",
             ),
             Group(
                 "failures",
@@ -299,7 +298,7 @@ SECTIONS = [
                 "termination",
                 en=("Recursion and termination", "Requirements for repeated actions to come to an end."),
                 ru=("Рекурсия и завершение", "Требования к завершению повторяющихся действий."),
-                rules="rule-ends no-self-call",
+                rules="rule-ends",
             ),
             Group(
                 "life-cycle",
@@ -330,8 +329,8 @@ SECTIONS = [
                 "input",
                 en=("Input parameters", "Requirements for describing the input data."),
                 ru=("Входные параметры", "Требования к описанию входных данных."),
-                rules="input-is-used parameter-is-used typed-parameters required-values condition-on-parameter"
-                " missing-parameter parameter-order bad-argument-refused",
+                rules="parameter-is-used typed-parameters required-values condition-on-parameter missing-parameter"
+                " parameter-order bad-argument-refused",
             ),
             Group(
                 "output",
@@ -343,13 +342,13 @@ SECTIONS = [
                     "Выходные данные",
                     "Требования к описанию данных, которые возвращает алгоритм или метод.",
                 ),
-                rules="output-is-filled answer-is-given answer-needs-type steps-do-not-answer column-is-used",
+                rules="answer-is-given answer-needs-type steps-do-not-answer column-is-used",
             ),
             Group(
                 "names",
                 en=("Existence of fields and names", "Requirements for defining fields and names."),
                 ru=("Существование реквизитов и имён", "Требования к определению реквизитов и имён."),
-                rules="names-exist nested-names-exist known-fields known-field linked-field-exists",
+                rules="names-exist nested-names-exist known-fields linked-field-exists",
             ),
             Group(
                 "value-sources",
@@ -374,8 +373,7 @@ SECTIONS = [
                     "Вызов алгоритмов и методов",
                     "Требования к соответствию вызова описанию метода или алгоритма.",
                 ),
-                rules="call-not-mention called-exists known-methods call-ready-values call-arguments"
-                " argument-count call-output callers-still-work",
+                rules="known-methods argument-count call-output callers-still-work",
             ),
         ],
     ),
@@ -397,8 +395,7 @@ SECTIONS = [
                     "Корректность примера",
                     "Требования к результату шага в примере алгоритма и к входным данным в примере метода.",
                 ),
-                rules="known-values result-follows-conditions example-hits-its-row example-keeps-limits"
-                " split-is-declared stable-values",
+                rules="result-follows-conditions example-hits-its-row example-keeps-limits split-is-declared stable-values",
             ),
             Group(
                 "completeness",
@@ -410,8 +407,7 @@ SECTIONS = [
                     "Полнота примера",
                     "Требования к полноте примера: пример показывает каждое значение и каждое действие.",
                 ),
-                rules="own-example result-columns result-is-complete row-numbers example-rows-exist"
-                " example-rule-exists example-input",
+                rules="own-example result-columns result-is-complete row-numbers example-rule-exists example-input",
             ),
         ],
     ),

@@ -52,7 +52,6 @@ TITLE = re.compile(r"\A\s*#\s[^\n]*(?:\n|\Z)")
 STEP = re.compile(r"\*\*Шаг (\d+)\. (.+?)\*\*")
 REQUIRED = re.compile(r"да|нет|да, если (?:(нет|есть) )?[^,;]+")
 NUMBER = re.compile(r"\d+(?:\.\d+)*")
-ROWS = re.compile(r"строк[аи]? (\d+(?:\.\d+)*)(?:–(\d+(?:\.\d+)*))?")
 ASSIGN = re.compile(r"записать (`[^`]+`|«нет»)\.?", re.IGNORECASE)
 EQUALS = re.compile(r"если (.+?) — `([^`]+)`", re.IGNORECASE)
 
@@ -285,54 +284,29 @@ def check(
     """Check a document. algorithms: the other algorithms, name → text; known: objects and their fields."""
     found, report = parse(text), Report()
     others = {n.lower(): parse(t) for n, t in algorithms.items()}
-    _check_parts(found, report)
     _check_names(found, report)
     _check_inputs(found, known or {}, report)
     filled: list[str] = []
     for step in found.steps:
         for i, column in enumerate(step.columns, start=1):
             where = f"{step.number}.{i} {column.name}"
-            _check_order(where, column, report)
             _check_choice(where, column, found, report)
             _check_sources(where, column, found, filled, known or {}, report)
-            ready = {*found.params, *(c.lower() for c in filled)}
             for action in column.actions:
-                _check_call(where, column.name, action, others, ready, report)
+                _check_call(where, column.name, action, others, report)
                 for owner, fields in (known or {}).items():
-                    _check_fields(where, column.name, action, owner, fields, found, report)
+                    _check_fields(where, column.name, action, owner, fields, report)
             filled.append(column.name)
         _check_result(step, filled, found, report)
-        _check_values(step, found, report)
+        _check_values(step, report)
     _check_rows(found, report)
     _check_use(found, report)
-    calls = {
-        n.lower(): {c.lower() for c, _ in CALL.findall(t)} for n, t in {**algorithms, name: text}.items()
-    }
-    _check_circle(name, calls, report)
     return report
 
 
-def _check_parts(found: Algorithm, report: Report) -> None:
-    """Numbers and names of the steps."""
-    if [s.number for s in found.steps] != list(range(1, len(found.steps) + 1)):
-        report.error("step-numbers", "шаги нумеруются подряд с 1")
-    for repeated in _twice([s.name for s in found.steps]):
-        report.error("no-duplicates", f"имя шага «{repeated}» стоит дважды")
-
-
 def _check_names(found: Algorithm, report: Report) -> None:
-    order = [c.name for c in found.columns]
-    for name in _twice(order):
+    for name in _twice([c.name for c in found.columns]):
         report.error("one-place-per-column", f"«{name}» заполняется в двух местах")
-    for title, names in (
-        ("Вход", [_plain(row[0]) for row in found.inputs]),
-        ("Выход", found.results),
-        ("Понятия", [n for n, _ in found.concepts]),
-    ):
-        for name in _twice(names):
-            report.error("no-duplicates", f"{title}: «{name}» стоит дважды")
-    for name in sorted({c.lower() for c in order} & set(found.params)):
-        report.error("unique-names", f"«{name}» — и вход, и колонка: назвать по-разному")
 
 
 def _check_inputs(found: Algorithm, known: Mapping[str, list[str]], report: Report) -> None:
@@ -360,32 +334,6 @@ def _check_inputs(found: Algorithm, known: Mapping[str, list[str]], report: Repo
     ranks = [("да", "нет").index(r[2]) * 2 if r[2] in ("да", "нет") else 1 for r in found.inputs]
     if ranks != sorted(ranks):
         report.error("parameter-order", "Вход: сначала параметры «да», затем «да, если …», затем «нет»")
-
-
-def _check_order(where: str, column: Column, report: Report) -> None:
-    """Actions of a column in order: repeats, an action without «Если», the remaining case, jumps."""
-    seen: list[str] = []
-    for i, action in enumerate(column.actions):
-        condition = action.condition.lower()
-        if condition and condition in seen:
-            note = report.question if mentions(action.condition, column.name) else report.error
-            note("no-repeated-condition", f"{where}: повтор условия: {action.condition}")
-        seen.append(condition)
-        above = [a for a in column.actions[:i] if not a.splits and not (a.condition and a.finishes)]
-        if not condition and not action.splits and above:
-            report.error(
-                "one-default-action", f"{where}: действие без «Если» заменит значения выше: {action.text}"
-            )
-        act = words(plain(action.act))
-        if any(_is(w, "вернуться", "перейти", "повторить") for w in act[:1]) and any(
-            _is(w, "шаг", "строка", "действие", "алгоритм") for w in act
-        ):
-            report.error(
-                "no-jumps", f"{where}: перехода к другому шагу нет, порядок задают строки: {action.text}"
-            )
-    actions = column.actions
-    if all(a.condition for a in actions) and not actions[-1].is_otherwise and not _covers(actions):
-        report.question("remaining-case", f"{where}: что делать, если ни одно условие не выполнено?")
 
 
 def _check_choice(where: str, column: Column, found: Algorithm, report: Report) -> None:
@@ -426,19 +374,6 @@ def _first_noun(text: str) -> str:
 
 def _is(word: str, *lemmas: str) -> bool:
     return any(p.lemma in lemmas for p in parses(word))
-
-
-def _covers(actions: list[Action]) -> bool:
-    """Two conditions, «есть» and «нет», about the same thing: there is no third case."""
-    bare = [" ".join(w for w in words(a.condition) if w not in ("есть", "нет")) for a in actions]
-    opposite = [
-        (a, b)
-        for i, a in enumerate(bare)
-        for j, b in enumerate(bare[:i])
-        if same_name(a, b)
-        and ("нет" in words(actions[i].condition)) != ("нет" in words(actions[j].condition))
-    ]
-    return bool(opposite)
 
 
 def _check_sources(
@@ -483,27 +418,15 @@ def _check_call(
     column: str,
     action: Action,
     others: Mapping[str, Algorithm],
-    ready: Collection[str],
     report: Report,
 ) -> None:
-    """A call: the algorithm exists, parameters and output have its names, the values are already filled."""
+    """The column has the name of the output of the called algorithm."""
     call = CALL.fullmatch(action.act)
     if not call:
-        for quoted in re.findall(r"«([^«»]+)»(?!\()", action.text):
-            if any(same_name(quoted, other) for other in others):
-                report.error(
-                    "call-not-mention", f"{where}: алгоритм вызывают: «{quoted}»(параметр): {action.text}"
-                )
         return
-    called, params = others.get(call[1].lower()), arguments(call[2])
+    called = others.get(call[1].lower())
     if called is None:
-        report.error("called-exists", f"{where}: нет алгоритма «{call[1]}»")
         return
-    if not called.accepts(params):
-        report.error("call-arguments", f"{where}: у «{call[1]}» параметры ({', '.join(called.params)})")
-    for param in params:
-        if param not in ready:
-            report.error("call-ready-values", f"{where}: «{param}» ещё не заполнено")
     if column not in called.results:
         outputs = "», «".join(called.results)
         report.error("call-output", f"{where}: выход «{call[1]}» называется «{outputs}»")
@@ -544,19 +467,14 @@ def _check_fields(
     action: Action,
     owner: str,
     fields: list[str],
-    found: Algorithm,
     report: Report,
 ) -> None:
-    """An algorithm takes a ready field: it is in the document; choices and conversions belong to the object."""
-    own = [*found.params, *(c.name for c in found.columns), *(n for n, _ in found.concepts)]
+    """An algorithm takes a ready field: choices and conversions belong to the object."""
 
     def named(part: str) -> dict[str, str]:
         return {w: next((f for f in fields if same_name(w, f)), "") for w in _fields_of(part, owner)}
 
     asked, taken = named(action.condition), named(action.act)
-    for word, known in {**asked, **taken}.items():
-        if not known and not any(same_name(word, n) for n in own):
-            report.error("known-field", f"{where}: у «{owner}» нет поля «{word}»: {action.text}")
     chosen = {f for f in taken.values() if f} - set(asked.values())
     if any(asked.values()) and chosen:
         report.question(
@@ -591,46 +509,19 @@ def _check_result(step: Step, filled: list[str], found: Algorithm, report: Repor
     for name in dict.fromkeys(needed):
         if name not in head:
             report.error("result-is-complete", f"{where}: нет колонки «{name}»")
-    for name in _twice(head):
-        report.error("no-duplicates", f"{where}: колонка «{name}» стоит дважды")
     for name in head:
         if name not in filled and name not in inputs:
             report.error("result-columns", f"{where}: «{name}» не заполняет ни одно действие")
 
 
-def _check_values(step: Step, found: Algorithm, report: Report) -> None:
+def _check_values(step: Step, report: Report) -> None:
     """If actions write fixed values, «Результат» shows the value that follows from the conditions."""
     head = [_plain(c) for c in step.head]
-    finishes = any(a.finishes for a in found.actions)
     for column in step.columns:
         cells = [row[head.index(column.name)] for row in step.rows] if column.name in head else []
         writes = [a for a in column.actions if not a.finishes]
-        fixed = [ASSIGN.fullmatch(a.act) for a in writes]
-        allowed = {m[1].strip("`«»") for m in fixed if m}
-        open_end = finishes or all(a.condition for a in writes)
-        for number, cell in zip(step.numbers, cells, strict=False):
-            value, where = cell.strip("`"), f"шаг {step.number}, результат, строка {number}"
-            if value.lower() == "нет" and not open_end and "нет" not in allowed:
-                if not any(CALL.search(a.act) for a in writes):
-                    report.error(
-                        "known-values", f"{where}: в «{column.name}» «нет», а такого значения не бывает"
-                    )
-            elif all(fixed) and value not in allowed | {"нет"}:
-                report.error(
-                    "known-values", f"{where}: в «{column.name}» значение, которого нет в действиях: {cell}"
-                )
-        if all(fixed):
+        if all(ASSIGN.fullmatch(a.act) for a in writes):
             _check_conditions_met(step, column, writes, head, cells, report)
-    for column in step.columns:
-        for action in column.actions:
-            tested = EQUALS.fullmatch(action.condition)
-            source = next((c for c in found.columns if tested and same_name(tested[1], c.name)), None)
-            fixed = [ASSIGN.fullmatch(a.act) for a in source.actions if not a.finishes] if source else []
-            if tested and fixed and all(fixed) and tested[2] not in {m[1].strip("`") for m in fixed if m}:
-                report.error(
-                    "tested-value-exists",
-                    f"шаг {step.number}, {column.name}: такого значения нет: {action.text}",
-                )
 
 
 def _check_conditions_met(
@@ -687,12 +578,6 @@ def _check_rows(found: Algorithm, report: Report) -> None:
                 "split-is-declared",
                 f"{where}: строка разделена, а действия «Разделить строку» в шаге нет",
             )
-        for action in actions:
-            for number in (n for pair in ROWS.findall(action.example) for n in pair if n):
-                if not any(_inside(n, number) for n in numbers):
-                    report.error(
-                        "example-rows-exist", f"шаг {step.number}: нет строки {number}: {action.example}"
-                    )
         own = {c.name for c in step.columns}
         for i, name in enumerate(_plain(c) for c in step.head):
             for number, row in zip(numbers, step.rows, strict=True):
@@ -729,16 +614,9 @@ def _numbered(numbers: Iterable[str]) -> bool:
 
 
 def _check_use(found: Algorithm, report: Report) -> None:
-    """The input is used, the output is filled, every column and every term is needed."""
-    order = [c.name for c in found.columns]
-    for name in found.results:
-        if name not in order:
-            report.error("output-is-filled", f"Выход: «{name}» не заполняет ни одно действие")
-    names = [*found.params, *order, *(n for n, _ in found.concepts)]
+    """Every column and every term is needed."""
+    names = [*found.params, *(c.name for c in found.columns), *(n for n, _ in found.concepts)]
     used = names_in(" . ".join(a.text for a in found.actions), names)
-    for param, row in zip(found.params, found.inputs, strict=True):
-        if param not in used:
-            report.error("input-is-used", f"Вход: «{_plain(row[0])}» не используется")
     for step in found.steps:
         for i, column in enumerate(step.columns):
             later = [*step.columns[i + 1 :], *(c for s in found.steps[step.number :] for c in s.columns)]
@@ -753,17 +631,6 @@ def _check_use(found: Algorithm, report: Report) -> None:
             report.question(
                 "concept-is-used", f"понятие «{name}» не названо ни в действиях, ни в других понятиях"
             )
-
-
-def _check_circle(name: str, calls: Mapping[str, set[str]], report: Report) -> None:
-    reached, queue = set[str](), set(calls[name.lower()])
-    while queue:
-        called = queue.pop()
-        if called not in reached:
-            reached.add(called)
-            queue |= calls.get(called, set())
-    if name.lower() in reached:
-        report.error("no-self-call", "алгоритм вызывает сам себя, прямо или через другие алгоритмы")
 
 
 def broken_calls(

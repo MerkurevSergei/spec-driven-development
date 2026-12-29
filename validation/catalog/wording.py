@@ -225,23 +225,6 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-names",
-        where="algorithm",
-        en=(
-            "A name in quotes is defined in the specification",
-            "One of the documents must hold the definition.",
-        ),
-        ru=(
-            "Название в кавычках определено в спецификации",
-            "Определение должно быть в одном из документов.",
-        ),
-        example=act(
-            good="Найти зону по «Тарифам доставки».",
-            bad="Найти зону по «Словарю улиц».",
-            underline="«Словарю улиц»",
-        ),
-    ),
-    Check(
         "definition-first",
         where="text",
         en=(
