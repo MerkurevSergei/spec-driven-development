@@ -971,11 +971,11 @@ CHECKS = [
         "fmt_change-action",
         en=(
             "Every row has a kind of change",
-            "The table has the column `Изменение` (change) and the columns of the changed table. The column `Изменение` is the first one.",
+            "The table has the column `Изменение` (change) and the columns of the changed table. The column `Изменение` is the first one and holds one of the three kinds of change.",
         ),
         ru=(
             "Для каждой строки указан вид изменения",
-            "Таблица содержит колонку `Изменение` и колонки изменяемой таблицы. Колонка `Изменение` стоит первой.",
+            "Таблица содержит колонку `Изменение` и колонки изменяемой таблицы. Колонка `Изменение` стоит первой и содержит один из трёх видов изменения.",
         ),
         example=change(
             good="| Изменить |",
