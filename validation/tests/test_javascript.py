@@ -70,6 +70,9 @@ DESCRIBED = [  # a document, is there a paragraph right under its title
     ("# Задача\n\n<!-- заметка -->\n\nДело из списка.", True),
     ("# Задача\n\n![Схема](схема.png)\n\n[![CI](ci.svg)](https://ci.ru)\n\nДело из списка.", True),
     ("# Задача\n\n![Схема](схема.png)", False),
+    ("# Задача\n\n[English](README.md)\n\nДело из списка.", True),
+    ("# Задача\n\n[English](README.md) · [Русский](README.ru.md)\n\n## Методы", False),
+    ("# Задача\n\n[Дело](Дело.md) из списка.", True),
     ("```\n# Пример\n```\n\n# Задача\n\nДело из списка.", True),
     ("Дело из списка.", True),  # no title at all: another rule says it
     ("Дело из списка.\n\n# Задача\n\n## Методы", False),

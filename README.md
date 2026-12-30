@@ -19,7 +19,7 @@ The keywords of the standard and the validated text are in Russian. The [site](h
 | Step 2. Cases: an input and an expected result for every rule of an entity | [cases/](cases/): `python -m cases <specs folder>` prints them |
 | Step 3. Tests: the cases as a Python file | [generation/](generation/): `python -m generation <specs folder> <test file>` |
 | Working example: a spec, its code and the generated tests | [пример/](пример/README.md) |
-| How to add it to a project and to CI (in Russian) | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
+| How to add it to a project and to CI (in Russian) | [Подключение к проекту.md](Подключение%20к%20проекту.md) |
 | Releases | [CHANGELOG.md](CHANGELOG.md) |
 
 Every step reads only the result of the step before it. `python -m generation` checks the tables of entities, picks the cases and writes the tests. Only `python -m validation` checks the wording.

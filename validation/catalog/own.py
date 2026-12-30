@@ -23,13 +23,17 @@ from validation.settings import CHECK
 
 ROOT = Path(__file__).parents[2]
 OVERVIEW = ROOT / "site" / "overview" / "ru"
-GUIDES = [ROOT / "README.ru.md", ROOT / "Подключение-к-проекту.md"]
+GUIDES = [ROOT / "README.ru.md", ROOT / "Подключение к проекту.md"]
 NOTATION = re.compile(r"Число\(|Ссылка\.|:=|\.Отправить\(")  # a cell of an example, not a sentence
 # the texts name the word that the rule is about
 ABOUT_WORDS = {
     ("text_each-not-all", "text_name-after-each"),
     ("text_name-after-each", "text_name-after-each"),
 }
+
+
+# GitHub shows a file of a folder by this name, its title is the name of the project
+NAMED_BY_GITHUB = {("README.ru.md", "fmt_document-title-matches-file")}
 
 
 def broken(checks: Sequence[Check]) -> dict[str, list[str]]:
@@ -62,7 +66,7 @@ def _in_files() -> Mapping[str, Sequence[str]]:
         text = path.read_text(encoding="utf-8")
         notes = [note for one in sentences(text) for note in _notes(one)]
         for note in (*notes, *javascript.check(text, path.name)):
-            if is_on(note.id):
+            if is_on(note.id) and (path.name, note.id) not in NAMED_BY_GITHUB:
                 found.setdefault(note.id, []).append(f"{path.name}: {note.text}")
     return found
 

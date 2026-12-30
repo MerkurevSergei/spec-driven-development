@@ -20,7 +20,7 @@ class Own(unittest.TestCase):
         for rule, level, places, said in (
             ("text_no-pronouns", "question", [], "on"),
             ("text_no-pronouns", "question", ["types.md: местоимение «его»"], "broken"),
-            ("fmt_document-title-matches-file", "error", [], "off"),
+            ("fmt_no-repeated-empty-lines", "error", [], "off"),
             ("text_unit-is-named", "unchecked", [], ""),  # no script: nothing can be on
         ):
             with self.subTest(rule=rule, said=said):

@@ -123,9 +123,13 @@ SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 # Roman numerals, sizes of clothes and forms that nobody reads in full
 KNOWN_FORM = re.compile(r"TODO|[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
+# a comment, a picture, a picture with a link and a line of links, the same as in «fmt_document-description»
+BEFORE_DESCRIPTION = re.compile(
+    r"<!--.*?(?:-->|\Z)|\[?!\[[^\]\n]*\]\([^)\n]*\)(?:\]\([^)\n]*\))?"
+    r"|^ *(?:\[[^\]\n]+\]\([^)\n]*\)[ ·,|/]*)+$",
+    re.DOTALL | re.MULTILINE,
+)
 # «Партия — это не заказ», but not «Партия — не менее десяти упаковок»
-# a comment, a picture and a picture with a link, the same as in «fmt_document-description»
-BEFORE_DESCRIPTION = re.compile(r"<!--.*?(?:-->|\Z)|\[?!\[[^\]\n]*\]\([^)\n]*\)(?:\]\([^)\n]*\))?", re.DOTALL)
 NOT_WHAT_IT_IS = re.compile(
     r"(?:это )?не (?!(?:менее|более|больше|меньше|выше|ниже|позже|позднее|раньше|ранее|дольше|короче|дальше|ближе)\b)",
     re.IGNORECASE,

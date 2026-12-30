@@ -14,8 +14,21 @@ export const scopeOf = (check) => check.kinds.includes('text') ? 'general' : 'sp
 export const inScope = (list, scope) => scope === 'all' ? list : list.filter((c) => scopeOf(c) === scope);
 export const groupsIn = (section, scope) => section.groups.filter((g) => inScope(g.checks, scope).length > 0).length;
 // what a script can not check: pages in overview/<language>/, readable in the repository too
-export const OVERVIEW = ['document', 'types', 'methods', 'execution', 'algorithms', 'tests', 'settings', 'project', 'sources'];
+// the address of a page → its Russian file: a document is in the file with the name of its title, fmt_document-title-matches-file
+const RUSSIAN = {
+  document: 'Формат документа',
+  types: 'Типы и ограничения',
+  methods: 'Методы и выражения',
+  execution: 'Исполнение правил',
+  algorithms: 'Алгоритмы',
+  tests: 'Генерация тестов',
+  settings: 'Настройки правил',
+  project: 'Требования к проекту',
+  sources: 'Источники',
+};
+export const OVERVIEW = Object.keys(RUSSIAN);
+export const fileOf = (lang, name) => lang === 'ru' ? RUSSIAN[name] : name;
 export const overview = (lang, name) => {
-  const [title, lead, ...body] = fs.readFileSync(new URL(`../../overview/${lang}/${name}.md`, import.meta.url), 'utf8').split('\n\n');
+  const [title, lead, ...body] = fs.readFileSync(new URL(`../../overview/${lang}/${fileOf(lang, name)}.md`, import.meta.url), 'utf8').split('\n\n');
   return { title: title.replace(/^# /, ''), lead, body: [lead, ...body].join('\n\n') };
 };
