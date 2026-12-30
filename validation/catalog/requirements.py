@@ -10,7 +10,7 @@ REQUIREMENTS: dict[str, dict[str, str]] = {
     # --- parts of a document
     "fmt_document-title-matches-file": {
         "en": """
-A document describes one thing: an object or a term. The heading and the file have its name.
+A document describes one subject, for example an object, a term, or the order of delivery. The heading and the file have the name of the subject.
 
 | Place | Name for the object “Заказ” (order) |
 |---|---|
@@ -20,7 +20,7 @@ A document describes one thing: an object or a term. The heading and the file ha
 | Names of the tests | They start with `test_Заказ_` |
 """,
         "ru": """
-Один документ описывает один объект. Заголовок документа и имя файла совпадают с названием объекта.
+Один документ описывает один предмет, например объект, термин или порядок доставки. Заголовок документа и имя файла совпадают с названием предмета.
 
 | Место | Имя для объекта «Заказ» |
 |---|---|
