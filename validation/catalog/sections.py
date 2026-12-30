@@ -241,7 +241,7 @@ SECTIONS = [
                 "spelling-and-style",
                 en=(
                     "Spelling and style",
-                    "Requirements for text_spelling and complete text.",
+                    "Requirements for spelling and complete text.",
                 ),
                 ru=(
                     "Правописание и стиль",

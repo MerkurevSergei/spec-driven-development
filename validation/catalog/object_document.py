@@ -640,11 +640,11 @@ CHECKS = [
         "fmt_link-file-exists",
         en=(
             "The linked file exists",
-            "A link looks like this: `[Name](path.md#Heading)`. The path starts from the folder of the document with the link.",
+            "A link to a document looks like this: `[Name](path.md)`. A link to a part of a document looks like this: `[Name](path.md#Heading)`. The path starts from the folder of the document with the link.",
         ),
         ru=(
             "Файл по ссылке существует",
-            "Ссылку записывают в виде `[Название](путь.md#Заголовок)`. Путь указывают от папки документа, который содержит ссылку.",
+            "Ссылку на документ записывают в виде `[Название](путь.md)`, а ссылку на часть документа — в виде `[Название](путь.md#Заголовок)`. Путь указывают от папки документа, который содержит ссылку.",
         ),
         example=change(
             good="(Интеграции/Почта.md)",

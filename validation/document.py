@@ -311,13 +311,14 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
     for required in EXTERNAL_REQUIRED:
         if required not in passed:
             place.error("fmt_required-sections", f"нет раздела «{required}»")
+    _check_not_bare(sections, place, [TYPES])  # methods have a rule of their own
     if METHODS in passed and not found.methods and not found.unread:
         place.at(METHODS).error("model_external-has-method", "у внешнего объекта есть хотя бы один метод")
 
 
-def _check_not_bare(sections: list[Section], place: Place) -> None:
+def _check_not_bare(sections: list[Section], place: Place, titles: Sequence[str] = (METHODS, TYPES)) -> None:
     for section, after in zip(sections, [*sections[1:], Section(2, "")], strict=True):
-        if section.level == after.level == 2 and section.title in (METHODS, TYPES):
+        if section.level == after.level == 2 and section.title in titles:
             place.at(section.title).error("fmt_one-table-per-part", "в разделе нет ни одного подраздела")
 
 
