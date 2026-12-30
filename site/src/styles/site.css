@@ -146,3 +146,5 @@ h1 { text-wrap: balance; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .5rem 0 0 !important; padding: 0; font-size: .8125rem; }
 .steps li { margin: 0 !important; } .steps .on { color: var(--sl-color-white); } .steps .on span:first-of-type { color: var(--good); font-weight: 700; } .steps .off { color: var(--sl-color-gray-3); }
 .check .meta .steps { margin: 0 0 0 auto !important; }
+/* a long name of a rule takes two lines */
+.sl-markdown-content :is(h2, h3), .sl-markdown-content .sl-heading-wrapper { line-height: 1.3; }

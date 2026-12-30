@@ -54,7 +54,7 @@ SECTIONS = [
                     "Заголовок и описание документа",
                     "Требования к заголовку документа, имени файла и описанию.",
                 ),
-                rules="fmt_document-starts-with-title fmt_document-title-matches-file fmt_document-description fmt_description-without-title",
+                rules="fmt_document-starts-with-title fmt_document-title-matches-file fmt_document-description fmt_description-topic-and-purpose fmt_description-without-title",
             ),
             Group(
                 "sections",
