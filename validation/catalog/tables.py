@@ -178,22 +178,22 @@ TABLES: dict[str, dict[str, str]] = {
 |---|---|
 | Title of the document of an entity, an external object, or a term | A definition of the object: “An item on a list” |
 | Title of any other document | The topic and the purpose of the document. The topic is the question that the document covers. The purpose is what a reader uses the document for |
-| Heading of a section with subsections | The topic of the section: the question that all its subsections cover |
-| Heading of a section without subsections | No requirements for the content: the paragraph under the heading is the start of the text of the section |
 | Heading of a type | A definition of the type: “Stages of a task” |
 | Heading of a method | The action of the method: “Mark the task as done and record the closing date” |
 | A name from the standard in the document of an entity or of an external object, for example `Методы` (methods) | No description is needed: the standard says what this part holds |
+| Any other heading with nested headings | The topic: the question that all the nested parts cover |
+| Any other heading without nested headings | No requirements for the content: the paragraph under the heading is the start of the text |
 """,
         "ru": """
 | Заголовок | Что указывает описание |
 |---|---|
 | Заголовок документа сущности, внешнего объекта или термина | Определение объекта: «Дело из списка» |
 | Заголовок другого документа | Тему и назначение документа. Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ |
-| Заголовок раздела с подразделами | Тему раздела: вопрос, который рассматривает каждый подраздел |
-| Заголовок раздела без подразделов | Требований к содержанию нет: абзац под заголовком — начало текста раздела |
 | Заголовок типа | Определение типа: «Стадии задачи» |
 | Заголовок метода | Действие метода: «Отметить задачу выполненной и записать дату закрытия» |
 | Название из стандарта в документе сущности или внешнего объекта, например `Методы` | Описание не требуется: стандарт определяет содержание части |
+| Другой заголовок с вложенными заголовками | Тему: вопрос, который рассматривает каждая вложенная часть |
+| Другой заголовок без вложенных заголовков | Требований к содержанию нет: абзац под заголовком — начало текста |
 """,
     },
     "text_no-questions": {

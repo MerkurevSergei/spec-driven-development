@@ -112,6 +112,7 @@ def titles(catalog: dict[str, Any]) -> str:
             "id": check["id"],
             "title": check["ru"]["title"],
             "note": check["ru"]["note"],
+            "table": check["ru"].get("table", ""),
             "level": check["level"],
             "kinds": check["kinds"],
             "group": group["id"],

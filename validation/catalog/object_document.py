@@ -237,11 +237,11 @@ CHECKS = [
         where="any",
         en=(
             "The description does not start with the name from the heading",
-            "The heading already gives the name of the document, the section, the type, or the method. Whole words are compared, capital letters do not matter. The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close).",
+            "The heading already gives the name of the document, the section with subsections, the type, or the method. Whole words are compared, capital letters do not matter. The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close).",
         ),
         ru=(
             "Описание не начинается с названия из заголовка",
-            "Название уже указано в заголовке документа, раздела, типа или метода. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
+            "Название уже указано в заголовке документа, раздела с подразделами, типа или метода. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
         ),
         example=change(
             good=DESCRIPTION,
@@ -320,11 +320,11 @@ CHECKS = [
         "fmt_known-sections",
         en=(
             "The names of sections follow the standard",
-            "The document of an object has only the sections from the table.",
+            "The document of an entity or of an external object has only the sections from the table. The document of an external object has no section `Реквизиты и инварианты` (fields and invariants).",
         ),
         ru=(
             "Названия разделов соответствуют стандарту",
-            "Документ объекта содержит только разделы из таблицы.",
+            "Документ сущности или внешнего объекта содержит только разделы из таблицы. В документе внешнего объекта нет раздела `Реквизиты и инварианты`.",
         ),
         example=change(
             good="## Методы",
@@ -519,11 +519,11 @@ CHECKS = [
         "fmt_one-table-per-part",
         en=(
             "Every part has at most one table",
-            "A part of the document with a table has no smaller parts. Besides a table and smaller parts only a description is allowed. A second table needs its own heading.",
+            "A part of the document with a table has no smaller parts. Besides a table and smaller parts only a description is allowed. A second table needs its own heading. The sections “Методы” (methods) and “Типы и перечисления” (types and enums) have at least one subsection.",
         ),
         ru=(
             "В каждой части не больше одной таблицы",
-            "Часть документа с таблицей не содержит вложенных частей. Кроме таблицы и вложенных частей допустимо только описание. Для второй таблицы нужен отдельный заголовок.",
+            "Часть документа с таблицей не содержит вложенных частей. Кроме таблицы и вложенных частей допустимо только описание. Для второй таблицы нужен отдельный заголовок. Разделы «Методы» и «Типы и перечисления» содержат не меньше одного подраздела.",
         ),
         example=change(
             good=IMPORTANCE,
@@ -661,11 +661,11 @@ CHECKS = [
         "fmt_link-heading-exists",
         en=(
             "The linked heading exists",
-            "The text after `#` is the same as the heading in the document. A space in it is written as `%20`.",
+            "The text after `#` is the same as the heading in the document. A space in the link is written as `%20`.",
         ),
         ru=(
             "Заголовок по ссылке существует",
-            "Текст после знака `#` совпадает с заголовком в документе. Пробел в заголовке заменяют на `%20`.",
+            "Текст после знака `#` совпадает с заголовком в документе. Пробел в ссылке записывают как `%20`.",
         ),
         example=change(
             good="(#СтатусЗадачи)",
