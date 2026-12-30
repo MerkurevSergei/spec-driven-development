@@ -227,7 +227,7 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 if current in WITH_SUBSECTIONS and section.tables:
                     where.stop(
                         "fmt_one-table-per-part",
-                        "до первого подраздела — только пояснение",
+                        "до первого подраздела — только описание",
                     )
                 if current in ORDER and current != TECHNICAL:
                     _check_one_table(section, where)
@@ -288,7 +288,7 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                 if current in (METHODS, TYPES) and section.tables:
                     where.stop(
                         "fmt_one-table-per-part",
-                        "до первого подраздела — только пояснение",
+                        "до первого подраздела — только описание",
                     )
             elif current == TECHNICAL or current is None:
                 where.stop(

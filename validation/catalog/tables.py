@@ -1,33 +1,19 @@
-"""The full text of a requirement, when the title and the note of a rule do not hold it: lists, columns, definitions.
+"""Tables of the rules: lists of allowed names, columns, kinds. The title and the note of a rule say what to do with the table.
 
-A card shows it between the note and the examples. It is Markdown without headings. Each list is written once, here:
-the overview tells a story and links to the rules.
+A card shows the table right under the note. Each list is written once, here: the overview tells a story and links to the rules.
 """
 
 from __future__ import annotations
 
-REQUIREMENTS: dict[str, dict[str, str]] = {
-    # --- parts of a document
-    "model_object-described-once": {
-        "en": """
-The specification is all `.md` files in its folder and in the subfolders. Files in `предлагаемые-изменения/` (proposed changes) are not a part of it.
-""",
-        "ru": """
-Спецификация — это каждый файл `.md` в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` в спецификацию не входят.
-""",
-    },
+TABLES: dict[str, dict[str, str]] = {
     "fmt_known-document-kind": {
         "en": """
-The kind is written in the row `Вид` (kind) of the section “Техническое соответствие” (technical part).
-
 | Kind | What the document describes |
 |---|---|
 | `Сущность` (entity) | The data and the behavior of an object of the subject area |
 | `Внешний объект` (external object) | A system whose behavior the specification does not describe: a mail server, a payment gateway, a log |
 """,
         "ru": """
-Вид записывают в строке `Вид` раздела «Техническое соответствие».
-
 | Вид | Что описывает документ |
 |---|---|
 | `Сущность` | Данные и поведение объекта предметной области |
@@ -86,7 +72,6 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Техническое соответствие` | Обязателен | Обязателен |
 """,
     },
-    # --- headings
     "fmt_heading-levels": {
         "en": """
 | Heading | Part | Where it ends |
@@ -123,14 +108,6 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Техническое соответствие` | Нет |
 """,
     },
-    "fmt_one-table-per-part": {
-        "en": """
-A part has either one table or smaller parts. Besides them only a note is allowed.
-""",
-        "ru": """
-Часть содержит либо одну таблицу, либо вложенные части. Кроме таблицы и вложенных частей допустимо только пояснение.
-""",
-    },
     "fmt_method-items": {
         "en": """
 | Method | Where its tables stand |
@@ -143,23 +120,6 @@ A part has either one table or smaller parts. Besides them only a note is allowe
 |---|---|
 | Без примеров | Одна таблица сразу под заголовком метода |
 | С примерами | Пункт `Решения` или `Шаги`, затем пункт `Примеры` |
-""",
-    },
-    "fmt_nested-type-has-fields": {
-        "en": """
-The item `Реквизиты` (fields) is required, the item `Инварианты` (invariants) stands after it, if there are any.
-""",
-        "ru": """
-Пункт `Реквизиты` обязателен. Если у типа есть инварианты, после пункта `Реквизиты` идёт пункт `Инварианты`.
-""",
-    },
-    # --- tables
-    "fmt_text-in-tables": {
-        "en": """
-A note is one paragraph right under a heading. The generator skips notes, so a note has no rules.
-""",
-        "ru": """
-Пояснение — это один абзац сразу под заголовком. Генератор пропускает пояснения, поэтому правила в пояснениях не записывают.
 """,
     },
     "fmt_data-table-columns": {
@@ -196,77 +156,8 @@ A note is one paragraph right under a heading. The generator skips notes, so a n
 | Примеры | `Правило \\| Реквизиты \\| Параметры` |
 """,
     },
-    # --- external objects and the code
-    "model_external-folder": {
-        "en": """
-The folder is called `Интеграции/` (integrations) and is at the root of the specification. The folder contains only documents of external objects.
-""",
-        "ru": """
-Папка называется `Интеграции/` и находится в корне папки спецификации. Папка содержит только документы внешних объектов.
-""",
-    },
-    "model_external-no-tables": {
-        "en": """
-The document of an external object names only the methods that the code calls, without tables.
-""",
-        "ru": """
-Документ внешнего объекта называет только методы, которые вызывает код, и не содержит таблиц методов.
-""",
-    },
-    "model_code-in-technical-part": {
-        "en": """
-Paths of code files and names of database tables stand only in the section `Техническое соответствие` (technical part).
-""",
-        "ru": """
-Пути к файлам с кодом и имена таблиц базы данных указывают только в разделе `Техническое соответствие`.
-""",
-    },
-    # --- links
-    "fmt_link-file-exists": {
-        "en": """
-A link looks like this: `[Clear name](path.md#Heading)`. The path starts from the folder of the document with the link.
-""",
-        "ru": """
-Ссылку записывают так: `[Понятное имя](путь.md#Заголовок)`. Путь считают от папки документа, в котором стоит ссылка.
-""",
-    },
-    "fmt_link-heading-exists": {
-        "en": """
-The heading stands after `#` as it is in the document. A space in it is written as `%20`.
-""",
-        "ru": """
-Заголовок записывают после `#` так же, как в документе. Пробел в заголовке заменяют на `%20`.
-""",
-    },
-    # --- proposed changes
-    "fmt_no-work-status": {
-        "en": """
-CI shows the state of the work: the result of the checks and tests that the project has turned on. Ideas for the future are kept outside the specification.
-""",
-        "ru": """
-Состояние работы показывает CI: результат проверок и тестов, которые включил проект. Идеи на будущее хранят вне спецификации.
-""",
-    },
-    "fmt_change-in-own-folder": {
-        "en": """
-A proposed change describes work that starts now. One change is one file: `предлагаемые-изменения/<topic>.md` (proposed changes). No tests are created from it.
-""",
-        "ru": """
-Предлагаемое изменение описывает работу, которую начинают сразу. Одно изменение — один файл: `предлагаемые-изменения/<тема>.md`. Тесты по предлагаемому изменению не создаются.
-""",
-    },
-    "fmt_change-names-its-place": {
-        "en": """
-The file has one section for each changed part. The heading of the section is a link to that part: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).
-""",
-        "ru": """
-Для каждой изменяемой части в файле есть отдельный раздел. Заголовок раздела — ссылка на изменяемую часть: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())`.
-""",
-    },
     "fmt_change-action": {
         "en": """
-The table has the columns of the changed table. The column `Изменение` (change) stands before them.
-
 | Kind of change | Content of the row |
 |---|---|
 | `Добавить` (add) | A new row |
@@ -274,8 +165,6 @@ The table has the columns of the changed table. The column `Изменение` 
 | `Удалить` (delete) | The row to delete |
 """,
         "ru": """
-Таблица содержит колонки изменяемой таблицы. Первой стоит колонка `Изменение`.
-
 | Вид изменения | Содержание строки |
 |---|---|
 | `Добавить` | Новая строка |
@@ -283,62 +172,44 @@ The table has the columns of the changed table. The column `Изменение` 
 | `Удалить` | Удаляемая строка |
 """,
     },
-    "fmt_change-moved-rows-removed": {
+    "fmt_description-fits-heading": {
         "en": """
-When the change is done, the row is deleted from the file of the change. An added or changed row is written into the document, a deleted one is removed from it.
+| Heading | What the description says |
+|---|---|
+| Title of a document | The topic and the purpose of the document. The topic is the question that the document covers. The purpose is what a reader uses the document for |
+| Title of the document of an object | A definition of the object: “An item of a to-do list” |
+| Heading of a section | The topic of the section: the question that all its subsections cover |
+| Heading of a type | A definition of the type: “Stages of a task” |
+| Heading of a method | The action and the result of the method: “Mark the task as done and record the closing date” |
+| A name from the standard: `Методы` (methods), `Реквизиты` (fields), `Примеры` (examples) | No description is needed: the standard says what this part holds |
 """,
         "ru": """
-Когда изменение выполнено, строку удаляют из файла изменения. Добавленную или изменённую строку записывают в документ, а удалённую убирают из документа.
-""",
-    },
-    "fmt_change-done-removed": {
-        "en": """
-A file without rows is deleted.
-""",
-        "ru": """
-Файл, в котором не осталось строк, удаляют.
-""",
-    },
-    "fmt_change-new-version-folder": {
-        "en": """
-This way is used when the whole document changes. The new version is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change). The title stays the name of the object.
-
-If the name of the document changes too, first a separate commit renames the document and all links to it.
-
-Not working yet: test generation stops when it meets such a file ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
-""",
-        "ru": """
-Так поступают, если документ меняется полностью. Новая редакция называется `<имя документа>.предлагаемое-изменение.md` и записана в обычном формате, без колонки `Изменение`. Заголовок остаётся названием объекта.
-
-Если меняется и имя документа, сначала переименовывают документ и каждую ссылку на документ. Переименование сохраняют в git отдельно от изменения.
-
-Пока не работает: если в папке есть новая редакция, генерация останавливается ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
+| Заголовок | Что указывает описание |
+|---|---|
+| Заголовок документа | Тему и назначение документа. Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ |
+| Заголовок документа объекта | Определение объекта: «Дело из списка» |
+| Заголовок раздела | Тему раздела: вопрос, который рассматривает каждый подраздел |
+| Заголовок типа | Определение типа: «Стадии задачи» |
+| Заголовок метода | Действие и результат метода: «Отметить задачу выполненной и записать дату закрытия» |
+| Название из стандарта: `Методы`, `Реквизиты`, `Примеры` | Описание не требуется: содержание части определяет стандарт |
 """,
     },
     "text_no-questions": {
         "en": """
-The script finds a question by the sign `?`. The sign is allowed in four places:
-
 | Place | Example |
 |---|---|
 | Text of the screen in the quotation marks « » | «Удалить заказ?» (delete the order?) |
 | Code | `Удалить заказ?` |
 | Type of a value that can be empty | `Дата?` (a date) |
 | Address of a link | `https://example.com/?page=1` |
-
-Proposed changes are checked too.
 """,
         "ru": """
-Скрипт находит вопрос по знаку `?`. Знак допустим в четырёх местах:
-
 | Место | Пример |
 |---|---|
 | Текст экрана в кавычках « » | «Удалить заказ?» |
 | Код | `Удалить заказ?` |
 | Тип значения, которое может быть пустым | `Дата?` |
 | Адрес ссылки | `https://example.com/?page=1` |
-
-Предлагаемые изменения тоже проверяются.
 """,
     },
 }

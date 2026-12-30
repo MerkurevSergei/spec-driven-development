@@ -5,6 +5,10 @@ const SKIPPED = /<!--[\s\S]*?(?:-->|$)|!\[[^\]\n]*\]\([^)\n]*\)/g;
 const LINKS = /^\s*(?:\[[^\]\n]+\]\([^)\n]*\)[\s·,|/]*)+$/;
 const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~)/; // a block of code, a list or a table is not a paragraph
 
+// The sections of an object. One is enough: a document that misses the others is still about an object.
+const SECTIONS = ['Реквизиты и инварианты', 'Методы', 'Типы и перечисления', 'Техническое соответствие'];
+export const isObject = (headings) => headings.some(({ level, title }) => level === 2 && SECTIONS.includes(title));
+
 // Headings with the paragraph right under each one: [{ level, title, description }]. No paragraph — ''.
 export function headingsOf(text) {
   const lines = linesOf(text.replace(SKIPPED, '').replace(/\[\]\([^)\n]*\)/g, '')); // «[![значок](…)](…)» too

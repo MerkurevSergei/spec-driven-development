@@ -54,7 +54,7 @@ SECTIONS = [
                     "Заголовок и описание документа",
                     "Требования к заголовку документа, имени файла и описанию.",
                 ),
-                rules="fmt_document-starts-with-title fmt_document-title-matches-file fmt_document-description fmt_description-topic-and-purpose fmt_description-without-title",
+                rules="fmt_document-starts-with-title fmt_document-title-matches-file fmt_document-description",
             ),
             Group(
                 "sections",
@@ -123,14 +123,14 @@ SECTIONS = [
                 "headings",
                 block=COMMON,
                 en=(
-                    "Headings, explanations, and empty lines",
-                    "Requirements for heading levels, the text under a heading, and empty lines.",
+                    "Headings, descriptions, and empty lines",
+                    "Requirements for heading levels, the description under a heading, and empty lines.",
                 ),
                 ru=(
-                    "Заголовки, пояснения и пустые строки",
-                    "Требования к уровням заголовков, тексту под заголовком и пустым строкам.",
+                    "Заголовки, описания и пустые строки",
+                    "Требования к уровням заголовков, описанию под заголовком и пустым строкам.",
                 ),
-                rules="fmt_heading-levels fmt_text-in-tables fmt_no-repeated-empty-lines",
+                rules="fmt_heading-levels fmt_section-description fmt_description-fits-heading fmt_description-without-heading fmt_text-in-tables fmt_no-repeated-empty-lines",
             ),
             Group(
                 "tables",

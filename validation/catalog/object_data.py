@@ -151,11 +151,11 @@ CHECKS = [
         "fmt_data-table-columns",
         en=(
             "The columns of a data table follow the standard",
-            "The script recognizes a table by the names and the order of its columns.",
+            "The names and the order of the columns tell what the table is.",
         ),
         ru=(
             "Колонки таблицы данных соответствуют стандарту",
-            "Скрипт определяет таблицу по названиям и порядку колонок.",
+            "Назначение таблицы определяют названия и порядок колонок.",
         ),
         example=change(
             good="| Имя | Описание | Тип | Ограничение |",
@@ -188,11 +188,11 @@ CHECKS = [
         "fmt_nested-type-has-fields",
         en=(
             "A nested type has the item “Реквизиты” (fields)",
-            "The table of fields is in this item, not right under the name of the type.",
+            "The table of fields is in the item `Реквизиты` (fields), not right under the heading of the type. The item `Инварианты` (invariants) stands after it, if the type has invariants.",
         ),
         ru=(
             "Вложенный тип содержит пункт «Реквизиты»",
-            "Таблица реквизитов находится в этом пункте, а не сразу под заголовком типа.",
+            "Таблица реквизитов находится в пункте `Реквизиты`, а не сразу под заголовком типа. Если у типа есть инварианты, после пункта `Реквизиты` идёт пункт `Инварианты`.",
         ),
         example=change(
             good=PART,

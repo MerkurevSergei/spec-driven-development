@@ -1,15 +1,13 @@
-import { headingsOf } from '../description.mjs';
+import { headingsOf, isObject } from '../description.mjs';
 
-// The description of a document, a type or a method does not start with the name from its heading.
+// The description under a heading does not start with the name from this heading.
 export default function check(text) {
-  const headings = headingsOf(text), isObject = headings.some(({ level, title }) => level === 2 && title === 'Техническое соответствие');
-  let section = '', first = true;
+  const headings = headingsOf(text), inObject = isObject(headings);
+  let section = '';
   return headings.flatMap(({ level, title, description }) => {
     if (level === 2) section = title;
-    const isDocument = level === 1 && first, isType = isObject && level === 3 && section === 'Типы и перечисления', isMethod = isObject && level === 3 && section === 'Методы';
-    if (level === 1) first = false;
-    if (!isDocument && !isType && !isMethod) return [];
-    const name = plain(title).replace(/\(.*$/, isMethod ? '' : '$&').trim();
+    const isMethod = inObject && level === 3 && section === 'Методы', name = plain(title).replace(isMethod ? /\(.*$/ : /$/, '').trim();
+    if (!name) return [];
     // «СтатусЗадачи» is «Статус задачи» in a text
     const words = name.replace(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/gu, ' ').split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
     // «Закрыть задачу» under «Закрыть()» says what the method does, «Закрыть — …» repeats the name

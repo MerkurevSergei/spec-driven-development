@@ -50,7 +50,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
             if line.lstrip().startswith("\\#"):
                 line_place.error(
                     "fmt_text-in-tables",
-                    "знак «\\#» не нужен: пояснение записывают обычным абзацем сразу под заголовком",
+                    "знак «\\#» не нужен: описание записывают обычным абзацем сразу под заголовком",
                 )
             if re.search(r"\w", re.sub(r"<!--.*?(?:-->|$)", "", line)):  # «—» says nothing
                 if sections:  # «fmt_document-description» looks under the title itself
@@ -109,7 +109,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
             line_place.error(
                 "fmt_text-in-tables",
                 f"текст вне таблицы «{line.strip()}» — "
-                "правило записывают строкой таблицы, пояснение — одним абзацем сразу под заголовком",
+                "правило записывают строкой таблицы, описание — одним абзацем сразу под заголовком",
             )
     for section in sections:
         for rows in section.tables:

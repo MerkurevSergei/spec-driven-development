@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from functools import partial
-
-from validation import wording
+from validation import javascript, wording
 from validation.catalog.fixtures import TASK
 from validation.catalog.model import Check, Example, Part
 from validation.catalog.object_example import (
@@ -15,6 +13,7 @@ from validation.catalog.object_example import (
     change,
     lines,
 )
+from validation.report import Report
 
 LINES = TASK.split("\n")
 DESCRIPTION = next(line for line in LINES[1:] if line)
@@ -76,6 +75,25 @@ GUARDED = add(
     CLOSED + "\n",
 )
 EXAMPLES = "| Правило | Реквизиты | Параметры |\n|---|---|---|\n| Шаг | — | {N: 5} |"
+
+DELIVERY = """# Порядок доставки
+
+Устанавливает сроки и условия доставки заказов.
+
+## Сроки доставки
+
+### Доставка по городу
+
+Курьер доставляет заказ в день оплаты.
+"""
+
+
+def check_text(text: str) -> Report:
+    """A plain text with nothing next to it."""
+    report = wording.check("Порядок доставки", text, wording.Documents())
+    for note in javascript.check(text, "Порядок доставки.md"):
+        report.error(note.id, note.text)
+    return report
 
 
 CHECKS = [
@@ -157,18 +175,42 @@ CHECKS = [
         ),
     ),
     Check(
-        "fmt_description-topic-and-purpose",
+        "fmt_section-description",
         where="any",
         en=(
-            "The description states the topic and the purpose of the document",
-            "The topic is the question that the document covers. The purpose is what a reader uses the document for. The document of an object has no purpose in it: the description holds a definition of the object, for example “An item on a list”.",
+            "A section with subsections has a description under the heading",
+            "The description is the paragraph between the heading of the section and the heading of its first subsection. The document of an object is an exception: the standard says what each section holds.",
         ),
         ru=(
-            "Описание указывает тему и назначение документа",
-            "Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ. В документе объекта назначение не указывают: описание содержит определение объекта, например «Дело из списка».",
+            "Под заголовком раздела с подразделами указано описание",
+            "Описание — абзац между заголовком раздела и заголовком первого подраздела. Исключение — документ объекта: содержание каждого раздела определяет стандарт.",
         ),
         example=Example(
-            run=partial(wording.check, "Порядок доставки", rest=wording.Documents()),
+            run=check_text,
+            good=DELIVERY.replace(
+                "## Сроки доставки\n", "## Сроки доставки\n\nСрок доставки зависит от адреса.\n"
+            ),
+            bad=DELIVERY,
+            underline="## Сроки доставки",
+            shown=(
+                Part(["## Сроки доставки", "### Доставка по городу"]),
+                Part(["## Сроки доставки", "Срок доставки зависит от адреса.", "### Доставка по городу"]),
+            ),
+        ),
+    ),
+    Check(
+        "fmt_description-fits-heading",
+        where="any",
+        en=(
+            "The description fits the kind of its heading",
+            "The table says what the paragraph right under a heading holds.",
+        ),
+        ru=(
+            "Содержание описания соответствует виду заголовка",
+            "Содержание абзаца сразу под заголовком определяет таблица.",
+        ),
+        example=Example(
+            run=check_text,
             good="# Порядок доставки\n\nУстанавливает сроки и условия доставки заказов. По документу курьер определяет время доставки.\n",
             bad="# Порядок доставки\n\nПеревозка заказов покупателям.\n",
             with_heading=True,
@@ -185,15 +227,15 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "fmt_description-without-title",
+        "fmt_description-without-heading",
         where="any",
         en=(
-            "A description does not start with the name from the heading",
-            "The name is already in the heading of the document, the type, or the method. Whole words are compared, the case does not matter. The description of a method may start with the name of the action, for example “Закрыть задачу” (close the task) under the heading `Закрыть()`.",
+            "The description does not start with the name from the heading",
+            "The heading already gives the name of the document, the section, the type, or the method. Whole words are compared, capital letters do not matter. The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close).",
         ),
         ru=(
             "Описание не начинается с названия из заголовка",
-            "Название уже указано в заголовке документа, типа или метода. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
+            "Название уже указано в заголовке документа, раздела, типа или метода. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
         ),
         example=change(
             good=DESCRIPTION,
@@ -230,11 +272,11 @@ CHECKS = [
         "fmt_type-description",
         en=(
             "A type has a description under the heading",
-            "The description holds a definition of the type, for example “Stages of a task”.",
+            "The description is the paragraph right under the heading of the type, before the table and the items.",
         ),
         ru=(
             "Под заголовком типа указано описание",
-            "Описание содержит определение типа, например «Стадии задачи».",
+            "Описание — абзац сразу под заголовком типа, перед таблицей и пунктами.",
         ),
         example=change(
             good=f"### СтатусЗадачи\n\n{STATUS_DESCRIPTION}\n\n",
@@ -251,11 +293,11 @@ CHECKS = [
         "fmt_method-description",
         en=(
             "A method has a description under the heading",
-            "The description names the action of the method, for example “Mark the task as done and record the closing date”.",
+            "The description is the paragraph right under the header of the method, before the table and the items.",
         ),
         ru=(
             "Под заголовком метода указано описание",
-            "Описание называет действие метода, например «Отметить задачу выполненной и записать дату закрытия».",
+            "Описание — абзац сразу под заголовком метода, перед таблицей и пунктами.",
         ),
         example=change(
             good=f"### Закрыть()\n\n{CLOSE_DESCRIPTION}\n\n",
@@ -272,11 +314,11 @@ CHECKS = [
         "fmt_known-sections",
         en=(
             "The names of sections follow the standard",
-            "The standard has no section “Behaviour”. The behaviour of an object belongs to the section “Methods”.",
+            "The document of an object has only the sections from the table.",
         ),
         ru=(
             "Названия разделов соответствуют стандарту",
-            "Раздела «Поведение» в стандарте нет. Поведение объекта описывают в разделе «Методы».",
+            "Документ объекта содержит только разделы из таблицы.",
         ),
         example=change(
             good="## Методы",
@@ -323,11 +365,11 @@ CHECKS = [
         "fmt_required-sections",
         en=(
             "The document has the required sections",
-            "Without the technical part it is not known where the code is.",
+            "The kind of the document decides which sections are required.",
         ),
         ru=(
             "Документ содержит обязательные разделы",
-            "Без технической части неизвестно, где находится код.",
+            "Состав обязательных разделов определяет вид документа.",
         ),
         example=change(
             good=TECHNICAL,
@@ -401,11 +443,11 @@ CHECKS = [
         "model_object-described-once",
         en=(
             "An object is described once",
-            "The document Архив/Задача.md repeats the name of Задача.md.",
+            "The name of a document does not repeat in the folder of the specification and in its subfolders. Files of the folder `предлагаемые-изменения/` (proposed changes) are not compared.",
         ),
         ru=(
             "Объект описан один раз",
-            "Документ Архив/Задача.md повторяет имя документа Задача.md.",
+            "Имя документа не повторяется в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` не сравниваются.",
         ),
         example=change(
             good="# Дело\n",
@@ -419,11 +461,11 @@ CHECKS = [
         "fmt_text-in-tables",
         en=(
             "Text is allowed only under a heading, as one paragraph",
-            "A paragraph under a heading is an explanation for people. The facts about an object go into tables.",
+            "The paragraph right under a heading is a description. The facts about an object go into tables. The generator skips descriptions, so a description has no rules.",
         ),
         ru=(
             "Текст допускается только под заголовком, одним абзацем",
-            "Абзац под заголовком — пояснение для человека. Сведения об объекте записывают в таблицах.",
+            "Абзац сразу под заголовком — описание. Сведения об объекте записывают в таблицах. Генератор пропускает описания, поэтому правила в описаниях не записывают.",
         ),
         example=change(
             good=f"{GUARD}\n{CLOSE}\n",
@@ -439,11 +481,11 @@ CHECKS = [
         "fmt_heading-levels",
         en=(
             "A document has at most four levels of headings",
-            "The standard gives no meaning to the fifth level.",
+            "The level of a heading decides which part of the document it opens. The fifth level has no part.",
         ),
         ru=(
             "В документе не больше четырёх уровней заголовков",
-            "У заголовка пятого уровня в стандарте нет значения.",
+            "Уровень заголовка определяет часть документа. Для пятого уровня часть не предусмотрена.",
         ),
         example=change(
             good="#### Примеры\n",
@@ -455,11 +497,11 @@ CHECKS = [
         "fmt_known-subsections",
         en=(
             "The names of subsections follow the standard",
-            "The data section cannot have a subsection “Правила” (rules).",
+            "A section has only the subsections from the table.",
         ),
         ru=(
             "Названия подразделов соответствуют стандарту",
-            "В разделе данных нет подраздела «Правила».",
+            "Раздел содержит только подразделы из таблицы.",
         ),
         example=change(
             good="### Инварианты",
@@ -471,11 +513,11 @@ CHECKS = [
         "fmt_one-table-per-part",
         en=(
             "Every part has at most one table",
-            "A second table needs its own heading.",
+            "A part of the document has either one table or smaller parts. Besides them only a description is allowed. A second table needs its own heading.",
         ),
         ru=(
             "В каждой части не больше одной таблицы",
-            "Для второй таблицы нужен отдельный заголовок.",
+            "Часть документа содержит либо одну таблицу, либо вложенные части. Кроме таблицы и вложенных частей допустимо только описание. Для второй таблицы нужен отдельный заголовок.",
         ),
         example=change(
             good=IMPORTANCE,
@@ -520,11 +562,11 @@ CHECKS = [
         "fmt_method-items",
         en=(
             "A method with examples has two items",
-            "Each table needs its own heading.",
+            "In a method with examples every table stands under its own heading.",
         ),
         ru=(
             "Метод с примерами разделён на два пункта",
-            "Каждой таблице нужен свой заголовок.",
+            "В методе с примерами каждая таблица находится под отдельным заголовком.",
         ),
         example=change(
             good="#### Решения\n\n",
@@ -560,11 +602,11 @@ CHECKS = [
         "model_code-in-technical-part",
         en=(
             "Names from the code are only in the technical part",
-            "The rest of the document is read without knowing the code.",
+            "Paths of code files and names of database tables stand only in the section “Техническое соответствие” (technical part). The other sections are read without knowing the code.",
         ),
         ru=(
             "Имена из кода указаны только в технической части",
-            "Разделы выше читают без знания кода.",
+            "Пути к файлам с кодом и имена таблиц базы данных указывают только в разделе «Техническое соответствие». Каждый другой раздел читают без знания кода.",
         ),
         example=change(
             good="Чем больше, тем раньше браться",
@@ -590,8 +632,14 @@ CHECKS = [
     ),
     Check(
         "fmt_link-file-exists",
-        en=("The linked file exists", "The document is in the folder Интеграции/."),
-        ru=("Файл по ссылке существует", "Документ находится в папке Интеграции/."),
+        en=(
+            "The linked file exists",
+            "A link looks like this: `[Name](path.md#Heading)`. The path starts from the folder of the document with the link.",
+        ),
+        ru=(
+            "Файл по ссылке существует",
+            "Ссылку записывают в виде `[Название](путь.md#Заголовок)`. Путь указывают от папки документа, который содержит ссылку.",
+        ),
         example=change(
             good="(Интеграции/Почта.md)",
             bad="(Почта.md)",
@@ -605,8 +653,14 @@ CHECKS = [
     ),
     Check(
         "fmt_link-heading-exists",
-        en=("The linked heading exists", "The document has no heading “Statuses”."),
-        ru=("Заголовок по ссылке существует", "В документе нет заголовка «Статусы»."),
+        en=(
+            "The linked heading exists",
+            "The text after `#` is the same as the heading in the document. A space in it is written as `%20`.",
+        ),
+        ru=(
+            "Заголовок по ссылке существует",
+            "Текст после знака `#` совпадает с заголовком в документе. Пробел в заголовке заменяют на `%20`.",
+        ),
         example=change(
             good="(#СтатусЗадачи)",
             bad="(#Статусы)",
@@ -699,11 +753,11 @@ CHECKS = [
         "fmt_known-document-kind",
         en=(
             "The kind of the document is in the list of allowed kinds",
-            "The kind decides which sections the document needs.",
+            "The kind is written in the row `Вид` (kind) of the section “Техническое соответствие” (technical part). The kind decides which sections the document needs.",
         ),
         ru=(
             "Вид документа указан из списка допустимых",
-            "Вид определяет обязательные разделы документа.",
+            "Вид указывают в строке `Вид` раздела «Техническое соответствие». Вид определяет обязательные разделы документа.",
         ),
         example=change(
             good="| Вид | Сущность |",
@@ -715,11 +769,11 @@ CHECKS = [
         "fmt_known-properties",
         en=(
             "The properties of the document are in the list of allowed ones",
-            "A property with a typo in its name would look missing.",
+            "The section “Техническое соответствие” (technical part) has only the properties from the table.",
         ),
         ru=(
             "Свойства документа указаны из списка допустимых",
-            "Свойство с опечаткой в названии считалось бы пропущенным.",
+            "Раздел «Техническое соответствие» содержит только свойства из таблицы.",
         ),
         example=change(
             good="| Хранение |",
@@ -745,11 +799,11 @@ CHECKS = [
         "model_external-folder",
         en=(
             "Documents of external objects are in the folder “Интеграции” (integrations)",
-            "The folder Интеграции/ shows which systems the project depends on.",
+            "The folder `Интеграции/` (integrations) is at the root of the specification and has only documents of external objects. It shows which systems the project depends on.",
         ),
         ru=(
             "Документы внешних объектов находятся в папке «Интеграции»",
-            "Папка Интеграции/ показывает, от каких систем зависит проект.",
+            "Папка `Интеграции/` находится в корне папки спецификации и содержит только документы внешних объектов. Состав папки показывает, от каких систем зависит проект.",
         ),
         example=change(
             good="# Журнал\n",
@@ -786,11 +840,11 @@ CHECKS = [
         "model_external-no-tables",
         en=(
             "A method of an external object has no tables",
-            "The specification does not describe how an external system works inside.",
+            "The document of an external object names only the methods that the code calls. The specification does not describe how an external system works inside.",
         ),
         ru=(
             "У метода внешнего объекта нет таблиц",
-            "Внутреннюю работу внешней системы спецификация не описывает.",
+            "Документ внешнего объекта называет только методы, которые вызывает код. Внутреннюю работу внешней системы спецификация не описывает.",
         ),
         example=change(
             good="Записать событие в журнал.\n",
@@ -855,11 +909,11 @@ CHECKS = [
         "fmt_no-work-status",
         en=(
             "The specification has no statuses of work",
-            "The document says how the system must work, and not who does what now.",
+            "The document says how the system must work, not how the development goes. CI shows the state of the work: the results of the checks and tests. Ideas for the future are kept outside the specification.",
         ),
         ru=(
             "Спецификация не содержит статусов работы",
-            "Документ описывает, как должна работать система, а не ход разработки.",
+            "Документ описывает требования к системе, а не ход разработки. Состояние работы показывает CI: результаты проверок и тестов. Идеи на будущее хранят вне спецификации.",
         ),
         example=change(
             good="| Статус | Открыта или закрыта |",
@@ -872,11 +926,11 @@ CHECKS = [
         "fmt_change-in-own-folder",
         en=(
             "A proposed change is in its own folder",
-            "Next to the documents the change reads like a second document of the object.",
+            "One change is one file: `предлагаемые-изменения/<topic>.md` (proposed changes). A proposed change describes work that starts now. No tests are created from it.",
         ),
         ru=(
             "Предлагаемое изменение находится в отдельной папке",
-            "Рядом с документами изменение выглядит как ещё один документ объекта.",
+            "Одно изменение записывают в одном файле: `предлагаемые-изменения/<тема>.md`. Предлагаемое изменение описывает работу, которую начинают сразу. Тесты по предлагаемому изменению не создаются.",
         ),
         example=change(
             good="# Срок",
@@ -892,11 +946,11 @@ CHECKS = [
         "fmt_change-names-its-place",
         en=(
             "The heading of a change links to the changed part",
-            "Without the link it is not known which document changes.",
+            "The file has one section for each changed part. The heading of the section is a link to that part: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).",
         ),
         ru=(
             "Заголовок изменения содержит ссылку на изменяемую часть",
-            "Без ссылки неизвестно, какой документ меняется.",
+            "Для каждой изменяемой части файл содержит отдельный раздел. Заголовок раздела — ссылка на изменяемую часть: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())`.",
         ),
         example=change(
             good="## [Задача: Закрыть()](../Задача.md#Закрыть())",
@@ -911,11 +965,11 @@ CHECKS = [
         "fmt_change-action",
         en=(
             "Every row has a kind of change",
-            "The kind says what to do with the row of the document.",
+            "The table has the column `Изменение` (change) and the columns of the changed table. The column `Изменение` is the first one.",
         ),
         ru=(
             "Для каждой строки указан вид изменения",
-            "Вид изменения показывает, что сделать со строкой документа.",
+            "Таблица содержит колонку `Изменение` и колонки изменяемой таблицы. Колонка `Изменение` стоит первой.",
         ),
         example=change(
             good="| Изменить |",
@@ -949,11 +1003,11 @@ CHECKS = [
         "fmt_change-moved-rows-removed",
         en=(
             "A moved row is removed from the change",
-            "The document already has this text.",
+            "When the change is done, an added or changed row is written into the document, and a deleted row is removed from the document. Then the row is deleted from the file of the change.",
         ),
         ru=(
             "Перенесённая строка удалена из изменения",
-            "Текст изменения уже есть в документе.",
+            "После выполнения изменения добавленную или изменённую строку записывают в документ, а удаляемую строку убирают из документа. Затем строку удаляют из файла изменения.",
         ),
         example=change(
             good=MOVED,
@@ -968,11 +1022,11 @@ CHECKS = [
         "fmt_change-done-removed",
         en=(
             "A finished change is deleted",
-            "All its rows are already in the document.",
+            "The file of a change is deleted when every row is moved to the document.",
         ),
         ru=(
             "Выполненное изменение удалено",
-            "Каждая строка изменения уже перенесена в документ.",
+            "Файл изменения удаляют, когда каждая строка перенесена в документ.",
         ),
         example=change(
             good=CHANGE_ROW,
@@ -994,11 +1048,11 @@ CHECKS = [
         "fmt_change-new-version-folder",
         en=(
             "The new version of a whole document stands next to the document",
-            "The current version stays in force until the work is finished.",
+            "A new version is written when the whole document changes. The file is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change). The current version stays in force until the work is finished. If the name of the document changes too, a separate commit renames the document and the links to it first. Not working yet: test generation stops at the file of a new version (#30).",
         ),
         ru=(
             "Новая редакция документа находится в папке документа",
-            "Прежняя редакция действует, пока работа не закончена.",
+            "Новую редакцию создают, если документ меняется полностью. Файл называется `<имя документа>.предлагаемое-изменение.md` и записан в обычном формате, без колонки `Изменение`. Прежняя редакция действует до окончания работы. Если меняется и имя документа, сначала переименовывают документ и ссылки на документ. Переименование сохраняют в git отдельно от изменения. Пока не работает: генерация тестов останавливается на файле новой редакции (#30).",
         ),
         example=change(
             good="# Срок",

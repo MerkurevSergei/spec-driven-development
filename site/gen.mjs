@@ -48,8 +48,8 @@ for (const lang of ['en', 'ru']) {
     ].join('\n\n'));
     for (const group of section.groups) {
       const checks = group.checks.map((c) => {
-        const must = c[lang].requirement;
-        const check = must ? `<Check id="${c.id}" lang="${lang}">\n\n${must.replaceAll(home, '/spec-driven-development/')}\n\n</Check>` : `<Check id="${c.id}" lang="${lang}" />`;
+        const { table } = c[lang];
+        const check = table ? `<Check id="${c.id}" lang="${lang}">\n\n${table}\n\n</Check>` : `<Check id="${c.id}" lang="${lang}" />`;
         return `## ${escape(c[lang].title)}\n\n${check}`;
       });
       page(`${root}${section.id}/${group.id}`, { title: group[lang].title, description: `${title}: ${group[lang].purpose}` }, ['Check', 'Shown'],
