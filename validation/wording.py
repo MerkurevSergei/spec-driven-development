@@ -124,6 +124,8 @@ SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 KNOWN_FORM = re.compile(r"TODO|[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
 # «Партия — это не заказ», but not «Партия — не менее десяти упаковок»
+# a comment, a picture and a picture with a link, the same as in «document-description»
+BEFORE_DESCRIPTION = re.compile(r"<!--.*?(?:-->|\Z)|\[?!\[[^\]\n]*\]\([^)\n]*\)(?:\]\([^)\n]*\))?", re.DOTALL)
 NOT_WHAT_IT_IS = re.compile(
     r"(?:это )?не (?!(?:менее|более|больше|меньше|выше|ниже|позже|позднее|раньше|ранее|дольше|короче|дальше|ближе)\b)",
     re.IGNORECASE,
@@ -177,7 +179,7 @@ def check(name: str, text: str, rest: Documents) -> Report:
         report.add(found, after=f": {sentence[:60]}")
     _check_marks(text, report)
     report.add(check_questions(text))
-    _check_definitions(text, report)
+    _check_definitions(name, text, report)
     _check_concepts(name, text, rest, report)
     _check_short_forms(_texts(text), text, rest, report)
     _check_repeats(text, rest, report)
@@ -297,7 +299,9 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     for limit, after in zip(ranges, [*ranges[1:], None]):  # «от 1 до 2 включительно, от 3 до 4»
         named = re.search(r"([а-я]+)\s+$", condition[: limit.start()])
         if named and limit[0][0].isdigit() and _is(named[1], NUMBERED):
-            continue
+            of_what = words(condition[: named.start()])[-1:]  # «длина строки 10–20 символов» is an amount
+            if not (of_what and some(of_what[0], "NOUN") and some(named[1], "gent", "sing")):
+                continue
         last_digit = limit.start() + max(i for i, sign in enumerate(limit[0]) if sign.isdigit())
         if not ENDS_ARE_NAMED.search(condition[last_digit : after.start() if after else None]):
             report.question("range-ends", f"«{limit[0].strip()}»: входит ли сама граница?")
@@ -536,15 +540,22 @@ def _is_paired(text: str, opening: str, closing: str) -> bool:
     return depth == 0
 
 
-def _check_definitions(text: str, report: Report) -> None:
+def _check_definitions(name: str, text: str, report: Report) -> None:
     """The first sentence says what the document is about, a line «**Термин** — …» what the term is."""
-    first = next(iter(_sentences(text)), "")
+    first = next(iter(_sentences(BEFORE_DESCRIPTION.sub("", text))), "")
+    first = re.sub(rf"^[*_]*{re.escape(name)}[*_]* — ", "", first, flags=re.IGNORECASE)
     lines = [line for line in (first, *text.split("\n")) if DEFINITION.match(line)]
-    if any(NOT_WHAT_IT_IS.match(one) for one in (first, *(line.partition(" — ")[2] for line in lines))):
+    if any(map(_only_denies, (first, *(line.partition(" — ")[2] for line in lines)))):
         report.question(
             "definition-says-what",
             "определение говорит, что это, а не чем это не является",
         )
+
+
+def _only_denies(definition: str) -> bool:
+    """«не заказ», but not «не сообщать код»: this is a ban."""
+    found = NOT_WHAT_IT_IS.match(definition)
+    return found is not None and not some(next(iter(words(definition[found.end() :])), ""), "INFN")
 
 
 def bold_names(text: str) -> list[str]:
