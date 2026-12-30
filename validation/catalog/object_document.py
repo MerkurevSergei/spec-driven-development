@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from functools import partial
+
+from validation import wording
 from validation.catalog.fixtures import TASK
 from validation.catalog.model import Check, Example, Part
 from validation.catalog.object_example import (
@@ -112,12 +115,12 @@ CHECKS = [
         "fmt_document-title-matches-file",
         where="any",
         en=(
-            "The title matches the file name",
-            "A document with the title `# Название` (name) is in the file `Название.md`.",
+            "The name in the title matches the file name without its extension",
+            "One document describes one subject. A document with the title `# Название` (name) is in the file `Название.md`.",
         ),
         ru=(
-            "Заголовок совпадает с именем файла",
-            "Документ с заголовком `# Название` лежит в файле `Название.md`.",
+            "Название из заголовка совпадает с именем файла без расширения",
+            "Один документ описывает один предмет. Документ с заголовком `# Название` лежит в файле `Название.md`.",
         ),
         example=change(
             good="# Задача\n",
@@ -131,11 +134,11 @@ CHECKS = [
         where="any",
         en=(
             "A document has a description under the title",
-            "The description defines the subject of the document, for example “An item on a list” or “How orders are delivered”.",
+            "The description is the paragraph right under the title of the document. Only pictures, comments, and a line of links may stand before it.",
         ),
         ru=(
             "Под заголовком документа указано описание",
-            "Описание определяет предмет документа, например «Дело из списка» или «Порядок доставки заказов».",
+            "Описание — абзац сразу под заголовком документа. Перед описанием допустимы только рисунки, комментарии и строка из ссылок.",
         ),
         example=change(
             good=DESCRIPTION + "\n\n",
@@ -154,15 +157,43 @@ CHECKS = [
         ),
     ),
     Check(
+        "fmt_description-topic-and-purpose",
+        where="any",
+        en=(
+            "The description states the topic and the purpose of the document",
+            "The topic is the question that the document covers. The purpose is what a reader uses the document for. The document of an object has no purpose in it: the description holds a definition of the object, for example “An item on a list”.",
+        ),
+        ru=(
+            "Описание указывает тему и назначение документа",
+            "Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ. В документе объекта назначение не указывают: описание содержит определение объекта, например «Дело из списка».",
+        ),
+        example=Example(
+            run=partial(wording.check, "Порядок доставки", rest=wording.Documents()),
+            good="# Порядок доставки\n\nУстанавливает сроки и условия доставки заказов. По документу курьер определяет время доставки.\n",
+            bad="# Порядок доставки\n\nПеревозка заказов покупателям.\n",
+            with_heading=True,
+            shown=(
+                Part(["# Порядок доставки", "Перевозка заказов покупателям."]),
+                Part(
+                    [
+                        "# Порядок доставки",
+                        "Устанавливает сроки и условия доставки заказов. По документу курьер определяет время доставки.",
+                    ]
+                ),
+            ),
+        ),
+        checked=False,
+    ),
+    Check(
         "fmt_description-without-title",
         where="any",
         en=(
             "A description does not start with the name from the heading",
-            "The heading already has the name. The description defines the subject at once.",
+            "The name is already in the heading of the document, the type, or the method. Whole words are compared, the case does not matter. The description of a method may start with the name of the action, for example “Закрыть задачу” (close the task) under the heading `Закрыть()`.",
         ),
         ru=(
             "Описание не начинается с названия из заголовка",
-            "Название уже указано в заголовке. Описание сразу определяет предмет.",
+            "Название уже указано в заголовке документа, типа или метода. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
         ),
         example=change(
             good=DESCRIPTION,
@@ -317,9 +348,12 @@ CHECKS = [
         "model_module-is-named",
         en=(
             "The module file is given",
-            "The tests look for the class of the object in this file.",
+            "The tests look for the class with the name of the object in this file, for example `Задача` (task). The names of the tests start with `test_Задача_`.",
         ),
-        ru=("Указан файл модуля", "В этом файле тесты ищут класс объекта."),
+        ru=(
+            "Указан файл модуля",
+            "В этом файле тесты ищут класс с названием объекта, например `Задача`. Имена тестов начинаются с `test_Задача_`.",
+        ),
         example=change(
             good=MODULE + "\n",
             bad="",

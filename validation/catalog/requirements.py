@@ -8,36 +8,6 @@ from __future__ import annotations
 
 REQUIREMENTS: dict[str, dict[str, str]] = {
     # --- parts of a document
-    "fmt_document-title-matches-file": {
-        "en": """
-A document describes one subject, for example an object, a term, or the order of delivery. The heading and the file have the name of the subject.
-
-| Place | Name for the object “Заказ” (order) |
-|---|---|
-| Heading of the document | `# Заказ` |
-| File | `Заказ.md` |
-| Class in the code | `Заказ` |
-| Names of the tests | They start with `test_Заказ_` |
-""",
-        "ru": """
-Один документ описывает один предмет, например объект, термин или порядок доставки. Заголовок документа и имя файла совпадают с названием предмета.
-
-| Место | Имя для объекта «Заказ» |
-|---|---|
-| Заголовок документа | `# Заказ` |
-| Файл | `Заказ.md` |
-| Класс в коде | `Заказ` |
-| Имена тестов | Начинаются с `test_Заказ_` |
-""",
-    },
-    "fmt_description-without-title": {
-        "en": """
-The rule is for the description of a document, a type, and a method. `Закрыть()` (close) with the description “Закрыть задачу” (close the task) is allowed: the description names the action.
-""",
-        "ru": """
-Правило действует для описания документа, типа и метода. Описание «Закрыть задачу» под заголовком `Закрыть()` допустимо: описание называет действие.
-""",
-    },
     "model_object-described-once": {
         "en": """
 The specification is all `.md` files in its folder and in the subfolders. Files in `предлагаемые-изменения/` (proposed changes) are not a part of it.
