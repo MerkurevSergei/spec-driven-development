@@ -1,10 +1,8 @@
 ---
-// Does the rule work for the texts of the standard itself: see validation/catalog/own.py.
+// A switch: does the rule work for the texts of the standard itself, see validation/catalog/own.py. It only shows the state.
 import { T } from '../data/words.mjs';
-const { state, name = false, lang = 'en' } = Astro.props; // name: show the word next to the sign
+const { state, silent = false, lang = 'en' } = Astro.props; // silent: the word stands next to the switch
 const t = (T as any)[lang];
-const sign = state === 'broken' ? '!' : '§';
+const name = `${t.own}: ${t.ownStates[state]}`;
 ---
-{name
-  ? <span class="own-state" title={t.own}><span class={`own ${state}`} aria-hidden="true">{sign}</span> <span class="sr-only">{t.own}: </span>{t.ownStates[state]}</span>
-  : <span class={`own ${state}`} role="img" aria-label={`${t.own}: ${t.ownStates[state]}`} title={`${t.own}: ${t.ownStates[state]}`}>{sign}</span>}
+<span class={`own ${state}`} title={silent ? undefined : name}><svg viewBox="0 0 28 16" width="28" height="16" aria-hidden="true"><rect class="track" x="1" y="1" width="26" height="14" rx="7" /><circle class="knob" cx={state === 'off' ? 8 : 20} cy="8" r="4.5" />{state === 'broken' && <path class="mark" d="M10 4.5v4M10 11.4v.2" />}</svg>{!silent && <span class="sr-only">{name}</span>}</span>
