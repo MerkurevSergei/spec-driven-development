@@ -56,6 +56,7 @@ class Example:
     only_heading: bool = (
         False  # a paragraph under a heading is the matter: the page does not show what follows
     )
+    with_heading: bool = False  # the page shows the place together with the heading above it
 
 
 @dataclass(frozen=True)
@@ -168,6 +169,8 @@ def fragments(example: Example) -> tuple[str, str, str, str]:
     if example.underline not in "\n".join(bad[start : len(bad) - end]):  # the reader has to see it too
         for at in [n for n, line in enumerate(bad) if example.underline in line][:1]:
             start, end = min(start, at), min(end, len(bad) - at - 1)
+    while example.with_heading and start and not bad[start].startswith("#"):
+        start -= 1
     kept = good[start : len(good) - end]
     if (
         kept[0].startswith("#")
