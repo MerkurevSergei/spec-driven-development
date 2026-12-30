@@ -35,6 +35,17 @@ jobs:
           python -m venv /tmp/package && /tmp/package/bin/pip install '.[node]'
           cd пример && PATH= /tmp/package/bin/python -m validation спеки
 
+  # A red job here does not stop the site: the site shows which rules are broken.
+  texts-of-the-standard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - run: pip install -r validation/requirements.txt
+      - run: python -m validation.catalog.own
+
   site:
     runs-on: ubuntu-latest
     steps:

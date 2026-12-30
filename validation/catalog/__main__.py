@@ -9,10 +9,11 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
-from validation.catalog import object, wording
+from validation.catalog import object, own, wording
 from validation.catalog.english import ENGLISH
 from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
 from validation.catalog.requirements import REQUIREMENTS
@@ -56,12 +57,22 @@ def build() -> dict[str, Any]:
                 *part["head"],
                 *(cell for row in part["rows"] for cell in row),
             }
+    broken = own.broken([check for checks in SCRIPTS.values() for check in checks])
+    for id, check in rules.items():
+        check["own"] = state(id, check["level"], broken)
     russian = {text for text in shown if re.search("[а-яё]", text, re.IGNORECASE)}
     if russian != set(ENGLISH):
         raise BadExample(
             f"english.py: no translation {russian - set(ENGLISH)}, not needed {set(ENGLISH) - russian}"
         )
     return {"sections": sections, "english": ENGLISH}
+
+
+def state(rule: str, level: str, broken: Collection[str]) -> str:
+    """The rule for the texts of the standard itself: `on`, `off`, `broken`, or nothing when no script checks it."""
+    if level == "unchecked":
+        return ""
+    return "broken" if rule in broken else "on" if own.is_on(rule) else "off"
 
 
 def _rule(script: str, check: Check) -> dict[str, Any]:

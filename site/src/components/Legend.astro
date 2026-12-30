@@ -1,0 +1,7 @@
+---
+// The signs of the list: does a rule work for the texts of the standard itself.
+import { T } from '../data/words.mjs';
+const { lang = 'en' } = Astro.props;
+const t = (T as any)[lang];
+---
+<p class="legend not-content"><span>{t.own}:</span>{['on', 'off', 'broken'].map((state) => <span><span class={`own ${state}`} aria-hidden="true">{state === 'broken' ? '!' : '§'}</span> {t.ownStates[state]}</span>)}</p>
