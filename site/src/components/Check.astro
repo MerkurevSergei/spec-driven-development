@@ -1,5 +1,5 @@
 ---
-import { find } from '../data/catalog.mjs';
+import { find, scopeOf } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
 import Run from './Run.astro';
 import Snippet from './Snippet.astro';
@@ -17,7 +17,7 @@ const size = same ? c.bad.head.map((_: any, i: number) => Math.min(46, Math.max(
 const sum = size.reduce((x: number, y: number) => x + y, 0);
 const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10) : undefined;
 ---
-<div class="check not-content" id={id}>
+<div class="check not-content" id={id} data-scope={scopeOf(c)}>
   <div class="meta"><span class={`level ${c.level}`}>{t[c.level]}</span>{' '}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} lang={lang} /></div>
   <p class="note" set:html={code(c[lang].note)} />
   {c[lang].requirement && <div class="must"><p class="label">{t.must}</p><slot /></div>}

@@ -32,7 +32,7 @@ class Section:
 
 # the format: first a document from its first line to the last one, then what is true for every part of it
 PARTS = ("Parts of a document", "Части документа")
-COMMON = ("Common rules", "Общие правила")
+COMMON = ("Rules for every part", "Правила для каждой части документа")
 
 SECTIONS = [
     Section(

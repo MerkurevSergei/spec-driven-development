@@ -15,7 +15,7 @@ FILE = Path(__file__).with_name("rules.json")
 SITE = "https://merkurevsergei.github.io/spec-driven-development/ru"
 LEVELS = {"error": "Ошибка", "question": "Вопрос", "unchecked": "Без проверки"}
 KINDS = {
-    "object": "Сущность, внешний объект",
+    "object": "Спецификация",
     "text": "Обычный текст",
 }
 

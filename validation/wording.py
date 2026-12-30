@@ -172,15 +172,10 @@ def check(name: str, text: str, rest: Documents) -> Report:
     name, text, report = unicodedata.normalize("NFC", name), _without_code(text), Report()
     rest = _without_code_in(rest)
     for sentence in _texts(text):
-        found = _wording(sentence, bold_names(text))
-        length = len(re.sub(r"`[^`]*`", "", sentence))
-        if length > MAX_SENTENCE:
-            found.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
-        report.add(found, after=f": {sentence[:60]}")
+        report.add(_wording(sentence, bold_names(text)), after=f": {sentence[:60]}")
     _check_marks(text, report)
     report.add(check_questions(text))
-    _check_definitions(name, text, report)
-    _check_concepts(name, text, rest, report)
+    report.add(check_terms(name, text, rest))
     _check_short_forms(_texts(text), text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
@@ -190,7 +185,7 @@ def check(name: str, text: str, rest: Documents) -> Report:
 def check_notes(notes: Collection[str], rest: Documents) -> Report:
     """Check separate notes, such as notes and descriptions in the document of an object.
 
-    `check_questions` is a separate call: it needs the whole document.
+    `check_terms` and `check_questions` are separate calls: they need the whole document.
     """
     report, text, rest = Report(), "\n\n".join(notes), _without_code_in(rest)
     for sentence in _sentences(text):
@@ -199,6 +194,14 @@ def check_notes(notes: Collection[str], rest: Documents) -> Report:
     _check_short_forms(notes, text, rest, report)
     _check_repeats(text, rest, report)
     _check_spelling(text, rest, report)
+    return report
+
+
+def check_terms(name: str, text: str, rest: Documents) -> Report:
+    """What the document and its terms are, and whether another document defines them too."""
+    name, text, report = unicodedata.normalize("NFC", name), _without_code(text), Report()
+    _check_definitions(name, text, report)
+    _check_concepts(name, text, _without_code_in(rest), report)
     return report
 
 
@@ -268,8 +271,11 @@ def _found(pattern: re.Pattern[str], prose: str) -> Iterable[str]:
 
 def _wording(text: str, terms: Collection[str] = ()) -> Report:
     """Rules for any text. terms: what the document defines, «**Крупный заказ** — от 10 000 рублей»."""
+    length = len(re.sub(r"`[^`]*`", "", text))
     text = EMPHASIS.sub("", text)
     prose, report = _prose(text), Report()
+    if length > MAX_SENTENCE:
+        report.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
     for word in _found(TOTAL, prose):
         report.question("each-not-all", f"вместо «{word}» — «каждый» и что именно")
     for word in _found(PRONOUN, IF_THEN.sub(r"\1", CONJUNCTION.sub(" ", prose))):

@@ -12,6 +12,8 @@ export default defineConfig({
     title: 'Strict Spec-Driven Development', logo: { src: './public/icon.svg', alt: '' }, favicon: '/icon.svg',
     // PNG for browsers without SVG tab icons, for search results and for the phone home screen
     head: [
+      // which rules to show: the address is stronger than the last choice, see Sidebar.astro
+      { tag: 'script', content: "try{const a=new URLSearchParams(location.search).get('rules'),r=a||localStorage.getItem('rules');if(a)localStorage.setItem('rules',a);if(r==='general'||r==='specification'){document.documentElement.dataset.rules=r;if(!a){const u=new URL(location.href);u.searchParams.set('rules',r);history.replaceState(history.state,'',u)}}}catch{}" },
       { tag: 'link', attrs: { rel: 'icon', type: 'image/png', sizes: '96x96', href: '/spec-driven-development/icon-96.png' } },
       { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/spec-driven-development/icon-180.png' } },
     ],
@@ -30,7 +32,7 @@ export default defineConfig({
       ] },
       ...sections.map((s) => ({ label: s.en.title, translations: { ru: s.ru.title }, collapsed: true, items: [
         { label: s.en.title, translations: { ru: s.ru.title }, slug: s.id },
-        ...s.groups.map((g) => ({ label: g.en.title, translations: { ru: g.ru.title }, slug: `${s.id}/${g.id}`, badge: { text: String(g.checks.length), variant: 'default' } })),
+        ...s.groups.map((g) => ({ label: g.en.title, translations: { ru: g.ru.title }, slug: `${s.id}/${g.id}` })),
       ] })),
     ],
   })],

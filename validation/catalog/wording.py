@@ -39,7 +39,6 @@ def term(*, good: str, bad: str, underline: str = "") -> Example:
 CHECKS = [
     Check(
         "length-limit",
-        where="text",
         en=(
             "A sentence has at most 200 characters",
             "A long sentence is split into two.",
@@ -247,7 +246,6 @@ CHECKS = [
     ),
     Check(
         "one-definition",
-        where="text",
         en=(
             "A term is defined once",
             "The document “Справочники” (reference tables) already defines “Тарифы доставки” (delivery rates). After an edit of one definition the other stays outdated.",
@@ -264,7 +262,6 @@ CHECKS = [
     ),
     Check(
         "term-is-used",
-        where="text",
         en=(
             "A defined term is used in the documents",
             "A term that no document needs is removed.",
@@ -281,7 +278,6 @@ CHECKS = [
     ),
     Check(
         "definition-says-what",
-        where="text",
         en=(
             "A definition names what the thing is",
             "“Not an order” fits any other thing.",

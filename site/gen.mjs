@@ -1,6 +1,6 @@
 // Writes the pages of the site, in English and in Russian, from the catalog of checks.
 import fs from 'node:fs';
-import { OVERVIEW, KINDS, overview, rules, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
+import { OVERVIEW, overview, rules, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 
 // the scripts run on the site too: `python -m validation.catalog.pack` puts them into this folder
@@ -37,12 +37,12 @@ for (const lang of ['en', 'ru']) {
   for (const section of sections) {
     const all = rulesOf(section), { title, purpose } = section[lang];
     const levels = Object.fromEntries(['error', 'question', 'unchecked'].map((level) => [level, withLevel(all, level)]));
-    const kinds = Object.fromEntries(KINDS.map((kind) => [kind, all.filter((c) => c.kinds.includes(kind)).length]));
-    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter'], [
+    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown'], [
       `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
       t.levels,
       t.card,
-      `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} kinds={${JSON.stringify(kinds)}} lang="${lang}" />`,
+      `<Shown section="${section.id}" lang="${lang}" />`,
+      `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} lang="${lang}" />`,
       `<Groups section="${section.id}" lang="${lang}" />`,
     ].join('\n\n'));
     for (const group of section.groups) {
@@ -51,8 +51,8 @@ for (const lang of ['en', 'ru']) {
         const check = must ? `<Check id="${c.id}" lang="${lang}">\n\n${must.replaceAll(home, '/spec-driven-development/')}\n\n</Check>` : `<Check id="${c.id}" lang="${lang}" />`;
         return `## ${escape(c[lang].title)}\n\n${check}`;
       });
-      page(`${root}${section.id}/${group.id}`, { title: group[lang].title, description: `${title}: ${group[lang].purpose}` }, ['Check'],
-        [group[lang].purpose, ...checks].join('\n\n'));
+      page(`${root}${section.id}/${group.id}`, { title: group[lang].title, description: `${title}: ${group[lang].purpose}` }, ['Check', 'Shown'],
+        [group[lang].purpose, `<Shown section="${section.id}" group="${group.id}" lang="${lang}" />`, ...checks].join('\n\n'));
     }
   }
 }

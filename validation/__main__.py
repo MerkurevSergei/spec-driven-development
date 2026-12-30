@@ -38,6 +38,7 @@ def check(documents: Documents) -> dict[str, Report]:
         rest = wording.Documents(texts={shown[p]: t for p, t in texts.items() if p != path})
         if documents.is_object(path):
             report = wording.check_notes(notes_of(text), rest)
+            report.add(wording.check_terms(names[path], text, rest))
             report.add(wording.check_questions(text, stubs=True))
         else:
             report = wording.check(names[path], text, rest)
