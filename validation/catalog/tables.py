@@ -112,13 +112,13 @@ TABLES: dict[str, dict[str, str]] = {
         "en": """
 | Method | Where its tables stand |
 |---|---|
-| Without examples | One table right under the header of the method |
+| Without examples | One table under the description of the method |
 | With examples | The item `Решения` (decisions) or `Шаги` (steps), then the item `Примеры` (examples) |
 """,
         "ru": """
 | Метод | Где находятся таблицы |
 |---|---|
-| Без примеров | Одна таблица сразу под заголовком метода |
+| Без примеров | Одна таблица под описанием метода |
 | С примерами | Пункт `Решения` или `Шаги`, затем пункт `Примеры` |
 """,
     },

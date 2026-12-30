@@ -237,11 +237,11 @@ CHECKS = [
         where="any",
         en=(
             "The description does not start with the name from the heading",
-            "The heading already gives the name of the document, the section with subsections, the type, or the method. Whole words are compared, capital letters do not matter. The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close).",
+            "The heading already gives the name. The rule is about the description of the document, of a type, of a method, and of every part with nested headings. Whole words are compared, capital letters do not matter. The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close).",
         ),
         ru=(
             "Описание не начинается с названия из заголовка",
-            "Название уже указано в заголовке документа, раздела с подразделами, типа или метода. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
+            "Название уже указано в заголовке. Правило действует для описания документа, типа, метода и каждой части с вложенными заголовками. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
         ),
         example=change(
             good=DESCRIPTION,

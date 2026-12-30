@@ -151,11 +151,11 @@ CHECKS = [
         "fmt_data-table-columns",
         en=(
             "The columns of a data table follow the standard",
-            "The names and the order of the columns tell what the table is.",
+            "The names and the order of the columns tell what the table is. A table is required under the headings `Реквизиты` (fields), `Инварианты` (invariants), and under the heading of every enum.",
         ),
         ru=(
             "Колонки таблицы данных соответствуют стандарту",
-            "Назначение таблицы определяют названия и порядок колонок.",
+            "Назначение таблицы определяют названия и порядок колонок. Таблица обязательна под заголовками `Реквизиты`, `Инварианты` и под заголовком каждого перечисления.",
         ),
         example=change(
             good="| Имя | Описание | Тип | Ограничение |",
