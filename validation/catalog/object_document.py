@@ -299,7 +299,7 @@ CHECKS = [
         "fmt_method-description",
         en=(
             "A method has a description under the heading",
-            "The description is the paragraph right under the header of the method, before the table and the items.",
+            "The description is the paragraph right under the heading of the method, before the table and the items.",
         ),
         ru=(
             "Под заголовком метода указано описание",
@@ -612,7 +612,7 @@ CHECKS = [
         ),
         ru=(
             "Имена из кода указаны только в технической части",
-            "Пути к файлам с кодом и имена таблиц базы данных указывают только в разделе «Техническое соответствие». Каждый другой раздел читают без знания кода.",
+            "Пути к файлам с кодом и имена таблиц базы данных указывают только в разделе «Техническое соответствие». Другие разделы читают без знания кода.",
         ),
         example=change(
             good="Чем больше, тем раньше браться",

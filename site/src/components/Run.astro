@@ -59,7 +59,9 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
       const reflect = () => { mirror.textContent = `${area.value}\n`; };
       const clean = () => say('clean', `✓ ${words.clean}`);
       const check = inPage[`../../../validation/js/rules/${this.dataset.id}.mjs`];
-      const noTitle = inPage['../../../validation/js/rules/fmt_document-starts-with-title.mjs']; // other rules say nothing about a text without a title
+      // other rules say nothing about a text without a title; a fragment that starts below the title has none
+      const titled = /^#\s/.test($<HTMLInputElement>('input[type=radio]:not([data-bad])').dataset.text!);
+      const noTitle = titled ? inPage['../../../validation/js/rules/fmt_document-starts-with-title.mjs'] : () => [];
       let timer = 0;
       let last = 0;
       const run = () => {
