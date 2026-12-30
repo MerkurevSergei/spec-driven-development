@@ -314,11 +314,11 @@ CHECKS = [
         "text_no-questions",
         en=(
             "The text has no questions",
-            "A question means that the decision is not made yet. The answer is written as a statement.",
+            "A question means that the decision is not made yet. The answer is written as a statement. The script finds a question by the sign `?`. The sign is allowed only in the places from the table. Proposed changes are checked too.",
         ),
         ru=(
             "Текст не содержит вопросов",
-            "Вопрос означает, что решение не принято. Ответ записывают утверждением.",
+            "Вопрос означает, что решение не принято. Ответ записывают утверждением. Скрипт находит вопрос по знаку `?`. Знак допустим только в местах из таблицы. Предлагаемые изменения тоже проверяются.",
         ),
         example=sentence(
             good="Курьер привозит заказ и чек.",

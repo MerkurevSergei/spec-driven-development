@@ -87,6 +87,7 @@ DESCRIBED = [  # a document, is there a paragraph right under its title
     ("# Задача\n\n—", False),
 ]
 REPEATED = [  # a document, the name that its description repeats
+    ("# А\n\nВид.\n\n## **\n\nМесто.", ""),
     ("# Задача\n\nДело из списка.", ""),
     ("# Задача\n\nЗадача — дело из списка.", "Задача"),
     ("# Задача\n\n**Задача** — дело из списка.", "Задача"),
@@ -97,8 +98,13 @@ REPEATED = [  # a document, the name that its description repeats
     ("# Доставка заказов\n\nДоставка со склада покупателю.", ""),
     ("# Пункт-склад [А/Б]\n\nПункт-склад [А/Б] хранит товар.", "Пункт-склад [А/Б]"),
     ("# Цена (руб.)\n\nЦена (руб.) товара.", "Цена (руб.)"),
-    ("# А\n\nВид.\n\n# Б\n\nБ — вид.", ""),
-    ("# А\n\nВид.\n\n## Склад\n\nСклад хранит товар.", ""),
+    ("# А\n\nВид.\n\n# Б\n\nБ — вид.", "Б"),
+    ("# А\n\nВид.\n\n## Склад\n\nСклад — место для товара.", ""),
+    ("# А\n\nВид.\n\n## Склад\n\nМесто для товара.", ""),
+    (
+        "# А\n\nВид.\n\n## [Склад](Склад.md)\n\nСклад — место для товара.\n\n### Полки\n\nМесто для коробок.",
+        "Склад",
+    ),
     (
         "# А\n\nВид.\n\n## Типы и перечисления\n\n### СтатусЗадачи\n\nСтатус задачи в списке.\n\n## Техническое соответствие",
         "СтатусЗадачи",
@@ -114,12 +120,33 @@ REPEATED = [  # a document, the name that its description repeats
     ("```\n# А\n```\n\nА — вид.", ""),
     ("# Порядок доставки\n\nПорядок\nдоставки заказов.", "Порядок доставки"),
     ("# API\n\nAPI-методы магазина.", ""),
+    (
+        "# А\n\nВид.\n\n## 1.2 Сроки доставки\n\nСроки доставки зависят от адреса.\n\n### По городу\n\nОдин день.",
+        "Сроки доставки",
+    ),
     ("# А\n\nВид.\n\n## Методы\n\n### Опрос\n\nОпрос — сбор ответов.", ""),  # a plain text
     (
         "# А\n\nВид.\n\n## Методы\n\n### Отправить(Адрес: Строка(100))\n\n"
         "Отправить(Адрес: Строка(100)) — отправить письмо.\n\n## Техническое соответствие",
         "Отправить",
     ),
+]
+SECTIONS = [  # a document, the section without a description
+    ("# А\n\nВид.\n\n## Сроки\n\n### По городу\n\nОдин день.", "Сроки"),
+    ("# А\n\nВид.\n\n## Сроки\n\nСрок зависит от адреса.\n\n### По городу\n\nОдин день.", ""),
+    ("# А\n\nВид.\n\n## Сроки\n\n| Адрес |\n|---|\n| Город |\n\n### По городу\n\nОдин день.", "Сроки"),
+    ("# А\n\nВид.\n\n## Сроки\n\n## Цены\n\nЦена в рублях.", ""),  # no subsections
+    (
+        "# А\n\nВид.\n\n## Методы\n\nОпрос.\n\n## Сроки\n\n### По городу\n\nОдин день.",
+        "Сроки",
+    ),  # a plain text
+    ("# А\n\n## Сроки\n\nСрок зависит от адреса.", ""),  # the title has a rule of its own
+    (
+        "# А\n\nВид.\n\n## Сроки\n\nСрок зависит от адреса.\n\n### По городу\n\n#### Утром\n\nДва часа.",
+        "По городу",
+    ),
+    ("# А\n\nВид.\n\n```\n## Сроки\n\n### По городу\n```", ""),
+    (TASK, ""),  # the standard says what the sections of an object hold
 ]
 TITLE_RULES = ("fmt_document-starts-with-title", "fmt_document-title-matches-file")
 KINDS = {"объект": TASK, "текст": GUIDES}
@@ -174,14 +201,24 @@ class JavaScript(unittest.TestCase):
                 said = [note.id for note in javascript.check(text) if note.id == "fmt_document-description"]
                 self.assertEqual(said, [] if right else ["fmt_document-description"])
 
-    def test_the_description_does_not_repeat_the_title(self) -> None:
+    def test_the_description_does_not_repeat_the_heading(self) -> None:
         for text, name in REPEATED:
             with self.subTest(text=text):
                 said = [
-                    note.text for note in javascript.check(text) if note.id == "fmt_description-without-title"
+                    note.text
+                    for note in javascript.check(text)
+                    if note.id == "fmt_description-without-heading"
                 ]
                 self.assertEqual(
                     said, [f"описание начинается с названия «{name}» из заголовка"] if name else []
+                )
+
+    def test_a_section_with_subsections_has_a_description(self) -> None:
+        for text, title in SECTIONS:
+            with self.subTest(text=text):
+                said = [note.text for note in javascript.check(text) if note.id == "fmt_section-description"]
+                self.assertEqual(
+                    said, [f"под заголовком «{title}» нет абзаца с описанием раздела"] if title else []
                 )
 
     def test_every_kind_of_document_has_a_title(self) -> None:

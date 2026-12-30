@@ -16,7 +16,7 @@ from typing import Any
 from validation.catalog import object, own, wording
 from validation.catalog.english import ENGLISH
 from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
-from validation.catalog.requirements import REQUIREMENTS
+from validation.catalog.tables import TABLES
 from validation.catalog.sections import SECTIONS
 from validation.rules import FILE
 from validation.settings import CHECK, KNOWN, OFF, TESTS
@@ -78,8 +78,8 @@ def state(rule: str, level: str, broken: Collection[str]) -> str:
 def _rule(script: str, check: Check) -> dict[str, Any]:
     where = check.where or USUAL_PLACE[script]
     page = {**as_json(check), "where": where, "kinds": WHERE[where]}
-    for language, text in REQUIREMENTS.get(check.id, {}).items():
-        page[language]["requirement"] = text.strip()
+    for language, text in TABLES.get(check.id, {}).items():
+        page[language]["table"] = text.strip()
     return page
 
 
@@ -112,6 +112,7 @@ def titles(catalog: dict[str, Any]) -> str:
             "id": check["id"],
             "title": check["ru"]["title"],
             "note": check["ru"]["note"],
+            "table": check["ru"].get("table", ""),
             "level": check["level"],
             "kinds": check["kinds"],
             "group": group["id"],

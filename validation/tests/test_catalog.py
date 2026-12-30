@@ -13,8 +13,8 @@ from validation.__main__ import check as check_documents
 from validation.catalog.__main__ import SCRIPTS, build, known_rules, titles
 from validation.catalog.fixtures import GUIDES, TASK
 from validation.catalog.model import BadExample, as_json
-from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
+from validation.catalog.tables import TABLES
 from validation.catalog.steps import reached, specs_with
 from validation.documents import open_documents
 from validation.report import Report
@@ -121,14 +121,14 @@ class Catalog(unittest.TestCase):
         with self.assertRaisesRegex(BadExample, "the bad example gives"):
             as_json(replace(next(check for check in checks if not check.checked), checked=True))
 
-    def test_a_requirement_belongs_to_a_rule_and_both_languages_have_the_same_rows(
+    def test_a_table_belongs_to_a_rule_and_both_languages_have_the_same_rows(
         self,
     ) -> None:
         self.assertLessEqual(
-            REQUIREMENTS.keys(),
+            TABLES.keys(),
             {check.id for checks in SCRIPTS.values() for check in checks},
         )
-        for rule, text in REQUIREMENTS.items():
+        for rule, text in TABLES.items():
             with self.subTest(rule=rule):
                 en, ru = (re.findall(r"^\|.*", text[language], re.MULTILINE) for language in ("en", "ru"))
                 self.assertEqual(len(en), len(ru))

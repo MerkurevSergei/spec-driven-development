@@ -227,7 +227,7 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 if current in WITH_SUBSECTIONS and section.tables:
                     where.stop(
                         "fmt_one-table-per-part",
-                        "до первого подраздела — только пояснение",
+                        "до первого подраздела — только описание",
                     )
                 if current in ORDER and current != TECHNICAL:
                     _check_one_table(section, where)
@@ -238,6 +238,11 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 _read_data(found, section, where)
             elif current == TYPES:
                 _check_description(section, where)
+                if section.items and section.tables:
+                    where.stop(
+                        "fmt_nested-type-has-fields",
+                        f"у вложенного типа реквизиты — в пункте «{FIELDS}»",
+                    )
                 _check_one_table(section, where)
                 if section.items:
                     _nested_type(found, _name(section.title, where), section, where)
@@ -288,7 +293,7 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
                 if current in (METHODS, TYPES) and section.tables:
                     where.stop(
                         "fmt_one-table-per-part",
-                        "до первого подраздела — только пояснение",
+                        "до первого подраздела — только описание",
                     )
             elif current == TECHNICAL or current is None:
                 where.stop(
@@ -311,13 +316,14 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
     for required in EXTERNAL_REQUIRED:
         if required not in passed:
             place.error("fmt_required-sections", f"нет раздела «{required}»")
+    _check_not_bare(sections, place, [TYPES])  # methods have a rule of their own
     if METHODS in passed and not found.methods and not found.unread:
         place.at(METHODS).error("model_external-has-method", "у внешнего объекта есть хотя бы один метод")
 
 
-def _check_not_bare(sections: list[Section], place: Place) -> None:
+def _check_not_bare(sections: list[Section], place: Place, titles: Sequence[str] = (METHODS, TYPES)) -> None:
     for section, after in zip(sections, [*sections[1:], Section(2, "")], strict=True):
-        if section.level == after.level == 2 and section.title in (METHODS, TYPES):
+        if section.level == after.level == 2 and section.title in titles:
             place.at(section.title).error("fmt_one-table-per-part", "в разделе нет ни одного подраздела")
 
 

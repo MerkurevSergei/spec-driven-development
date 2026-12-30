@@ -76,7 +76,7 @@ A proposed change is described in a separate document until the change is in the
 | Table and examples of a method | [Methods](https://merkurevsergei.github.io/spec-driven-development/format/methods/) |
 | Nested types and lists of values | [Types and enumerations](https://merkurevsergei.github.io/spec-driven-development/format/nested-types/) |
 | Properties and kind of the document | [Technical part](https://merkurevsergei.github.io/spec-driven-development/format/technical/) |
-| Heading levels, the text under a heading, and empty lines | [Headings, explanations, and empty lines](https://merkurevsergei.github.io/spec-driven-development/format/headings/) |
+| Heading levels, the description under a heading, and empty lines | [Headings, descriptions, and empty lines](https://merkurevsergei.github.io/spec-driven-development/format/headings/) |
 | Columns and rows of tables | [Tables](https://merkurevsergei.github.io/spec-driven-development/format/tables/) |
 | How to write conditions, names, and dates | [Conditions and signs](https://merkurevsergei.github.io/spec-driven-development/format/expressions/) |
 | How to write links | [Links](https://merkurevsergei.github.io/spec-driven-development/format/links/) |

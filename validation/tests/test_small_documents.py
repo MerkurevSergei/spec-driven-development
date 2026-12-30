@@ -290,6 +290,7 @@ class SmallDocuments(unittest.TestCase):
             ("",),
             (table, "model_external-no-tables"),
             (f"#### Решения\n\n{table}", "model_external-no-tables"),
+            ("## Типы и перечисления\n\n", "fmt_one-table-per-part"),
         ):
             with self.subTest(middle=middle), tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / "Интеграции" / "Почта.md"

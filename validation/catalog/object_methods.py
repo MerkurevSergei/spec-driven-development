@@ -149,11 +149,11 @@ CHECKS = [
         "fmt_method-table-columns",
         en=(
             "The columns of a method table follow the standard",
-            "The script recognizes a table by the names and the order of its columns.",
+            "The names and the order of the columns tell what the table is.",
         ),
         ru=(
             "Колонки таблицы метода соответствуют стандарту",
-            "Скрипт определяет таблицу по названиям и порядку колонок.",
+            "Назначение таблицы определяют названия и порядок колонок.",
         ),
         example=change(
             good=CLOSE_HEAD,

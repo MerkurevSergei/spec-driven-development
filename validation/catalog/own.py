@@ -15,8 +15,8 @@ from pathlib import Path
 from validation import javascript, wording
 from validation.__main__ import check
 from validation.catalog.model import Check
-from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
+from validation.catalog.tables import TABLES
 from validation.documents import open_documents
 from validation.report import Note
 from validation.settings import CHECK
@@ -82,8 +82,8 @@ def _catalog(checks: Sequence[Check]) -> Iterator[tuple[str, str]]:
         yield from ((section.id, text) for text in section.ru)
         yield from ((group.id, text) for group in section.groups for text in group.ru)
     yield from ((one.id, text) for one in checks for text in one.ru)
-    for rule, requirement in REQUIREMENTS.items():
-        yield from ((rule, text) for text in sentences(requirement["ru"]))
+    for rule, table in TABLES.items():
+        yield from ((rule, text) for text in sentences(table["ru"]))
 
 
 def sentences(markdown: str) -> Iterator[str]:

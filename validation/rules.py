@@ -25,6 +25,7 @@ class Rule:
     id: str
     title: str
     note: str
+    table: str  # Markdown, the note refers to it; most rules have none
     level: str  # a key of LEVELS; unchecked: no script finds it yet
     kinds: tuple[str, ...]  # keys of KINDS: documents where the rule works
     group: str

@@ -4,7 +4,7 @@ Two scripts read a specification before the tests are generated. They only read 
 
 | Script | Reads | Finds |
 |---|---|---|
-| Wording | The text of any document. In an object document, only notes and descriptions. Questions of the author are found in the whole object document and in proposed changes | Words that two people understand differently |
+| Wording | The text of any document. In an object document, only descriptions: the paragraph under a heading and the column `Описание`. Questions of the author are found in the whole object document and in proposed changes | Words that two people understand differently |
 | Object | A folder of documents with `## Техническое соответствие` | Sections, tables, types and expressions that are written wrong. Asks about what is forgotten: a state without a way in, an empty field, an undo that misses something |
 
 ```sh

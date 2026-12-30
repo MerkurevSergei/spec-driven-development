@@ -4,7 +4,7 @@ const rulesRu = (n) => `${n} ${plural(n, ['правило', 'правила', '
 export const T = {
   en: {
     pagesOf: (title) => `Pages of “${title}”`, overview: 'Overview', guide: 'Start with the page [“Document format”](overview/document/). The origin of the rules is on the page [“Sources”](overview/sources/).',
-    error: 'Error', question: 'Question', unchecked: 'No check yet', silent: 'There is no automatic check yet. A person checks this rule.', must: 'Requirement', bad: 'Bad', good: 'Good', breaks: (t) => `Breaks the rule “${t}”`,
+    error: 'Error', question: 'Question', unchecked: 'No check yet', silent: 'There is no automatic check yet. A person checks this rule.', bad: 'Bad', good: 'Good', breaks: (t) => `Breaks the rule “${t}”`,
     runCheck: 'Run the check', runExample: 'Example', runLanguage: (name) => `The check is written in ${name}`,
     runPath: 'Path of the document', runText: 'Fragment of the document',
     runPython: 'Loading Python…', runDictionary: 'Loading the dictionary…', runChanged: 'The text has changed. Press ▶︎.', runClean: 'This rule has no remarks.', runFailed: 'The check did not start. Reload the page and try again.',
@@ -23,7 +23,7 @@ export const T = {
   },
   ru: {
     pagesOf: (title) => `Страницы раздела «${title}»`, overview: 'Обзор', guide: 'Начните со страницы [«Формат документа»](overview/document/). Происхождение правил описано на странице [«Источники»](overview/sources/).',
-    error: 'Ошибка', question: 'Вопрос', unchecked: 'Без проверки', silent: 'Автоматической проверки пока нет. Правило проверяет человек.', must: 'Требование', bad: 'Плохо', good: 'Хорошо', breaks: (t) => `Нарушено правило «${t}»`,
+    error: 'Ошибка', question: 'Вопрос', unchecked: 'Без проверки', silent: 'Автоматической проверки пока нет. Правило проверяет человек.', bad: 'Плохо', good: 'Хорошо', breaks: (t) => `Нарушено правило «${t}»`,
     runCheck: 'Запустить проверку', runExample: 'Пример', runLanguage: (name) => `Проверка написана на ${name}`,
     runPath: 'Путь к документу', runText: 'Фрагмент документа',
     runPython: 'Загружается Python…', runDictionary: 'Загружается словарь…', runChanged: 'Текст изменён. Нажмите ▶︎.', runClean: 'Замечаний по этому правилу нет.', runFailed: 'Не удалось запустить проверку. Обновите страницу и попробуйте ещё раз.',

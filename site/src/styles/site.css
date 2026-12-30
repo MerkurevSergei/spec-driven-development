@@ -22,11 +22,9 @@
 .check .meta .own { align-self: center; } .groups li .own { align-self: flex-start; margin-top: .1875rem !important; }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem !important; font-size: .875rem; color: var(--sl-color-gray-3); } .legend > span { display: inline-flex; align-items: center; gap: .375rem; }
 .check .where { color: var(--sl-color-gray-2); }
-.note { margin-top: .5rem !important; max-width: 65ch; }
-.must { margin-top: 1rem; overflow-x: auto; }
-.must p, .must table { margin: 0; line-height: 1.6; } .must p { max-width: 65ch; } .must > * + * { margin-top: .625rem !important; }
-.must .label { font-size: .8125rem; font-weight: 600; color: var(--sl-color-gray-2); } .must .label + * { margin-top: .25rem !important; }
-.must code { font-family: var(--sl-font-mono); font-size: .875em; background: none; padding: 0; } .must a { color: var(--sl-color-text-accent); }
+.note { margin-top: .5rem !important; max-width: 65ch; } .note a { color: var(--sl-color-text-accent); }
+.list { margin-top: .75rem; overflow-x: auto; } .list table { margin: 0; line-height: 1.6; }
+.list code { font-family: var(--sl-font-mono); font-size: .875em; background: none; padding: 0; }
 .pair { display: grid; gap: 1.25rem 2rem; margin-top: 1rem; }
 @media (min-width: 60rem) { .pair:not(:has(table)) { grid-template-columns: 1fr 1fr; } }
 figure { margin: 0; min-width: 0; }
@@ -146,5 +144,5 @@ h1 { text-wrap: balance; }
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .5rem 0 0 !important; padding: 0; font-size: .8125rem; }
 .steps li { margin: 0 !important; } .steps .on { color: var(--sl-color-white); } .steps .on span:first-of-type { color: var(--good); font-weight: 700; } .steps .off { color: var(--sl-color-gray-3); }
 .check .meta .steps { margin: 0 0 0 auto !important; }
-/* a long name of a rule takes two lines */
-.sl-markdown-content :is(h2, h3), .sl-markdown-content .sl-heading-wrapper { line-height: 1.3; }
+/* a long name of a rule takes two lines: their height comes from the wrapper */
+.sl-markdown-content .sl-heading-wrapper { line-height: 1.4; } .sl-heading-wrapper.level-h2 { font-size: 1.25rem; } .sl-heading-wrapper.level-h3 { font-size: 1.0625rem; }
