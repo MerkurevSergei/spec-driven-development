@@ -32,8 +32,8 @@ for (const lang of ['en', 'ru']) {
     fs.mkdirSync(`${docs}/${root}overview`, { recursive: true });
     fs.writeFileSync(`${docs}/${root}overview/${name}.md`, `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(lead)}\n---\n\n${links}`);
   }
-  page(`${root}index`, { title: t.title, description: t.description(rules.length), tableOfContents: false }, ['Home'],
-    [t.lead(rules.length, withLevel(rules, 'unchecked')), t.guide, t.russianOnly, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
+  page(`${root}index`, { title: t.title, description: t.description(rules.length), tableOfContents: false }, ['Home', 'Shown'],
+    [t.lead(rules.length, withLevel(rules, 'unchecked')), t.guide, t.russianOnly, `<Shown lang="${lang}" />`, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
   for (const section of sections) {
     const all = rulesOf(section), { title, purpose } = section[lang];
     const levels = Object.fromEntries(['error', 'question', 'unchecked'].map((level) => [level, withLevel(all, level)]));
@@ -41,8 +41,8 @@ for (const lang of ['en', 'ru']) {
       `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
       t.levels,
       t.card,
-      `<Shown section="${section.id}" lang="${lang}" />`,
       `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} lang="${lang}" />`,
+      `<Shown section="${section.id}" lang="${lang}" />`,
       `<Groups section="${section.id}" lang="${lang}" />`,
     ].join('\n\n'));
     for (const group of section.groups) {
