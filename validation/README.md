@@ -20,7 +20,7 @@ pip install https://github.com/MerkurevSergei/spec-driven-development/archive/<c
 
 `pip` keeps the installed package while its version is the same. After a change of the commit, use a new environment or `pip install --force-reinstall --no-deps <address>`.
 
-The rules in JavaScript are called with `javascript.check(text, only={"title-first"})`. They need Node.js: the one of the system, or the package from `spec-validation[node] @ <the same address>`.
+The rules in JavaScript are called with `javascript.check(text, only={"fmt_document-starts-with-title"})`. They need Node.js: the one of the system, or the package from `spec-validation[node] @ <the same address>`.
 
 To show the settings to people, take the rules from `rules.all_rules()`: section, title, level, kinds of documents and the address of the card. `read_settings(folder, paths_of_documents).of(path).choice(id)` tells what `rules.ini` says about a rule: `on`, `off` or `unset`, when only `all` works for it.
 
@@ -31,7 +31,7 @@ Some mistakes show only when the rules run: a row that never happens, a rule tha
 A document that is not an object, next to objects, gets a remark from "Object": turn its rules off.
 
 ```
-Отправка.md: question: местоимение «его»: назвать предмет: Курьер привозит его покупателю. [no-pronouns]
+Отправка.md: question: местоимение «его»: назвать предмет: Курьер привозит его покупателю. [text_no-pronouns]
 ```
 
 The name in brackets is the name of the check. Search for it: `wording.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py`, `names.py` and `questions.py` has the rule, `catalog/` has the example.

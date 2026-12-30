@@ -68,7 +68,7 @@ def build(objects: Specification, silent: Mapping[str, frozenset[str]] | None = 
 
 
 def _groups(one: Object, objects: Specification, silent: frozenset[str]) -> list[Group]:
-    if "defaults-keep-invariants" not in silent:
+    if "model_defaults-keep-invariants" not in silent:
         _check_defaults(one, objects)
     methods = one.methods.values()
     return [_data(one, objects), *(_MethodCases(one, m, objects, silent).group() for m in methods)]
@@ -81,7 +81,7 @@ def _check_defaults(one: Object, objects: Specification) -> None:
         raise SpecError(
             f"{one.name}: значения по умолчанию нарушают инвариант «{rule.rule}»; "
             "задайте их после «=» в колонке Тип",
-            "defaults-keep-invariants",
+            "model_defaults-keep-invariants",
         )
 
 
@@ -130,7 +130,7 @@ class _MethodCases:
         # before it are already done. Steps are not here: they have «Компенсация».
         self.can_leave = (
             method.kind == "решения"
-            and "refusal-changes-nothing" not in silent
+            and "behavior_refusal-changes-nothing" not in silent
             and any(isinstance(part, Call) for node in actions_of(method) for part in walk(node))
         )
 
@@ -150,8 +150,8 @@ class _MethodCases:
     def _not_reached(self, rule: str, text: str) -> None:
         """No input gives this row. An example can show the row instead, or the rule is off and it has no case."""
         shown = any(example.rule == rule for example in self.method.examples)
-        if not shown and "reachable-row" not in self.silent:
-            raise SpecError(f"{self.where}: {text}", "reachable-row")
+        if not shown and "behavior_reachable-row" not in self.silent:
+            raise SpecError(f"{self.where}: {text}", "behavior_reachable-row")
 
     def _decisions(self) -> None:
         for index, row in enumerate(self.method.rows):
@@ -187,7 +187,7 @@ class _MethodCases:
                     f"{self.where}: метод отказывает, {why}, а сделанное остаётся: {', '.join(left)}. "
                     f"{self._shown_input(found)}. Поставьте выше строку с ответом «Ошибка»; если это "
                     "должно остаться, назовите действия в ней",
-                    "refusal-changes-nothing",
+                    "behavior_refusal-changes-nothing",
                 ) from None
 
     def _shown_input(self, found: Input) -> str:
@@ -206,7 +206,7 @@ class _MethodCases:
         everything = self.search.for_steps(self.object, self.method)
         if everything is None:
             text = "не подобрать состояние, где все шаги выполняются"
-            raise SpecError(f"{self.where}: {text}", "reachable-row")
+            raise SpecError(f"{self.where}: {text}", "behavior_reachable-row")
         order = ", ".join(f"{row.step} {row.rule}" for row in rows)
         self._add("ВсеШаги", f"Все шаги по порядку: {order}", everything)
         for index, row in enumerate(rows):
@@ -240,7 +240,7 @@ class _MethodCases:
                 raise SpecError(
                     f"{self.where}: Примеры: пример {number} к правилу «{example.rule}» "
                     f"нарушает {describe.rule(broken)}",
-                    "example-keeps-limits",
+                    "example_keeps-limits",
                 )
             row = next(row for row in self.method.rows if row.rule == example.rule)
             about = f"Пример {number} к правилу {example.rule} → {describe.outcome(row)}"

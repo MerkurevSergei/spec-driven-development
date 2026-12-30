@@ -5,7 +5,7 @@
 
     [Задача.md]
     all = tests
-    no-pronouns = off
+    text_no-pronouns = off
 
 The word names the last step where the rule stops the work. `[rules]` is about every document, the section of a
 document makes it more exact, `*` is any text in a path. `all` is every rule: it cancels what the sections before

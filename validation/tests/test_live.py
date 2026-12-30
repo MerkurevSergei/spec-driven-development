@@ -60,15 +60,15 @@ class Live(unittest.TestCase):
 
             with ZipFile(Path(folder, "scripts.zip")) as archive:
                 archive.extractall(folder)
-            self.assertEqual(alone("heading-levels", "##### Решения"), ("1\n", ""))
+            self.assertEqual(alone("fmt_heading-levels", "##### Решения"), ("1\n", ""))
             # the site loads the dictionary when it sees this error
             self.assertIn(
                 "ModuleNotFoundError: No module named 'pymorphy3'",
-                alone("no-pronouns", "Его.")[1],
+                alone("text_no-pronouns", "Его.")[1],
             )
             with ZipFile(Path(folder, "dictionary.zip")) as archive:
                 archive.extractall(folder)
-            self.assertEqual(alone("no-pronouns", "Сложить его с зоной."), ("1\n", ""))
+            self.assertEqual(alone("text_no-pronouns", "Сложить его с зоной."), ("1\n", ""))
 
 
 if __name__ == "__main__":

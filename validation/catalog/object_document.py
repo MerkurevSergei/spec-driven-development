@@ -77,7 +77,7 @@ EXAMPLES = "| Правило | Реквизиты | Параметры |\n|---|-
 
 CHECKS = [
     Check(
-        "title-first",
+        "fmt_document-starts-with-title",
         where="any",
         en=(
             "The document starts with a title",
@@ -109,7 +109,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "title-matches-file",
+        "fmt_document-title-matches-file",
         where="any",
         en=(
             "The title matches the file name",
@@ -127,7 +127,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "document-description",
+        "fmt_document-description",
         where="any",
         en=(
             "A document has a description under the title",
@@ -154,7 +154,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-repeated-empty-lines",
+        "fmt_no-repeated-empty-lines",
         where="any",
         en=(
             "Empty lines do not repeat",
@@ -174,7 +174,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "type-description",
+        "fmt_type-description",
         en=(
             "A type has a description under the heading",
             "The description holds a definition of the type, for example “Stages of a task”.",
@@ -195,7 +195,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "method-description",
+        "fmt_method-description",
         en=(
             "A method has a description under the heading",
             "The description names the action of the method, for example “Mark the task as done and record the closing date”.",
@@ -216,7 +216,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-sections",
+        "fmt_known-sections",
         en=(
             "The names of sections follow the standard",
             "The standard has no section “Behaviour”. The behaviour of an object belongs to the section “Methods”.",
@@ -232,7 +232,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "section-order",
+        "fmt_section-order",
         en=(
             "The order of sections follows the standard",
             "The order: data, methods, types, technical part.",
@@ -267,7 +267,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "required-sections",
+        "fmt_required-sections",
         en=(
             "The document has the required sections",
             "Without the technical part it is not known where the code is.",
@@ -292,7 +292,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "module-is-named",
+        "model_module-is-named",
         en=(
             "The module file is given",
             "The tests look for the class of the object in this file.",
@@ -311,7 +311,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "full-rows",
+        "fmt_table-full-rows",
         en=(
             "A row has as many cells as the table has columns",
             "The value “Closed” has no description.",
@@ -327,7 +327,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-empty-cells",
+        "fmt_table-no-empty-cells",
         en=(
             "A table has no empty cells",
             "If there is no value, the cell holds a dash: `—`. An empty cell can mean an omission.",
@@ -342,7 +342,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "object-once",
+        "model_object-described-once",
         en=(
             "An object is described once",
             "The document Архив/Задача.md repeats the name of Задача.md.",
@@ -360,7 +360,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "text-in-tables",
+        "fmt_text-in-tables",
         en=(
             "Text is allowed only under a heading, as one paragraph",
             "A paragraph under a heading is an explanation for people. The facts about an object go into tables.",
@@ -380,7 +380,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "heading-levels",
+        "fmt_heading-levels",
         en=(
             "A document has at most four levels of headings",
             "The standard gives no meaning to the fifth level.",
@@ -396,7 +396,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-subsections",
+        "fmt_known-subsections",
         en=(
             "The names of subsections follow the standard",
             "The data section cannot have a subsection “Правила” (rules).",
@@ -412,7 +412,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "one-table-per-part",
+        "fmt_one-table-per-part",
         en=(
             "Every part has at most one table",
             "A second table needs its own heading.",
@@ -437,7 +437,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "method-has-rules",
+        "fmt_method-has-rules",
         en=(
             "A method has at least one rule",
             "A method without rules defines neither actions nor an answer.",
@@ -461,7 +461,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "tables-in-items",
+        "fmt_method-items",
         en=(
             "A method with examples has two items",
             "Each table needs its own heading.",
@@ -485,7 +485,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "examples-table",
+        "fmt_method-examples-only",
         en=(
             "The item “Примеры” (examples) holds only examples",
             "A second table of decisions replaces the first one without a warning.",
@@ -501,7 +501,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "code-in-technical-part",
+        "model_code-in-technical-part",
         en=(
             "Names from the code are only in the technical part",
             "The rest of the document is read without knowing the code.",
@@ -518,7 +518,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "no-repeated-rows",
+        "behavior_no-repeated-rows",
         en=("A rule is written once", "The method “Close” already has the same row."),
         ru=(
             "Правило записано один раз",
@@ -533,7 +533,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "link-file-exists",
+        "fmt_link-file-exists",
         en=("The linked file exists", "The document is in the folder Интеграции/."),
         ru=("Файл по ссылке существует", "Документ находится в папке Интеграции/."),
         example=change(
@@ -548,7 +548,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "link-heading-exists",
+        "fmt_link-heading-exists",
         en=("The linked heading exists", "The document has no heading “Statuses”."),
         ru=("Заголовок по ссылке существует", "В документе нет заголовка «Статусы»."),
         example=change(
@@ -563,7 +563,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "linked-heading-is-unique",
+        "fmt_linked-heading-is-unique",
         en=(
             "A linked heading is not repeated",
             "The document has two headings “Реквизиты”: of the task and of its part.",
@@ -585,7 +585,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "no-html-anchors",
+        "fmt_no-html-anchors",
         en=(
             "A link leads to a heading, not to an HTML anchor",
             "Some editors, such as Obsidian, do not support HTML anchors.",
@@ -606,7 +606,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "links-in-type-column",
+        "fmt_field-links-in-type-column",
         en=(
             "In a table of fields only the column “Тип” (type) has links",
             "A description is plain text.",
@@ -623,7 +623,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "no-links-to-changes",
+        "fmt_no-links-to-changes",
         en=(
             "A document does not link to proposed changes",
             "The file of a change is deleted when the change is done.",
@@ -640,7 +640,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "known-kind",
+        "fmt_known-document-kind",
         en=(
             "The kind of the document is in the list of allowed kinds",
             "The kind decides which sections the document needs.",
@@ -656,7 +656,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-properties",
+        "fmt_known-properties",
         en=(
             "The properties of the document are in the list of allowed ones",
             "A property with a typo in its name would look missing.",
@@ -673,7 +673,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "module-exists",
+        "model_module-exists",
         en=(
             "The module file exists",
             "The project has the file задача.py, not задачи.py.",
@@ -686,7 +686,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "external-folder",
+        "model_external-folder",
         en=(
             "Documents of external objects are in the folder “Интеграции” (integrations)",
             "The folder Интеграции/ shows which systems the project depends on.",
@@ -707,7 +707,7 @@ CHECKS = [
         where="external",
     ),
     Check(
-        "external-has-method",
+        "model_external-has-method",
         en=(
             "An external object has a method",
             "Without a method the object cannot be called.",
@@ -727,7 +727,7 @@ CHECKS = [
         where="external",
     ),
     Check(
-        "external-only-headers",
+        "model_external-no-tables",
         en=(
             "A method of an external object has no tables",
             "The specification does not describe how an external system works inside.",
@@ -750,7 +750,7 @@ CHECKS = [
         where="external",
     ),
     Check(
-        "external-properties",
+        "model_external-no-storage",
         en=(
             "An external object has no property “Хранение” (storage)",
             "An external system keeps its data itself.",
@@ -776,7 +776,7 @@ CHECKS = [
         where="external",
     ),
     Check(
-        "external-module-folder",
+        "model_external-module-folder",
         en=(
             "The module of an external object is in the folder “интеграции” (integrations)",
             "The folder код/интеграции/ holds the code that talks to external systems.",
@@ -796,7 +796,7 @@ CHECKS = [
         where="external",
     ),
     Check(
-        "no-work-status",
+        "fmt_no-work-status",
         en=(
             "The specification has no statuses of work",
             "The document says how the system must work, and not who does what now.",
@@ -813,7 +813,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "change-file-place",
+        "fmt_change-in-own-folder",
         en=(
             "A proposed change is in its own folder",
             "Next to the documents the change reads like a second document of the object.",
@@ -833,7 +833,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "change-names-its-place",
+        "fmt_change-names-its-place",
         en=(
             "The heading of a change links to the changed part",
             "Without the link it is not known which document changes.",
@@ -852,7 +852,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "change-action",
+        "fmt_change-action",
         en=(
             "Every row has a kind of change",
             "The kind says what to do with the row of the document.",
@@ -871,7 +871,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "change-target-exists",
+        "fmt_change-target-exists",
         en=(
             "The changed rule exists",
             "The method “Close” has no rule “Opening”. A new rule needs “Добавить” (add).",
@@ -890,7 +890,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "moved-rows-are-removed",
+        "fmt_change-moved-rows-removed",
         en=(
             "A moved row is removed from the change",
             "The document already has this text.",
@@ -909,7 +909,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "empty-change-is-removed",
+        "fmt_change-done-removed",
         en=(
             "A finished change is deleted",
             "All its rows are already in the document.",
@@ -935,7 +935,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "new-version-file",
+        "fmt_change-new-version-folder",
         en=(
             "The new version of a whole document stands next to the document",
             "The current version stays in force until the work is finished.",

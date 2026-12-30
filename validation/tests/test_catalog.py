@@ -30,15 +30,23 @@ FILES = {  # where the remarks of a script are made
         "cases/interpreter.py",
     ],
 }
+PREFIX = {  # the first word of a rule says where it stands on the site
+    "format": "fmt",
+    "wording": "text",
+    "model": "model",
+    "behavior": "behavior",
+    "data": "data",
+    "examples": "example",
+}
 PAGES = {name: {check.id for check in checks if check.checked} for name, checks in SCRIPTS.items()}
 
 
 def names_in_code(script: str) -> set[str]:
-    """Names of the remarks: every text like `known-types` and the first argument of error(…), question(…), note(…)."""
+    """Names of the remarks: every text like `model_known-types` and the first argument of error(…), question(…), note(…)."""
     names = set(javascript.RULES) if script == "object" else set()
     for file in FILES[script]:
         for node in ast.walk(ast.parse((ROOT / file).read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Constant) and re.fullmatch("[a-z]+(-[a-z]+)+", str(node.value)):
+            if isinstance(node, ast.Constant) and re.fullmatch("[a-z]+_[a-z]+(-[a-z]+)+", str(node.value)):
                 names.add(str(node.value))
             elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant):
                 function = getattr(node.func, "attr", getattr(node.func, "id", ""))
@@ -48,6 +56,12 @@ def names_in_code(script: str) -> set[str]:
 
 
 class Catalog(unittest.TestCase):
+    def test_a_name_starts_with_the_prefix_of_its_section(self) -> None:
+        for section in SECTIONS:
+            for id in " ".join(group.rules for group in section.groups).split():
+                with self.subTest(id=id):
+                    self.assertRegex(id, rf"^{PREFIX[section.id]}_[a-z]+(-[a-z]+)*$")
+
     def test_every_example_shows_its_rule(self) -> None:
         for name, checks in SCRIPTS.items():
             for check in checks:
@@ -76,9 +90,9 @@ class Catalog(unittest.TestCase):
                                 report.add(one)
                     found = {note.id for note in (*report.errors, *report.questions)}
                     if (
-                        check.id == "required-sections"
+                        check.id == "fmt_required-sections"
                     ):  # without its last section it is not an object any more
-                        found -= {"typing-slips"}
+                        found -= {"text_typing-slips"}
                     self.assertLessEqual(found, own)
 
     def test_every_remark_has_a_page_and_every_page_has_a_remark(self) -> None:

@@ -35,21 +35,21 @@
 
 | Правило INCOSE | Правило стандарта |
 |---|---|
-| R4 Defined Terms | `one-definition` |
-| R6 Common Units of Measure | `unit-is-named` |
-| R7 Vague Terms | `no-vague-words`, `exact-amount` |
-| R8 Escape Clauses | `no-escape-clauses` |
-| R9 Open-ended Clauses | `closed-list` |
-| R13 Correct Spelling | `spelling` |
-| R16 Use of "Not" | `no-double-negation` |
-| R24 Pronouns | `no-pronouns` |
-| R26 Absolutes | `no-absolutes` |
-| R30 Unique Expression | `no-repeats` |
-| R32 Universal Qualification | `each-not-all` |
-| R33 Range of Values | `range-ends` |
-| R34 Measurable Performance | `measure-has-limit` |
-| R35 Temporal Dependencies | `exact-time` |
-| R37 Acronyms, R38 Abbreviations | `short-forms-explained` |
+| R4 Defined Terms | `model_term-defined-once` |
+| R6 Common Units of Measure | `text_unit-is-named` |
+| R7 Vague Terms | `text_no-vague-words`, `text_exact-amount` |
+| R8 Escape Clauses | `text_no-escape-clauses` |
+| R9 Open-ended Clauses | `text_closed-list` |
+| R13 Correct Spelling | `text_spelling` |
+| R16 Use of "Not" | `text_no-double-negation` |
+| R24 Pronouns | `text_no-pronouns` |
+| R26 Absolutes | `text_no-absolutes` |
+| R30 Unique Expression | `text_no-repeats` |
+| R32 Universal Qualification | `text_each-not-all` |
+| R33 Range of Values | `text_range-ends` |
+| R34 Measurable Performance | `text_measure-has-limit` |
+| R35 Temporal Dependencies | `text_exact-time` |
+| R37 Acronyms, R38 Abbreviations | `model_short-forms-explained` |
 
 ## Список источников
 

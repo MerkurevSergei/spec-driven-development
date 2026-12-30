@@ -53,7 +53,7 @@ class Settings(unittest.TestCase):
             ("tests", [1, 1, 1]),
         ):
             with self.subTest(word=word):
-                self.assertEqual(self.codes(f"known-sections = {word}", SECTIONS), codes)
+                self.assertEqual(self.codes(f"fmt_known-sections = {word}", SECTIONS), codes)
                 self.assertEqual(self.written, codes[2] == 0)
 
     def test_a_project_goes_step_by_step(self) -> None:
@@ -67,30 +67,30 @@ class Settings(unittest.TestCase):
 
     def test_rules_are_turned_on_one_by_one(self) -> None:
         both = SECTIONS.replace("| Модуль |", "| Файл |")
-        code, out = self.run_steps("all = off\nknown-sections = check", both)[CHECK]
+        code, out = self.run_steps("all = off\nfmt_known-sections = check", both)[CHECK]
         self.assertEqual((code, out.count("error:")), (1, 1))
-        self.assertIn("[known-sections]", out)
+        self.assertIn("[fmt_known-sections]", out)
         self.assertIn("Включено правил: 1 из ", out)
 
     def test_a_rule_of_the_text_does_not_start_the_next_steps(self) -> None:
-        self.assertIn("выключен", self.run_steps("all = check\nno-pronouns = tests")[CASES][1])
+        self.assertIn("выключен", self.run_steps("all = check\ntext_no-pronouns = tests")[CASES][1])
 
     def test_what_is_off_is_named(self) -> None:
-        out = self.run_steps("no-pronouns = off\nlength-limit = off")[CHECK][1]
-        self.assertIn("Выключено правил: 2 (length-limit, no-pronouns)\n", out)
+        out = self.run_steps("text_no-pronouns = off\ntext_sentence-length = off")[CHECK][1]
+        self.assertIn("Выключено правил: 2 (text_no-pronouns, text_sentence-length)\n", out)
 
     def test_a_step_that_can_not_go_on_says_why(self) -> None:
-        steps = self.run_steps("known-types = off", UNKNOWN_TYPE)
+        steps = self.run_steps("model_known-types = off", UNKNOWN_TYPE)
         self.assertEqual([code for code, _ in steps.values()], [0, 1, 1])
         self.assertIn(
-            "«Логическое» [known-types] (правило выключено, но без этого места",
+            "«Логическое» [model_known-types] (правило выключено, но без этого места",
             steps[CASES][1],
         )
 
     def test_a_row_without_an_input_has_no_case_when_the_rule_is_off(self) -> None:
         self.assertEqual(self.codes("", NOT_REACHED), [0, 1, 1])
-        self.assertIn("[reachable-row]", self.run_steps("", NOT_REACHED)[CASES][1])
-        steps = self.run_steps("reachable-row = off", NOT_REACHED)
+        self.assertIn("[behavior_reachable-row]", self.run_steps("", NOT_REACHED)[CASES][1])
+        steps = self.run_steps("behavior_reachable-row = off", NOT_REACHED)
         self.assertEqual([code for code, _ in steps.values()], [0, 0, 0])
         self.assertNotIn("База:", steps[CASES][1])
 
@@ -98,10 +98,10 @@ class Settings(unittest.TestCase):
         several = SECTIONS.replace("| Модуль |", "| Файл |").replace("Булево = Ложь", "Логическое = Ложь")
         _, out = self.run_steps("", several)[CHECK]
         for rule in (
-            "known-sections",
-            "known-properties",
-            "module-is-named",
-            "known-types",
+            "fmt_known-sections",
+            "fmt_known-properties",
+            "model_module-is-named",
+            "model_known-types",
         ):
             with self.subTest(rule=rule):
                 self.assertEqual(out.count(f"[{rule}]"), 1)
@@ -138,17 +138,17 @@ class Settings(unittest.TestCase):
         for text, says in (
             (
                 "[rules]\nno-pronoun = off",
-                "правила «no-pronoun» нет; может быть, «no-pronouns»?",
+                "правила «no-pronoun» нет; может быть, «text_no-pronouns»?",
             ),
             (
-                "[rules]\nno-pronouns = on",
+                "[rules]\ntext_no-pronouns = on",
                 "слово «on» неизвестно: бывают off, check, cases, tests",
             ),
             (
-                "[rules]\nno-pronouns = off\nno-pronouns = check",
-                "«no-pronouns» записано дважды",
+                "[rules]\ntext_no-pronouns = off\ntext_no-pronouns = check",
+                "«text_no-pronouns» записано дважды",
             ),
-            ("[rules]\nno-pronouns", "строка 2: нужно «правило = слово»"),
+            ("[rules]\ntext_no-pronouns", "строка 2: нужно «правило = слово»"),
             ("[steps]\ncheck = off", "раздел \\[steps\\]: такого документа нет"),
             (
                 "[Задачи.md]\nall = off",
@@ -158,7 +158,7 @@ class Settings(unittest.TestCase):
                 "[Правила/*]\nall = off",
                 "раздел \\[Правила/\\*\\]: такого документа нет",
             ),
-            ("no-pronouns = off", "первая строка — \\[rules\\]"),
+            ("text_no-pronouns = off", "первая строка — \\[rules\\]"),
         ):
             with self.subTest(text=text), tempfile.TemporaryDirectory() as folder:
                 Path(folder, "rules.ini").write_text(text, encoding="utf-8")
@@ -167,10 +167,10 @@ class Settings(unittest.TestCase):
 
     def test_a_comment_and_a_mark_of_windows_are_fine(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            text = "[rules]\r\n# в описаниях можно\r\nno-pronouns = off  # пока\r\n"
+            text = "[rules]\r\n# в описаниях можно\r\ntext_no-pronouns = off  # пока\r\n"
             Path(folder, "rules.ini").write_text(text, encoding="utf-8-sig", newline="")
             self.assertEqual(
-                read_settings(Path(folder), []).of("Задача.md").last_step("no-pronouns"),
+                read_settings(Path(folder), []).of("Задача.md").last_step("text_no-pronouns"),
                 "off",
             )
 
@@ -200,12 +200,12 @@ class OfDocuments(unittest.TestCase):
         """The words for all rules and for one of them."""
         self.write("rules.ini", text)
         rules = read_settings(self.folder, ["Задача.md", "Правила/Скидка.md"]).of(document)
-        return rules.all, rules.last_step("known-types")
+        return rules.all, rules.last_step("model_known-types")
 
     def test_a_section_makes_the_common_words_more_exact(self) -> None:
-        common = "[rules]\nall = check\nknown-types = off\n"
+        common = "[rules]\nall = check\nmodel_known-types = off\n"
         self.assertEqual(self.words(common), ("check", "off"))
-        self.assertEqual(self.words(common + "[Задача.md]\nknown-types = cases"), ("check", "cases"))
+        self.assertEqual(self.words(common + "[Задача.md]\nmodel_known-types = cases"), ("check", "cases"))
         self.assertEqual(self.words(common + "[Задача.md]\nall = tests"), ("tests", "tests"))
         self.assertEqual(self.words(common + "[Правила/*]\nall = tests"), ("check", "off"))
         self.assertEqual(self.words("[Правила/*]\nall = off", "Правила/Скидка.md"), ("off", "off"))
@@ -213,13 +213,15 @@ class OfDocuments(unittest.TestCase):
     def test_a_rule_that_the_file_does_not_name(self) -> None:
         self.write(
             "rules.ini",
-            "[rules]\nall = off\ntitle-first = check\nno-pronouns = off\n[Счёт.md]\nall = cases",
+            "[rules]\nall = off\nfmt_document-starts-with-title = check\ntext_no-pronouns = off\n[Счёт.md]\nall = cases",
         )
         settings = read_settings(self.folder, ["Счёт.md"])
-        named = {"title-first": "on", "no-pronouns": "off", "no-stubs": "unset"}
+        named = {"fmt_document-starts-with-title": "on", "text_no-pronouns": "off", "text_no-stubs": "unset"}
         self.assertEqual({rule: settings.of("").choice(rule) for rule in named}, named)
-        self.assertEqual(settings.of("").choice("title-first", "cases"), "off")
-        self.assertEqual(settings.of("Счёт.md").choice("title-first"), "unset")  # `all` starts it again
+        self.assertEqual(settings.of("").choice("fmt_document-starts-with-title", "cases"), "off")
+        self.assertEqual(
+            settings.of("Счёт.md").choice("fmt_document-starts-with-title"), "unset"
+        )  # `all` starts it again
 
     def test_the_name_of_a_document_is_stronger_than_a_pattern(self) -> None:
         text = "[Правила/Скидка.md]\nall = tests\n[*]\nall = off\n[Правила/*]\nall = check"
@@ -287,11 +289,11 @@ class OfDocuments(unittest.TestCase):
         self.assertIn("1 documents: 0 errors", self.run_step(check_main, "Задача.md")[1])
         code, out = self.run_step(generation_main, "Задача.md")
         self.assertEqual(code, 1)
-        self.assertIn("«Слова» [known-types] (на этот документ ссылаются", out)
+        self.assertIn("«Слова» [model_known-types] (на этот документ ссылаются", out)
 
     def test_a_section_for_proposed_changes_stays_without_them(self) -> None:
         for section in ("предлагаемые-изменения/*", "предлагаемые-изменения/*.md"):
-            self.write("rules.ini", f"[{section}]\nno-questions = off\n")
+            self.write("rules.ini", f"[{section}]\ntext_no-questions = off\n")
             for step in (check_main, cases_main, generation_main):
                 with self.subTest(section=section, step=step.__module__):
                     self.assertEqual(self.run_step(step)[0], 0)
@@ -299,7 +301,7 @@ class OfDocuments(unittest.TestCase):
             "предлагаемые-изменения",
             "предлагаемые-изменения/",
         ):  # these would do nothing
-            self.write("rules.ini", f"[{section}]\nno-questions = off\n")
+            self.write("rules.ini", f"[{section}]\ntext_no-questions = off\n")
             self.assertIn(
                 "может быть, «предлагаемые-изменения/*.md»?",
                 self.run_step(check_main)[1],

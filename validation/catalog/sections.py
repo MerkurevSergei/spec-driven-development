@@ -54,7 +54,7 @@ SECTIONS = [
                     "Заголовок и описание документа",
                     "Требования к заголовку документа, имени файла и описанию.",
                 ),
-                rules="title-first title-matches-file document-description",
+                rules="fmt_document-starts-with-title fmt_document-title-matches-file fmt_document-description",
             ),
             Group(
                 "sections",
@@ -67,7 +67,7 @@ SECTIONS = [
                     "Разделы",
                     "Требования к составу и порядку разделов и подразделов.",
                 ),
-                rules="required-sections known-sections section-order known-subsections",
+                rules="fmt_required-sections fmt_known-sections fmt_section-order fmt_known-subsections",
             ),
             Group(
                 "fields",
@@ -80,8 +80,8 @@ SECTIONS = [
                     "Реквизиты и инварианты",
                     "Требования к записи реквизитов, ограничений и инвариантов.",
                 ),
-                rules="links-in-type-column constraint-starts-with-comparison limit-text-in-quotes"
-                " invariant-error-text",
+                rules="fmt_field-links-in-type-column fmt_constraint-starts-with-comparison fmt_constraint-error-in-quotes"
+                " fmt_invariant-error-text",
             ),
             Group(
                 "methods",
@@ -91,7 +91,7 @@ SECTIONS = [
                     "Requirements for the header, the table, and the examples of a method.",
                 ),
                 ru=("Методы", "Требования к заголовку, таблице и примерам метода."),
-                rules="method-header method-description method-has-rules tables-in-items decision-columns action-does-something examples-table",
+                rules="fmt_method-header-brackets fmt_method-description fmt_method-has-rules fmt_method-items fmt_method-table-columns fmt_action-does-something fmt_method-examples-only",
             ),
             Group(
                 "nested-types",
@@ -104,7 +104,7 @@ SECTIONS = [
                     "Типы и перечисления",
                     "Требования к записи вложенных типов и списков значений.",
                 ),
-                rules="type-description nested-type-items list-property-name",
+                rules="fmt_type-description fmt_nested-type-has-fields fmt_enum-property-name",
             ),
             Group(
                 "technical",
@@ -117,7 +117,7 @@ SECTIONS = [
                     "Техническое соответствие",
                     "Требования к свойствам и виду документа.",
                 ),
-                rules="known-properties known-kind",
+                rules="fmt_known-properties fmt_known-document-kind",
             ),
             Group(
                 "headings",
@@ -130,7 +130,7 @@ SECTIONS = [
                     "Заголовки, пояснения и пустые строки",
                     "Требования к уровням заголовков, тексту под заголовком и пустым строкам.",
                 ),
-                rules="heading-levels text-in-tables no-repeated-empty-lines",
+                rules="fmt_heading-levels fmt_text-in-tables fmt_no-repeated-empty-lines",
             ),
             Group(
                 "tables",
@@ -143,7 +143,7 @@ SECTIONS = [
                     "Таблицы",
                     "Требования к числу таблиц, колонкам и строкам.",
                 ),
-                rules="one-table-per-part field-columns full-rows no-empty-cells",
+                rules="fmt_one-table-per-part fmt_data-table-columns fmt_table-full-rows fmt_table-no-empty-cells",
             ),
             Group(
                 "expressions",
@@ -156,7 +156,7 @@ SECTIONS = [
                     "Условия и обозначения",
                     "Требования к записи условий, имён и дат в ячейке таблицы.",
                 ),
-                rules="condition-is-yes-or-no no-calls-in-conditions no-not-before-comparison known-notation capital-names date-format",
+                rules="fmt_condition-is-yes-or-no fmt_no-calls-in-conditions fmt_no-not-before-comparison fmt_expression-known-notation fmt_capital-names fmt_date-format",
             ),
             Group(
                 "links",
@@ -166,7 +166,7 @@ SECTIONS = [
                     "Requirements for the notation and the address of a link.",
                 ),
                 ru=("Ссылки", "Требования к записи и адресу ссылки."),
-                rules="link-file-exists link-heading-exists linked-heading-is-unique no-html-anchors no-links-to-changes",
+                rules="fmt_link-file-exists fmt_link-heading-exists fmt_linked-heading-is-unique fmt_no-html-anchors fmt_no-links-to-changes",
             ),
             Group(
                 "proposed-changes",
@@ -179,8 +179,8 @@ SECTIONS = [
                     "Предлагаемые изменения",
                     "Требования к описанию изменения, которого ещё нет в коде.",
                 ),
-                rules="no-work-status change-file-place change-names-its-place change-action change-target-exists"
-                " moved-rows-are-removed empty-change-is-removed new-version-file",
+                rules="fmt_no-work-status fmt_change-in-own-folder fmt_change-names-its-place fmt_change-action fmt_change-target-exists"
+                " fmt_change-moved-rows-removed fmt_change-done-removed fmt_change-new-version-folder",
             ),
         ],
     ),
@@ -199,7 +199,7 @@ SECTIONS = [
                     "Количество и обобщения",
                     "Требования к указанию точного количества.",
                 ),
-                rules="each-not-all name-after-each exact-amount no-absolutes",
+                rules="text_each-not-all text_name-after-each text_exact-amount text_no-absolutes",
             ),
             Group(
                 "measures",
@@ -211,7 +211,7 @@ SECTIONS = [
                     "Величины, сроки и сравнения",
                     "Требования к указанию границы, единицы измерения и срока.",
                 ),
-                rules="measure-has-limit range-ends unit-is-named percent-of-what exact-time full-comparison",
+                rules="text_measure-has-limit text_range-ends text_unit-is-named text_percent-of-what text_exact-time text_full-comparison",
             ),
             Group(
                 "ambiguous-expressions",
@@ -223,7 +223,7 @@ SECTIONS = [
                     "Неоднозначные выражения",
                     "Требования к точным названиям и условиям, к полным перечням.",
                 ),
-                rules="no-vague-words no-escape-clauses closed-list no-pronouns exact-reference",
+                rules="text_no-vague-words text_no-escape-clauses text_closed-list text_no-pronouns text_exact-reference",
             ),
             Group(
                 "sentence-structure",
@@ -235,20 +235,20 @@ SECTIONS = [
                     "Построение предложений",
                     "Требования к форме и длине предложения.",
                 ),
-                rules="no-questions length-limit",
+                rules="text_no-questions text_sentence-length",
             ),
             Group(
                 "spelling-and-style",
                 en=(
                     "Spelling and style",
-                    "Requirements for spelling and complete text.",
+                    "Requirements for text_spelling and complete text.",
                 ),
                 ru=(
                     "Правописание и стиль",
                     "Требования к правописанию и полноте текста.",
                 ),
-                rules="no-stubs paired-marks typing-slips spelling impersonal no-double-negation no-history"
-                " no-repeats",
+                rules="text_no-stubs text_paired-marks text_typing-slips text_spelling text_impersonal text_no-double-negation text_no-history"
+                " text_no-repeats",
             ),
         ],
     ),
@@ -273,7 +273,7 @@ SECTIONS = [
                     "Термины и сокращения",
                     "Требования к определению и использованию термина и сокращения.",
                 ),
-                rules="definition-says-what one-definition term-is-used short-forms-explained",
+                rules="model_definition-says-what model_term-defined-once model_term-is-used model_short-forms-explained",
             ),
             Group(
                 "unique-names",
@@ -285,8 +285,8 @@ SECTIONS = [
                     "Уникальность имён",
                     "Требования к именам: одно имя обозначает один предмет.",
                 ),
-                rules="object-once one-type-one-document one-type-one-heading no-repeated-names unique-methods"
-                " parameter-not-a-field",
+                rules="model_object-described-once model_type-one-document model_type-one-heading model_no-repeated-names model_method-names-unique"
+                " model_parameter-not-a-field",
             ),
             Group(
                 "object-boundaries",
@@ -298,7 +298,7 @@ SECTIONS = [
                     "Границы объекта",
                     "Требования к распределению данных и методов между объектами.",
                 ),
-                rules="own-fields-only nested-type-owner invariant-own-fields",
+                rules="model_method-changes-own-object model_nested-type-owner model_invariant-own-fields",
             ),
             Group(
                 "external-objects",
@@ -310,14 +310,14 @@ SECTIONS = [
                     "Внешние объекты",
                     "Требования к описанию систем за пределами проекта.",
                 ),
-                rules="external-folder external-has-method external-only-headers external-properties"
-                " external-module-folder",
+                rules="model_external-folder model_external-has-method model_external-no-tables model_external-no-storage"
+                " model_external-module-folder",
             ),
             Group(
                 "types",
                 en=("Data types", "Requirements for giving the type of a value."),
                 ru=("Типы данных", "Требования к указанию типа значения."),
-                rules="known-types sized-number link-target-exists one-list-once",
+                rules="model_known-types model_number-has-size model_type-link-exists model_value-list-once",
             ),
             Group(
                 "constraints",
@@ -329,7 +329,7 @@ SECTIONS = [
                     "Ограничения и инварианты",
                     "Требования к ограничениям реквизитов, проверке параметров метода и инвариантам нового объекта.",
                 ),
-                rules="constraint-one-field no-limit-on-parameter true-as-time-goes defaults-keep-invariants",
+                rules="model_constraint-one-field model_no-limit-on-parameter model_constraint-true-as-time-goes model_defaults-keep-invariants",
             ),
             Group(
                 "code",
@@ -341,7 +341,7 @@ SECTIONS = [
                     "Связь с кодом",
                     "Требования к указанию кода, который реализует объект.",
                 ),
-                rules="module-is-named module-exists code-in-technical-part",
+                rules="model_module-is-named model_module-exists model_code-in-technical-part",
             ),
         ],
     ),
@@ -366,13 +366,13 @@ SECTIONS = [
                     "Выбор по условиям",
                     "Требования к описанию действия для каждого случая.",
                 ),
-                rules="last-row-open empty-value-is-covered no-repeated-rows reachable-row",
+                rules="behavior_last-row-open behavior_empty-value-is-covered behavior_no-repeated-rows behavior_reachable-row",
             ),
             Group(
                 "steps",
                 en=("Order of steps", "Requirements for the order of the actions."),
                 ru=("Порядок шагов", "Требования к порядку действий."),
-                rules="steps-in-order",
+                rules="behavior_steps-in-order",
             ),
             Group(
                 "failures",
@@ -387,8 +387,8 @@ SECTIONS = [
                     "Отказы и компенсации",
                     "Требования к сохранению данных при отказе метода и к компенсации выполненных шагов при сбое.",
                 ),
-                rules="refusal-changes-nothing refusing-call-first step-undoes-its-changes last-step-no-undo"
-                " previous-only-in-undo",
+                rules="behavior_refusal-changes-nothing behavior_refusing-call-first behavior_step-undoes-its-changes behavior_last-step-no-undo"
+                " behavior_previous-only-in-undo",
             ),
             Group(
                 "termination",
@@ -400,7 +400,7 @@ SECTIONS = [
                     "Рекурсия и завершение",
                     "Требования к завершению повторяющихся действий.",
                 ),
-                rules="rule-ends",
+                rules="behavior_rule-ends",
             ),
             Group(
                 "life-cycle",
@@ -412,7 +412,7 @@ SECTIONS = [
                     "Жизненный цикл объекта",
                     "Требования к состояниям объекта и переходам между состояниями.",
                 ),
-                rules="first-state state-change-names-its-start state-is-reachable last-state-is-named",
+                rules="behavior_first-state behavior_state-change-names-its-start behavior_state-is-reachable behavior_last-state-is-named",
             ),
             Group(
                 "special-methods",
@@ -424,7 +424,7 @@ SECTIONS = [
                     "Специальные методы",
                     "Требования к методам, которые вызывает сама программа.",
                 ),
-                rules="special-names special-no-parameters special-not-called",
+                rules="behavior_special-method-known-name behavior_special-method-no-parameters behavior_special-method-not-called",
             ),
         ],
     ),
@@ -443,7 +443,7 @@ SECTIONS = [
                 "input",
                 en=("Input parameters", "Requirements for describing the input data."),
                 ru=("Входные параметры", "Требования к описанию входных данных."),
-                rules="parameter-is-used typed-parameters bad-argument-refused",
+                rules="data_parameter-is-used data_parameter-has-type data_parameter-bad-value-refused",
             ),
             Group(
                 "output",
@@ -455,7 +455,7 @@ SECTIONS = [
                     "Выходные данные",
                     "Требования к описанию данных, которые возвращает метод.",
                 ),
-                rules="answer-is-given answer-needs-type steps-do-not-answer",
+                rules="data_answer-is-given data_answer-needs-type data_steps-do-not-answer",
             ),
             Group(
                 "names",
@@ -467,7 +467,7 @@ SECTIONS = [
                     "Существование реквизитов и имён",
                     "Требования к определению реквизитов и имён.",
                 ),
-                rules="names-exist known-fields linked-field-exists",
+                rules="data_names-exist data_known-fields data_linked-field-exists",
             ),
             Group(
                 "allowed-values",
@@ -479,8 +479,8 @@ SECTIONS = [
                     "Допустимость значений",
                     "Требования к соответствию значения типу и ограничениям.",
                 ),
-                rules="value-fits-field answer-fits-header list-property-type default-is-allowed"
-                " default-from-own-list number-fits-size same-kind-of-values no-division-by-zero",
+                rules="data_value-fits-field data_answer-fits-header data_property-value-fits-type data_default-is-allowed"
+                " data_default-from-own-list data_number-fits-size data_same-kind-of-values data_no-division-by-zero",
             ),
             Group(
                 "calls",
@@ -492,7 +492,7 @@ SECTIONS = [
                     "Вызов методов",
                     "Требования к соответствию вызова описанию метода.",
                 ),
-                rules="known-methods argument-count",
+                rules="data_called-method-exists data_call-argument-count",
             ),
         ],
     ),
@@ -514,7 +514,7 @@ SECTIONS = [
                     "Корректность примера",
                     "Требования к входным данным в примере метода.",
                 ),
-                rules="example-hits-its-row example-keeps-limits",
+                rules="example_hits-its-row example_keeps-limits",
             ),
             Group(
                 "completeness",
@@ -526,7 +526,7 @@ SECTIONS = [
                     "Полнота примера",
                     "Требования к полноте примера: пример называет существующее правило и задаёт каждое входное значение.",
                 ),
-                rules="example-rule-exists example-input",
+                rules="example_rule-exists example_all-parameters",
             ),
         ],
     ),

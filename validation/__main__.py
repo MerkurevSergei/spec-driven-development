@@ -20,7 +20,7 @@ from validation.markdown import tidy
 from validation.report import Report
 from validation.settings import CHECK, FILE, OFF, TITLES, Rules, SettingsError
 
-QUESTIONS = "no-questions"  # the only rule for the text of a proposed change
+QUESTIONS = "text_no-questions"  # the only rule for the text of a proposed change
 
 
 def check(documents: Documents) -> dict[str, Report]:

@@ -6,7 +6,7 @@ The project defines which rules apply, to which documents and at which steps. Th
 [rules]
 all = check
 # pronouns are allowed
-no-pronouns = off
+text_no-pronouns = off
 
 [Задача.md]
 all = tests
@@ -66,8 +66,8 @@ A step takes a document if at least one of its rules reaches the step. If there 
 | Situation | Result |
 |---|---|
 | A rule is off, but cases cannot be found with this error: for example, a type is unknown | “Check” does not report the error, “Cases” and “Tests” stop and name the place |
-| The rule `reachable-row` is off | No test is created for a row without suitable input data |
-| The rule works at the stage “Cases”, for example `refusal-changes-nothing`, and the value is `check` | The rule is off |
+| The rule `behavior_reachable-row` is off | No test is created for a row without suitable input data |
+| The rule works at the stage “Cases”, for example `behavior_refusal-changes-nothing`, and the value is `check` | The rule is off |
 | The rule is not about an entity or an external object, or its remark is a question | It works only in “Check”: `cases` and `tests` mean the same as `check` |
 | An error in the name of a rule, in a value or in the path of a document | The command ends with an error |
 | A new version brings a new rule | The line `all` decides for it |

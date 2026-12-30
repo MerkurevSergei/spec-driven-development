@@ -147,7 +147,7 @@ class _Document:
         if kind.kind == "Ссылка" and kind.target not in self.types:
             self._missing(
                 where,
-                "link-target-exists",
+                "model_type-link-exists",
                 f"ссылка на неизвестный тип «{kind.target}»",
             )
         self._type(kind.item, where)
@@ -158,11 +158,11 @@ class _Document:
         self._expression(kind.default, dict.fromkeys(names_in(kind.default)), where)
         for name in sorted(names_in(kind.default) - set(chosen.values)):
             text = f"значения «{name}» нет в перечислении {chosen.name}"
-            self._missing(where, "default-from-own-list", text)
+            self._missing(where, "data_default-from-own-list", text)
         for part in walk(kind.default):
             if isinstance(part, Literal) and isinstance(part.value, str):
                 text = f"«{part.value}» — текст, а значение перечисления {chosen.name} записывают без кавычек"
-                where.lost("default-from-own-list", text)
+                where.lost("data_default-from-own-list", text)
             elif isinstance(part, Literal) and part.value is not None:
                 shown = (
                     {True: "Истина", False: "Ложь"}[part.value]
@@ -170,7 +170,7 @@ class _Document:
                     else part.value
                 )
                 text = f"«{shown}» — не значение перечисления {chosen.name}"
-                where.lost("default-from-own-list", text)
+                where.lost("data_default-from-own-list", text)
 
     # --- methods
     def _method(self, method: Method, where: Place) -> None:
@@ -178,7 +178,7 @@ class _Document:
             self._type(parameter.type, where)
             if self.object.field(parameter.name):
                 where.error(
-                    "parameter-not-a-field",
+                    "model_parameter-not-a-field",
                     f"имя параметра «{parameter.name}» уже есть у реквизита",
                 )
         self._type(method.answer, where)
@@ -193,17 +193,17 @@ class _Document:
             self._expression(row.answer, scope, at_row)
             if method.kind == "шаги" and row.step != number and not method.unread:
                 at_row.error(
-                    "steps-in-order",
+                    "behavior_steps-in-order",
                     f"номер шага {row.step}, а по порядку это шаг {number}",
                 )
             if method.answer and isinstance(row.answer, Call) and self._answers_nothing(row.answer, scope):
                 text = f"«{row.answer.method}» ничего не возвращает, а в заголовке есть тип ответа"
-                at_row.error("answer-is-given", text)
+                at_row.error("data_answer-is-given", text)
         _check_answers(method, where)
         for parameter in method.parameters:
             if not method.unread and not any(parameter.name in _names_of(row) for row in method.rows):
                 text = f"параметр «{parameter.name}» не используется ни в одной строке"
-                where.error("parameter-is-used", text)
+                where.error("data_parameter-is-used", text)
         for example in method.examples:
             self._example(example, method, where.at(f"Примеры: {example.rule}"))
 
@@ -223,11 +223,11 @@ class _Document:
         parameters = self._record(example.parameters, "Параметры", where)
         for name in fields or []:
             if self.object.field(name) is None:
-                self._missing(where, "known-fields", f"реквизита «{name}» нет у объекта")
+                self._missing(where, "data_known-fields", f"реквизита «{name}» нет у объекта")
         expected = [parameter.name for parameter in method.parameters]
         if parameters is not None and set(parameters) != set(expected):
             where.lost(
-                "example-input",
+                "example_all-parameters",
                 f"в «Параметры» стоит {', '.join(parameters) or '—'}, "
                 f"а у метода {', '.join(expected) or 'параметров нет'}",
             )
@@ -236,7 +236,7 @@ class _Document:
         if node is None:
             return []
         if not isinstance(node, Record):
-            where.lost("example-input", f"в «{column}» — {{Имя: значение}} или «—»")
+            where.lost("example_all-parameters", f"в «{column}» — {{Имя: значение}} или «—»")
             return None
         self._expression(node, {}, where)
         return list(node.fields)
@@ -251,7 +251,7 @@ class _Document:
                 elif self.object.field(action.target.name) is None:
                     self._missing(
                         where,
-                        "known-fields",
+                        "data_known-fields",
                         f"присваивание в неизвестный реквизит «{action.target.name}»",
                     )
             elif isinstance(action, Do):
@@ -271,7 +271,7 @@ class _Document:
             return None
         if isinstance(node, Name):
             if node.name not in scope and node.name not in self.values:
-                self._missing(where, "names-exist", f"неизвестное имя «{node.name}»")
+                self._missing(where, "data_names-exist", f"неизвестное имя «{node.name}»")
                 return None
             return scope[node.name] if node.name in scope else self.values[node.name]
         if isinstance(node, Attribute):
@@ -287,7 +287,7 @@ class _Document:
                 if is_value or (kind and kind is not UNKNOWN and kind.kind != "Булево"):
                     sign = "не" if isinstance(node, Not) else "и" if isinstance(node, And) else "или"
                     text = f"«{sign}» принимает только условия и значения типа «Булево»"
-                    where.lost("same-kind-of-values", text)
+                    where.lost("data_same-kind-of-values", text)
                     break
         if isinstance(node, ListOf):  # «[Банк, Касса]»: a list of objects of one type
             kinds = {(kind.kind, kind.target) if kind else None for kind in parts}
@@ -304,7 +304,7 @@ class _Document:
             for part, kind in zip(parts_of(node), parts)
         ):
             text = f"«{node.sign}» не принимает значения типа «Булево»"
-            where.lost("same-kind-of-values", text)
+            where.lost("data_same-kind-of-values", text)
         return None
 
     def _attribute(self, node: Attribute, scope: Scope, where: Place) -> Type | None:
@@ -314,13 +314,13 @@ class _Document:
         fields = self._fields_of(owner)
         if fields is None:
             text = f"«{node.name}» спрашивают у значения без реквизитов"
-            self._missing(where, "linked-field-exists", text)
+            self._missing(where, "data_linked-field-exists", text)
             return None
         found = next((field for field in fields if field.name == node.name), None)
         if found is None:
             self._missing(
                 where,
-                "linked-field-exists",
+                "data_linked-field-exists",
                 f"у «{owner.target}» нет реквизита «{node.name}»",
             )
             return None
@@ -343,10 +343,10 @@ class _Document:
                     self._expression(argument, scope, where)
                 return None
             if kind.target and kind.target not in self.types:
-                return None  # «link-target-exists» says it about the type
+                return None  # «model_type-link-exists» says it about the type
             if kind.target not in self.objects:
                 text = f"вызов «{node.method}» у значения, которое не объект"
-                self._missing(where, "known-methods", text)
+                self._missing(where, "data_called-method-exists", text)
                 return None
             owner = self.objects[kind.target]
         for argument in node.arguments:
@@ -354,7 +354,7 @@ class _Document:
         if node.method not in owner.methods:
             self._missing(
                 where,
-                "known-methods",
+                "data_called-method-exists",
                 f"у объекта {owner.name} нет метода «{node.method}»",
             )
             return None
@@ -366,7 +366,7 @@ class _Document:
         if node.method == "Прежнее":
             name = node.arguments[0]
             if not isinstance(name, Name) or self.object.field(name.name) is None:
-                self._missing(where, "known-fields", "в «Прежнее(…)» — имя реквизита объекта")
+                self._missing(where, "data_known-fields", "в «Прежнее(…)» — имя реквизита объекта")
                 return None
         items = self._expression(node.arguments[0], scope, where)
         inside = {"Э": items.item if items else None} if node.method == "Отбор" else {}
@@ -385,7 +385,7 @@ def _check_count(node: Call, expected: int, where: Place) -> bool:
     fits = len(node.arguments) == expected
     if not fits:
         text = f"у «{node.method}» параметров {expected}, а в вызове {len(node.arguments)}"
-        where.lost("argument-count", text)
+        where.lost("data_call-argument-count", text)
     return fits
 
 
@@ -398,7 +398,7 @@ def _check_answers(method: Method, where: Place) -> None:
     """A method answers in every row or in none. A refusal is allowed everywhere."""
     if method.kind == "шаги" and method.answer:
         where.error(
-            "steps-do-not-answer",
+            "data_steps-do-not-answer",
             "в заголовке есть тип ответа, а у таблицы шагов нет колонки «Ответ»",
         )
         return
@@ -406,9 +406,13 @@ def _check_answers(method: Method, where: Place) -> None:
         if isinstance(row.answer, Refusal):
             continue
         if method.answer and row.answer is None:
-            where.at(row.rule).error("answer-is-given", "в заголовке есть тип ответа, а в строке ответа нет")
+            where.at(row.rule).error(
+                "data_answer-is-given", "в заголовке есть тип ответа, а в строке ответа нет"
+            )
         if not method.answer and row.answer is not None:
-            where.at(row.rule).error("answer-needs-type", "в строке есть ответ, а в заголовке нет его типа")
+            where.at(row.rule).error(
+                "data_answer-needs-type", "в строке есть ответ, а в заголовке нет его типа"
+            )
 
 
 # ---------------------------------------------------------------- default values
@@ -433,14 +437,14 @@ def _check_default(field: Field, where: Place) -> None:
                 shown = float(value) if isinstance(value, Fraction) else value
                 shown = {True: "Истина", False: "Ложь"}[value] if isinstance(value, bool) else shown
                 text = f"значение по умолчанию {shown} нарушает ограничение «{constraint.text}»"
-                where.lost("default-is-allowed", f"{text}; задайте другое после «=»")
+                where.lost("data_default-is-allowed", f"{text}; задайте другое после «=»")
                 return
     except _NotConstant:
         return
     except TypeError:
-        where.lost("same-kind-of-values", f"{about} операция над значениями разных типов")
+        where.lost("data_same-kind-of-values", f"{about} операция над значениями разных типов")
     except ZeroDivisionError:
-        where.lost("no-division-by-zero", f"{about} деление на ноль")
+        where.lost("data_no-division-by-zero", f"{about} деление на ноль")
 
 
 def _is_broken(condition: Node, known: dict[str, Any]) -> bool:
