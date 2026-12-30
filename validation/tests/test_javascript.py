@@ -85,6 +85,24 @@ DESCRIBED = [  # a document, is there a paragraph right under its title
     ("# Задача\n\n<!-- Дело\nиз списка -->", False),
     ("# Задача\n\n—", False),
 ]
+REPEATED = [  # a document, the name that its description repeats
+    ("# Задача\n\nДело из списка.", ""),
+    ("# Задача\n\nЗадача — дело из списка.", "Задача"),
+    ("# Задача\n\n**Задача** — дело из списка.", "Задача"),
+    ("# Задача\n\n<!-- учёт -->\n«Задача» описывает дело.", "Задача"),
+    ("# Задача\n\nЗадачами управляет владелец.", ""),
+    ("# Задача\n\n| Задача | Срок |\n|---|---|", ""),
+    ("# Доставка заказов\n\nДоставка заказов описывает порядок.", "Доставка заказов"),
+    ("# Доставка заказов\n\nДоставка со склада покупателю.", ""),
+    ("# Пункт-склад [А/Б]\n\nПункт-склад [А/Б] хранит товар.", "Пункт-склад [А/Б]"),
+    ("# Цена (руб.)\n\nЦена (руб.) товара.", "Цена (руб.)"),
+    ("# А\n\nВид.\n\n# Б\n\nБ — вид.", ""),
+    ("# А\n\nВид.\n\n## Склад\n\nСклад хранит товар.", ""),
+    ("# А\n\nВид.\n\n## Типы и перечисления\n\n### СтатусЗадачи\n\nСтатус задачи в списке.", "СтатусЗадачи"),
+    ("# А\n\nВид.\n\n## Методы\n\n### Закрыть(Когда: Дата)\n\nЗакрыть задачу.", ""),
+    ("# А\n\nВид.\n\n## Методы\n\n### Закрыть(Когда: Дата)\n\nЗакрыть() — отметить задачу.", "Закрыть"),
+    ("```\n# А\n```\n\nА — вид.", ""),
+]
 TITLE_RULES = ("fmt_document-starts-with-title", "fmt_document-title-matches-file")
 KINDS = {"объект": TASK, "текст": GUIDES}
 
@@ -137,6 +155,16 @@ class JavaScript(unittest.TestCase):
             with self.subTest(text=text):
                 said = [note.id for note in javascript.check(text) if note.id == "fmt_document-description"]
                 self.assertEqual(said, [] if right else ["fmt_document-description"])
+
+    def test_the_description_does_not_repeat_the_title(self) -> None:
+        for text, name in REPEATED:
+            with self.subTest(text=text):
+                said = [
+                    note.text for note in javascript.check(text) if note.id == "fmt_description-without-title"
+                ]
+                self.assertEqual(
+                    said, [f"описание начинается с названия «{name}» из заголовка"] if name else []
+                )
 
     def test_every_kind_of_document_has_a_title(self) -> None:
         for kind, text in KINDS.items():

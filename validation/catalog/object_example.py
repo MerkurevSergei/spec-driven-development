@@ -65,6 +65,7 @@ def change(
     bad_file: str = "",
     others: Others = (),
     only_heading: bool = False,
+    with_heading: bool = False,
 ) -> Example:
     """One place of the correct document changes from good to bad. The rest of the specification is the example."""
     assert good in base, good
@@ -80,6 +81,7 @@ def change(
         bad_file=bad_file,
         others=others,
         only_heading=only_heading,
+        with_heading=with_heading,
     )
 
 

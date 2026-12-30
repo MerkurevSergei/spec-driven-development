@@ -30,6 +30,14 @@ A document describes one thing: an object or a term. The heading and the file ha
 | Имена тестов | Начинаются с `test_Заказ_` |
 """,
     },
+    "fmt_description-without-title": {
+        "en": """
+The rule is for the description of a document, a type, and a method. `Закрыть()` (close) with the description “Закрыть задачу” (close the task) is allowed: the description names the action.
+""",
+        "ru": """
+Правило действует для описания документа, типа и метода. Описание «Закрыть задачу» под заголовком `Закрыть()` допустимо: описание называет действие.
+""",
+    },
     "model_object-described-once": {
         "en": """
 The specification is all `.md` files in its folder and in the subfolders. Files in `предлагаемые-изменения/` (proposed changes) are not a part of it.

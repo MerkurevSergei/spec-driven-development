@@ -121,8 +121,8 @@ CHECKS = [
         ),
         example=change(
             good="# Задача\n",
-            bad="# Дело\n",
-            underline="Дело",
+            bad="# Поручение\n",
+            underline="Поручение",
             bad_file="Задача.md",  # the page shows the path: the rule is about it too
         ),
     ),
@@ -150,6 +150,28 @@ CHECKS = [
                         "Дело из списка.",
                     ]
                 ),
+            ),
+        ),
+    ),
+    Check(
+        "fmt_description-without-title",
+        where="any",
+        en=(
+            "A description does not start with the name from the heading",
+            "The heading already has the name. The description defines the subject at once.",
+        ),
+        ru=(
+            "Описание не начинается с названия из заголовка",
+            "Название уже указано в заголовке. Описание сразу определяет предмет.",
+        ),
+        example=change(
+            good=DESCRIPTION,
+            bad="Задача — дело из списка.",
+            underline="Задача —",
+            with_heading=True,
+            shown=(
+                Part(["# Задача", "Задача — дело из списка."]),
+                Part(["# Задача", "Дело из списка."]),
             ),
         ),
     ),
