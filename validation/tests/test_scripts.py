@@ -313,6 +313,21 @@ class CommandLine(unittest.TestCase):
             out,
         )
 
+    def test_the_general_rules_about_definitions_work_for_objects(self) -> None:
+        files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
+        title, _, rest = files["Задача.md"].split("\n\n", 2)
+        long = f"Менеджер {'проверяет заказ, ' * 14}закрывает заказ."
+        for description, rule in (
+            ("Не покупка.", "definition-says-what"),
+            (long, "length-limit"),
+            ("**Почта** — служба отправки писем.", "one-definition"),
+            ("**Черновик** — задача без срока.", "term-is-used"),
+        ):
+            with self.subTest(rule=rule):
+                code, out = self.run_on({**files, "Задача.md": f"{title}\n\n{description}\n\n{rest}"})
+                self.assertEqual(code, 0, out)
+                self.assertRegex(out, rf"(?m)^Задача\.md: question: .*\[{rule}\]$")
+
     def test_a_method_without_rules(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}
         head = "### Отложить()\n\n"

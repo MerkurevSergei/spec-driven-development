@@ -8,7 +8,11 @@ export const rules = sections.flatMap(rulesOf);
 export const find = (id) => rules.find((c) => c.id === id);
 export const withLevel = (list, level) => list.filter((c) => c.level === level).length;
 export const STEPS = ['check', 'cases', 'tests'];
-export const KINDS = ['object', 'text'];
+// a general rule is for any document, the others are only for a specification: an entity, an external object
+export const SCOPES = ['all', 'general', 'specification'];
+export const scopeOf = (check) => check.kinds.includes('text') ? 'general' : 'specification';
+export const inScope = (list, scope) => scope === 'all' ? list : list.filter((c) => scopeOf(c) === scope);
+export const groupsIn = (section, scope) => section.groups.filter((g) => inScope(g.checks, scope).length > 0).length;
 // what a script can not check: pages in overview/<language>/, readable in the repository too
 export const OVERVIEW = ['document', 'types', 'methods', 'execution', 'algorithms', 'tests', 'settings', 'project', 'sources'];
 export const overview = (lang, name) => {

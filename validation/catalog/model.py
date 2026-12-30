@@ -25,7 +25,6 @@ Run = Callable[[str], Report]
 # what a rule is about → the kinds of documents where it works
 WHERE = {
     "any": ("text", "object"),
-    "text": ("text",),
     "object": ("object",),
     "external": ("object",),
     "described": ("object",),  # an entity or an external object

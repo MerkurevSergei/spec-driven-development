@@ -1,6 +1,6 @@
 ---
 import { T } from '../data/words.mjs';
-const { total, levels, kinds, lang = 'en' } = Astro.props;
+const { total, levels, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 ---
 <form class="filter not-content" role="search" aria-label={t.filter}>
@@ -10,11 +10,6 @@ const t = (T as any)[lang];
     {[['error', t.fErrors], ['question', t.fQuestions], ['unchecked', t.fUnchecked]].map(([level, name]) => levels[level] > 0 && levels[level] < total &&
       <label><input type="radio" name="level" value={level} /><span>{name} <b>{levels[level]}</b></span></label>)}
   </fieldset>
-  {Object.values(kinds).filter((n) => (n as number) > 0).length > 1 && Object.values(kinds).some((n) => n !== total) && <fieldset><legend>{t.kind}</legend>
-    <label><input type="radio" name="kind" value="" checked /><span>{t.fAll} <b>{total}</b></span></label>
-    {Object.entries(kinds).map(([kind, n]) => (n as number) > 0 &&
-      <label><input type="radio" name="kind" value={kind} /><span>{t.kinds[kind]} <b>{n}</b></span></label>)}
-  </fieldset>}
   <output class="sr-only" aria-live="polite" data-none={t.none} data-shown={t.shown}></output>
 </form>
 <script>
@@ -24,20 +19,23 @@ const t = (T as any)[lang];
     const input = form.querySelector('input[type=search]') as HTMLInputElement, out = form.querySelector('output')!;
     const rows = [...root.querySelectorAll<HTMLElement>('.groups li')], sections = [...root.querySelectorAll<HTMLElement>('.groups section')];
     const run = () => {
-      const q = input.value.trim().toLowerCase(), data = new FormData(form), level = data.get('level') ?? '', kind = (data.get('kind') as string) ?? '';
-      const found = rows.filter((c) => !q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q));
-      const fits = (c: HTMLElement, level: unknown, kind: string) => (!level || c.dataset.level === level) && (!kind || c.dataset.kinds!.split(' ').includes(kind));
-      const shown = new Set(found.filter((c) => fits(c, level, kind))), n = shown.size;
+      const q = input.value.trim().toLowerCase(), data = new FormData(form), level = data.get('level') ?? '';
+      const scope = document.documentElement.dataset.rules; // chosen above the menu
+      const found = rows.filter((c) => (!scope || c.dataset.scope === scope) && (!q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q)));
+      const fits = (c: HTMLElement, level: unknown) => !level || c.dataset.level === level;
+      const shown = new Set(found.filter((c) => fits(c, level))), n = shown.size;
       for (const c of rows) c.hidden = !shown.has(c);
       // The number on a tab is the number of rules that a click on this tab shows.
       for (const tab of form.querySelectorAll<HTMLInputElement>('input[type=radio]'))
-        tab.nextElementSibling!.querySelector('b')!.textContent = String(found.filter((c) => tab.name === 'level' ? fits(c, tab.value, kind) : fits(c, level, tab.value)).length);
+        tab.nextElementSibling!.querySelector('b')!.textContent = String(found.filter((c) => fits(c, tab.value)).length);
       for (const s of sections) s.hidden = !s.querySelector('li:not([hidden])');
       for (const b of root.querySelectorAll<HTMLElement>('.groups .block')) b.hidden = !sections.some((s) => s.dataset.block === b.dataset.block && !s.hidden);
       out.classList.toggle('sr-only', n > 0);
-      out.textContent = n === 0 ? out.dataset.none! : q || level || kind ? out.dataset.shown!.replace('#', String(n)) : '';
+      out.textContent = n === 0 ? out.dataset.none! : q || level ? out.dataset.shown!.replace('#', String(n)) : '';
     };
     form.addEventListener('input', run);
+    document.addEventListener('rules', run);
+    run();
     form.addEventListener('submit', (e) => e.preventDefault());
   }
 </script>

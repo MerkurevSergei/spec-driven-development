@@ -1,6 +1,6 @@
 ---
 import { T } from '../data/words.mjs';
-import { find, rulesOf, sections } from '../data/catalog.mjs';
+import { SCOPES, find, groupsIn, inScope, rulesOf, sections } from '../data/catalog.mjs';
 import Snippet from './Snippet.astro';
 const { lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
@@ -9,14 +9,14 @@ const code = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const samples = { wording: 'measure-has-limit', model: 'invariant-own-fields', behavior: 'refusal-changes-nothing', data: 'known-fields', examples: 'example-hits-its-row', format: 'full-rows' };
 const list = (sections as any[]).map((s) => {
   const sample = find((samples as any)[s.id]) as any;
-  return { ...s[lang], href: `${base}/${s.id}/`, n: rulesOf(s).length, groups: s.groups.length, sample: { ...sample, ...sample[lang] } };
+  return { ...s[lang], href: `${base}/${s.id}/`, counts: SCOPES.map((scope) => [scope, t.see(inScope(rulesOf(s), scope).length, groupsIn(s, scope))]), sample: { ...sample, ...sample[lang] } };
 });
 ---
 <div class="home not-content">
   <ol class="flow" aria-label={t.flowLabel}>{t.flow.map((f: string, i: number) => <li class={i > 0 && i < 4 ? 'here' : undefined}>{f}</li>)}</ol>
   {list.map((s) => (
     <section>
-      <div><h2><a href={s.href}>{s.title}</a></h2><p>{s.purpose}</p><p class="count"><a href={s.href}>{t.see(s.n, s.groups)}</a></p></div>
+      <div><h2><a href={s.href}>{s.title}</a></h2><p>{s.purpose}</p><p class="count"><a href={s.href}>{s.counts.map(([scope, text]: string[]) => <span data-count={scope}>{text}</span>)}</a></p></div>
       <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.breaks(s.sample.title)}</figcaption><Snippet part={s.sample.bad} mark={s.sample.mark} lang={lang} /><p class="why" set:html={code(s.sample.note)} /></figure>
     </section>
   ))}
