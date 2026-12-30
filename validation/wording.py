@@ -187,7 +187,7 @@ def check(name: str, text: str, rest: Documents) -> Report:
 
 
 def check_notes(notes: Collection[str], rest: Documents) -> Report:
-    """Check separate notes, such as notes and descriptions in the document of an object.
+    """Check separate pieces of text, such as the descriptions in the document of an object.
 
     `check_terms` and `check_questions` are separate calls: they need the whole document.
     """

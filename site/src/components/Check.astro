@@ -10,7 +10,7 @@ const t = (T as any)[lang];
 const c = find(id) as any;
 // the window shows both examples; on the English page their translation is only in the pair
 const pair = !c.run || lang === 'en';
-const code = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+const code = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\(#(\d+)\)/g, '(<a href="https://github.com/MerkurevSergei/spec-driven-development/issues/$1">#$1</a>)');
 // both tables of a pair share column widths, so the eye finds the difference
 const all = [c.bad, c.good].flatMap((p: any) => p.head.length ? [p.head, ...p.rows] : []);
 const same = c.bad.head.length > 0 && c.bad.head.length === c.good.head.length;

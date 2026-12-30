@@ -1,4 +1,4 @@
-"""Markdown of an object document: sections with their tables. Other text is only a note: one paragraph under a heading."""
+"""Markdown of an object document: sections with their tables. Other text is only a description: one paragraph under a heading."""
 
 from __future__ import annotations
 

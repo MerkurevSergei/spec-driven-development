@@ -73,7 +73,7 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 | [OASIS DITA 1.3](https://docs.oasis-open.org/dita/dita/v1.3/os/part1-base/langRef/base/shortdesc.html) | The element `shortdesc` |
 | [Aggregate Design Canvas](https://github.com/ddd-crew/aggregate-design-canvas) | The part “Description” |
 | [Google. API reference code comments](https://developers.google.com/style/api-reference-comments) | Descriptions of a class and a method |
-| [Oracle. How to Write Doc Comments](https://www.oracle.com/java/technologies/javase/writing-doc-comments.html) | Descriptions of a class and a method |
+| [Oracle. How to Write Doc Comments for the Javadoc Tool](https://www.oracle.com/java/technologies/javase/writing-doc-comments.html) | Descriptions of a class and a method |
 | [OpenStack. Headings](https://docs.openstack.org/doc-contrib-guide/writing-style/headings.html) | Text between two headings |
 | [PEP 257. Docstring Conventions](https://peps.python.org/pep-0257/) | The section “What is a Docstring?” |
 | [Broman, Woo. Data Organization in Spreadsheets](https://kbroman.org/dataorg/pages/no_empty_cells.html) | The page about empty cells |

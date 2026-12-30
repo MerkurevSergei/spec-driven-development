@@ -22,7 +22,7 @@
 .check .meta .own { align-self: center; } .groups li .own { align-self: flex-start; margin-top: .1875rem !important; }
 .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem !important; font-size: .875rem; color: var(--sl-color-gray-3); } .legend > span { display: inline-flex; align-items: center; gap: .375rem; }
 .check .where { color: var(--sl-color-gray-2); }
-.note { margin-top: .5rem !important; max-width: 65ch; }
+.note { margin-top: .5rem !important; max-width: 65ch; } .note a { color: var(--sl-color-text-accent); }
 .list { margin-top: .75rem; overflow-x: auto; } .list table { margin: 0; line-height: 1.6; }
 .list code { font-family: var(--sl-font-mono); font-size: .875em; background: none; padding: 0; }
 .pair { display: grid; gap: 1.25rem 2rem; margin-top: 1rem; }

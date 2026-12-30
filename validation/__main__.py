@@ -1,6 +1,6 @@
 """python -m validation <folder or documents>: check documents with the scripts that fit them.
 
-A document with «## Техническое соответствие» describes an object: "Wording" for its notes and descriptions,
+A document with «## Техническое соответствие» describes an object: "Wording" for its descriptions,
 "Object" for the rest. Any other document gets "Wording", and "Object" too if there are objects next to it. Questions of the author are looked for
 in the whole document of an object and in proposed changes, which nothing else reads. Exit code 1 means there are
 errors; questions do not change it.
