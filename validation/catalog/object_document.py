@@ -449,11 +449,11 @@ CHECKS = [
         "model_object-described-once",
         en=(
             "An object is described once",
-            "The name of a document does not repeat in the folder of the specification and in its subfolders. Files of the folder `предлагаемые-изменения/` (proposed changes) are not compared.",
+            "The specification is every `.md` file in its folder and in the subfolders. Files of the folder `предлагаемые-изменения/` (proposed changes) are not a part of it. The name of a document does not repeat in the specification.",
         ),
         ru=(
             "Объект описан один раз",
-            "Имя документа не повторяется в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` не сравниваются.",
+            "Спецификация — это каждый файл `.md` в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` в спецификацию не входят. Имя документа в спецификации не повторяется.",
         ),
         example=change(
             good="# Дело\n",
@@ -640,11 +640,11 @@ CHECKS = [
         "fmt_link-file-exists",
         en=(
             "The linked file exists",
-            "A link to a document looks like this: `[Name](path.md)`. A link to a part of a document looks like this: `[Name](path.md#Heading)`. The path starts from the folder of the document with the link.",
+            "A link to a document looks like this: `[Name](path.md)`. A link to a part of a document looks like this: `[Name](path.md#Heading)`. A link to a part of the same document has no path: `[Name](#Heading)`. The path starts from the folder of the document with the link.",
         ),
         ru=(
             "Файл по ссылке существует",
-            "Ссылку на документ записывают в виде `[Название](путь.md)`, а ссылку на часть документа — в виде `[Название](путь.md#Заголовок)`. Путь указывают от папки документа, который содержит ссылку.",
+            "Ссылку на документ записывают в виде `[Название](путь.md)`, а ссылку на часть документа — в виде `[Название](путь.md#Заголовок)`. В ссылке на часть того же документа путь не указывают: `[Название](#Заголовок)`. Путь указывают от папки документа, который содержит ссылку.",
         ),
         example=change(
             good="(Интеграции/Почта.md)",
@@ -1028,11 +1028,11 @@ CHECKS = [
         "fmt_change-done-removed",
         en=(
             "A finished change is deleted",
-            "The file of a change is deleted when every row is moved to the document.",
+            "The file of a change is deleted when no rows are left in it.",
         ),
         ru=(
             "Выполненное изменение удалено",
-            "Файл изменения удаляют, когда каждая строка перенесена в документ.",
+            "Файл изменения удаляют, когда в файле не осталось строк.",
         ),
         example=change(
             good=CHANGE_ROW,
