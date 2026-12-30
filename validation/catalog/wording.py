@@ -28,11 +28,12 @@ def sentence(*, good: str, bad: str, underline: str = "") -> Example:
 
 def term(*, good: str, bad: str, underline: str = "") -> Example:
     """A whole document that defines a term."""
+    title = "# Возврат\n\n"
     shown = (
         Part([line for line in bad.split("\n") if line]),
         Part([line for line in good.split("\n") if line]),
     )
-    return Example(run=run_term, good=good, bad=bad, underline=underline, shown=shown)
+    return Example(run=run_term, good=title + good, bad=title + bad, underline=underline, shown=shown)
 
 
 CHECKS = [

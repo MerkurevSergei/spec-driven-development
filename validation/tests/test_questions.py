@@ -300,6 +300,23 @@ class Questions(unittest.TestCase):
                     account = account.replace("## Методы", rule.format(invariant))
                 self.assertEqual(self.asked({**documents, "Счёт.md": account}), expected)
 
+    def test_an_empty_value_of_a_nested_type(self) -> None:
+        late = decide("| Поздно | Период.Конец < Сейчас | — | — |\n| Нет | — | — | — |")
+        field = '| Период | Когда действует | [Ссылка."Период"](#Период) | — |\n| Срок |'
+        kind = (
+            "### Период\n\nВремя действия.\n\n#### Реквизиты\n\n| Имя | Описание | Тип | Ограничение |\n"
+            "|---|---|---|---|\n| Конец | Последний день | Дата? | — |\n| Бессрочный | Нет конца | Булево | — |\n\n"
+            "#### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Есть | {} | — |\n\n"
+            "## Техническое соответствие"
+        )
+        for invariant, expected in (
+            ("Бессрочный или Конец ≠ null", []),
+            ("Бессрочный или Конец = null", ["empty-value-is-covered"]),
+        ):
+            with self.subTest(invariant):
+                changes = {"| Срок |": field, "## Техническое соответствие": kind.format(invariant)}
+                self.assertEqual(self.asked(texts(PAY, GIVE, late, **changes)), expected)
+
     def test_an_invariant_that_tells_when_a_value_is_there(self) -> None:
         table = (
             "### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Верно | {} | — |\n\n## Методы"

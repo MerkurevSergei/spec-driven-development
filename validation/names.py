@@ -163,6 +163,14 @@ class _Document:
             if isinstance(part, Literal) and isinstance(part.value, str):
                 text = f"«{part.value}» — текст, а значение перечисления {chosen.name} записывают без кавычек"
                 where.lost("default-from-own-list", text)
+            elif isinstance(part, Literal) and part.value is not None:
+                shown = (
+                    {True: "Истина", False: "Ложь"}[part.value]
+                    if isinstance(part.value, bool)
+                    else part.value
+                )
+                text = f"«{shown}» — не значение перечисления {chosen.name}"
+                where.lost("default-from-own-list", text)
 
     # --- methods
     def _method(self, method: Method, where: Place) -> None:
@@ -289,7 +297,12 @@ class _Document:
             return None
         if parts[0] is not None and parts[0].kind == "Список":
             return parts[0]
-        if any(kind and kind.kind == "Булево" for kind in parts):
+        if any(
+            (kind and kind.kind == "Булево")
+            or isinstance(part, (And, Or, Not, Compare))
+            or (isinstance(part, Literal) and isinstance(part.value, bool))
+            for part, kind in zip(parts_of(node), parts)
+        ):
             text = f"«{node.sign}» не принимает значения типа «Булево»"
             where.lost("same-kind-of-values", text)
         return None
