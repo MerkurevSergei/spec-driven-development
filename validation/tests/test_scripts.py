@@ -48,7 +48,7 @@ class Wording(unittest.TestCase):
             ("| Даты | Список.Дата? |", False),
             ("### Закрыть(Срок: Дата?)", False),
             ("Открыть https://example.com/?заказ=1.", False),
-            ("Адрес ???", False),  # no-stubs says it
+            ("Адрес ???", False),  # text_no-stubs says it
             ("_Кто платит?_ Покупатель.", True),
             ("| Число? Или название |", True),
             ("| Имя | Строка? |", False),
@@ -72,7 +72,7 @@ class Wording(unittest.TestCase):
             with self.subTest(text=text):
                 report = wording.check("Доставка", f"# Доставка\n\n{text}\n", OTHERS)
                 self.assertEqual(report.errors, [])
-                self.assertEqual("no-questions" in [note.id for note in report.questions], asked)
+                self.assertEqual("text_no-questions" in [note.id for note in report.questions], asked)
 
     def test_a_remark_shows_the_question(self) -> None:
         text = f"{'Склад собирает заказ. ' * 9}Кто оплачивает «Доставку»? Покупатель. **Когда?** Сразу."
@@ -94,7 +94,7 @@ class Wording(unittest.TestCase):
         )
         numbered = "| № | Описание |\n|---|---|\n| 1 | Кто платит? |"
         self.assertEqual(self.asked(numbered), ["Кто платит?"])
-        self.assertEqual(self.asked("Кто платит???"), [])  # no-stubs says it
+        self.assertEqual(self.asked("Кто платит???"), [])  # text_no-stubs says it
         self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
 
     def asked(self, text: str, stubs: bool = False) -> list[str]:
@@ -103,27 +103,27 @@ class Wording(unittest.TestCase):
 
     def test_one_remark_or_none(self) -> None:
         for phrase, rule in (
-            ("Каждый второй получает подарок.", "name-after-each"),
-            ("Доставка занимает около семи минут.", "exact-amount"),
-            ("Пользователь имеет доступ ко всему отчёту.", "no-absolutes"),
-            ("Когда заказ большой, доставка бесплатна.", "measure-has-limit"),
-            ("Срок хранения заказа — 3–5 дней.", "range-ends"),
-            ("Если сумма от 1000 рублей включительно до 5000 рублей, заказ везёт курьер.", "range-ends"),
-            ("Скидка равна 10 %.", "percent-of-what"),
-            ("Курьер отправляет письмо в кратчайший срок.", "exact-time"),
-            ("Доставка дешевле на 100 рублей.", "full-comparison"),
-            ("Курьер звонит, если необходимо.", "no-escape-clauses"),
-            ("Курьер привозит дата, сумма и\xa0т.\xa0п.", "closed-list"),
-            ("Курьер получает накладную и чек. Передать это покупателю.", "no-pronouns"),
-            ("Остальные отправляются по почте.", "exact-reference"),
-            ("Курьер привозит заказ (уточнить срок).", "no-stubs"),
-            ("Заказ оплачен.В отчёт попадает сумма оплаты.", "typing-slips"),
-            ("Заказ оформлен через интернет-магзин.", "spelling"),
-            ("Оплату принимаем картой.", "impersonal"),
-            ("Курьер не имеет права не выдать чек.", "no-double-negation"),
-            ("Правило изменено 1 декабря 2026 года.", "no-history"),
-            ("\n\n| Параметр | Значение |\n|---|---|\n| Срок | Несколько дней |", "exact-amount"),
-            ("TODO: описать оплату.", "no-stubs"),
+            ("Каждый второй получает подарок.", "text_name-after-each"),
+            ("Доставка занимает около семи минут.", "text_exact-amount"),
+            ("Пользователь имеет доступ ко всему отчёту.", "text_no-absolutes"),
+            ("Когда заказ большой, доставка бесплатна.", "text_measure-has-limit"),
+            ("Срок хранения заказа — 3–5 дней.", "text_range-ends"),
+            ("Если сумма от 1000 рублей включительно до 5000 рублей, заказ везёт курьер.", "text_range-ends"),
+            ("Скидка равна 10 %.", "text_percent-of-what"),
+            ("Курьер отправляет письмо в кратчайший срок.", "text_exact-time"),
+            ("Доставка дешевле на 100 рублей.", "text_full-comparison"),
+            ("Курьер звонит, если необходимо.", "text_no-escape-clauses"),
+            ("Курьер привозит дата, сумма и\xa0т.\xa0п.", "text_closed-list"),
+            ("Курьер получает накладную и чек. Передать это покупателю.", "text_no-pronouns"),
+            ("Остальные отправляются по почте.", "text_exact-reference"),
+            ("Курьер привозит заказ (уточнить срок).", "text_no-stubs"),
+            ("Заказ оплачен.В отчёт попадает сумма оплаты.", "text_typing-slips"),
+            ("Заказ оформлен через интернет-магзин.", "text_spelling"),
+            ("Оплату принимаем картой.", "text_impersonal"),
+            ("Курьер не имеет права не выдать чек.", "text_no-double-negation"),
+            ("Правило изменено 1 декабря 2026 года.", "text_no-history"),
+            ("\n\n| Параметр | Значение |\n|---|---|\n| Срок | Несколько дней |", "text_exact-amount"),
+            ("TODO: описать оплату.", "text_no-stubs"),
             ("Если скидка равна 10 %, заказ везёт курьер.", None),
             ("Товар всё ещё на складе.", None),
             ("Проверить [условия](условия.md#все-заказы).", None),
@@ -157,33 +157,43 @@ class Wording(unittest.TestCase):
             with self.subTest(other=other):
                 rest = wording.Documents({"Б": f"# Б\n\n**Б** — вид склада. {other}\n"})
                 found = wording.check("А", f"# А\n\n**А** — вид товара. {phrase}\n", rest).questions
-                self.assertEqual("no-repeats" in [note.id for note in found], asked)
+                self.assertEqual("text_no-repeats" in [note.id for note in found], asked)
 
     def test_terms(self) -> None:
         for name, text, rest, *rules in (
-            ("Партия", "**Партия** — это не заказ.", {}, "definition-says-what"),
-            ("Партия", "Не заказ.", {}, "definition-says-what"),
-            ("Партия", "Партия — не заказ.", {}, "definition-says-what"),
-            ("Партия", "<!-- Заметка. -->\n\n![Схема](а.png)\n\nНе заказ.", {}, "definition-says-what"),
+            ("Партия", "**Партия** — это не заказ.", {}, "model_definition-says-what"),
+            ("Партия", "Не заказ.", {}, "model_definition-says-what"),
+            ("Партия", "Партия — не заказ.", {}, "model_definition-says-what"),
+            ("Партия", "<!-- Заметка. -->\n\n![Схема](а.png)\n\nНе заказ.", {}, "model_definition-says-what"),
             ("Партия", "Не сообщать номер партии по телефону.", {}),
             ("Партия", "Не менее десяти упаковок одного товара.", {}),
             ("Партия", "Десять упаковок одного товара.", {}),
             ("Партия", "**Партия** — не менее десяти упаковок одного товара.", {}),
-            ("Счёт", "**Счёт** — вид документа.", {"Банк/Счёт": "**Счёт** — вид записи."}, "one-definition"),
+            (
+                "Счёт",
+                "**Счёт** — вид документа.",
+                {"Банк/Счёт": "**Счёт** — вид записи."},
+                "model_term-defined-once",
+            ),
             ("Счёт", "**Счёт** — вид документа.", {"Объекты/Счёт": "# Счёт\n\nДеньги покупателя."}),
             (
                 "Счёт",
                 "**Счёт** — вид документа.\n\n* **Пеня** — вид долга.\n* **Пеня** — вид платы.\n\nПеня растёт.",
                 {},
-                "one-definition",
+                "model_term-defined-once",
             ),
-            ("Счёт", "**Счёт** — вид документа.\n\n- **Пеня** — вид долга.", {}, "term-is-used"),
+            ("Счёт", "**Счёт** — вид документа.\n\n- **Пеня** — вид долга.", {}, "model_term-is-used"),
             (
                 "Счёт",
                 "**Счёт** — вид документа.\n\n- **Пункт выдачи** (ПВЗ) — вид склада.\n\nПокупатель выбирает ПВЗ.",
                 {},
             ),
-            ("Счёт", "**Счёт** — вид документа. Срок доставки в ПВЗ — два дня.", {}, "short-forms-explained"),
+            (
+                "Счёт",
+                "**Счёт** — вид документа. Срок доставки в ПВЗ — два дня.",
+                {},
+                "model_short-forms-explained",
+            ),
             (
                 "Счёт",
                 "**Счёт** — вид документа. Заказ лежит в пункте выдачи (**ПВЗ**). ПВЗ открыт с утра.",
@@ -198,52 +208,52 @@ class Wording(unittest.TestCase):
     def test_a_sentence_that_starts_with_a_number(self) -> None:
         first, second = f"Магазин {'и склад ' * 13}открыт.", f"15 марта магазин {'и склад ' * 12}закрыт."
         found = wording.check("А", f"# А\n\n**А** — вид товара. {first} {second}\n", wording.Documents())
-        self.assertNotIn("length-limit", [note.id for note in found.questions])
+        self.assertNotIn("text_sentence-length", [note.id for note in found.questions])
 
     def test_measures(self) -> None:
         for text, expected in (
-            ("Для дорогих товаров нужна страховка.", ["measure-has-limit"]),
+            ("Для дорогих товаров нужна страховка.", ["text_measure-has-limit"]),
             ("Взять самый дорогой товар, если товаров больше 3.", []),
             ("Если короткий срок меньше 2 дней, доставить.", []),
             ("Дорогой товар лежит на складе.", []),  # not a condition
-            ("Склад открыт с 9:00 до 18:00.", ["range-ends"]),
+            ("Склад открыт с 9:00 до 18:00.", ["text_range-ends"]),
             ("Склад открыт с 9:00 до 18:00 включительно.", []),
-            ("Если вес 5–10 килограммов, доставить.", ["range-ends"]),
+            ("Если вес 5–10 килограммов, доставить.", ["text_range-ends"]),
             ("Пункты 1–4 не действуют.", []),
             ("Если пройдены шаги 2–5 заявки, доставить.", []),
             ("Правила в пунктах 1–4 не действуют.", []),
-            ("Длина строки 10–20 символов.", ["range-ends"]),
-            ("Размер таблицы 10–20 строк.", ["range-ends"]),
-            ("Если пункты 1–4 выполнены, срок 3–5 дней.", ["range-ends"]),
-            ("Если сумма до 5000 рублей, доставить.", ["range-ends"]),
-            ("Склад открыт с 9:00 до 18:00, кроме исключений.", ["range-ends"]),
-            ("Комиссия 3 процента.", ["percent-of-what"]),
-            ("Комиссия 3 % и 5 % от цены.", ["percent-of-what"]),
+            ("Длина строки 10–20 символов.", ["text_range-ends"]),
+            ("Размер таблицы 10–20 строк.", ["text_range-ends"]),
+            ("Если пункты 1–4 выполнены, срок 3–5 дней.", ["text_range-ends"]),
+            ("Если сумма до 5000 рублей, доставить.", ["text_range-ends"]),
+            ("Склад открыт с 9:00 до 18:00, кроме исключений.", ["text_range-ends"]),
+            ("Комиссия 3 процента.", ["text_percent-of-what"]),
+            ("Комиссия 3 % и 5 % от цены.", ["text_percent-of-what"]),
             ("Комиссия более 3 %.", []),
             ("Комиссия 3 % общей суммы заказа и 5 % от цены.", []),
             ("Для самого большого заказа нужна машина.", []),
-            ("Если посылка большая, вызвать грузчика.", ["measure-has-limit"]),
+            ("Если посылка большая, вызвать грузчика.", ["text_measure-has-limit"]),
             ("Если имя начинается с большой буквы, записать имя.", []),
             (
                 "Для крупного заказа нужна машина. **Крупный заказ** — заказ от 10 коробок.",
-                ["measure-has-limit"],
+                ["text_measure-has-limit"],
             ),
             (
                 "**Крупный заказ** — заказ от 10 коробок.\n\nДля крупного заказа нужна машина.",
                 [],
             ),
-            ("Ответить немедленно.", ["exact-time"]),
-            ("Ответить срочно.", ["exact-time"]),
+            ("Ответить немедленно.", ["text_exact-time"]),
+            ("Ответить срочно.", ["text_exact-time"]),
             ("Ответить сразу после оплаты.", []),
-            ("Проверять регулярно.", ["exact-amount"]),
+            ("Проверять регулярно.", ["text_exact-amount"]),
         ):
             with self.subTest(text):
                 ids = [
-                    "measure-has-limit",
-                    "range-ends",
-                    "percent-of-what",
-                    "exact-time",
-                    "exact-amount",
+                    "text_measure-has-limit",
+                    "text_range-ends",
+                    "text_percent-of-what",
+                    "text_exact-time",
+                    "text_exact-amount",
                 ]
                 found = wording.check("Склад", f"**Склад** — дом.\n\n{text}", OTHERS).questions
                 self.assertEqual([note.id for note in found if note.id in ids], expected)
@@ -252,18 +262,18 @@ class Wording(unittest.TestCase):
         for text, expected in (
             ("Неделя — это семь дней.", []),
             ("Размер пошлины — это 500 рублей.", []),
-            ("Оператор звонит клиенту — это долго.", ["no-pronouns"]),
-            ("Кладовщик меняет ярлык — это мешает работе склада.", ["no-pronouns"]),
+            ("Оператор звонит клиенту — это долго.", ["text_no-pronouns"]),
+            ("Кладовщик меняет ярлык — это мешает работе склада.", ["text_no-pronouns"]),
         ):
             with self.subTest(text):
                 found = wording.check("Склад", f"# Склад\n\nДом для товаров.\n\n{text}", OTHERS).questions
-                self.assertEqual([note.id for note in found if note.id == "no-pronouns"], expected)
+                self.assertEqual([note.id for note in found if note.id == "text_no-pronouns"], expected)
 
     def test_short_forms(self) -> None:
         def asked(text: str, other: str = "") -> bool:
             rest = wording.Documents(texts={"Другой": other})
             found = wording.check("Склад", f"**Склад** — дом.\n\n{text}", rest).questions
-            return any(note.id == "short-forms-explained" for note in found)
+            return any(note.id == "model_short-forms-explained" for note in found)
 
         self.assertTrue(asked("Груз идёт в ПВЗ."))
         self.assertFalse(asked("Груз идёт в ПВЗ.", "**Пункт выдачи** (ПВЗ) — место."))
@@ -309,7 +319,7 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Задача.md: question: заглушка: Служба отправки писем", out)
         self.assertIn(
-            "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [known-types]\n",
+            "Задача.md: error: Реквизиты: Срочная: неизвестный тип «Логическое» [model_known-types]\n",
             out,
         )
 
@@ -318,10 +328,10 @@ class CommandLine(unittest.TestCase):
         title, _, rest = files["Задача.md"].split("\n\n", 2)
         long = f"Менеджер {'проверяет заказ, ' * 14}закрывает заказ."
         for description, rule in (
-            ("Не покупка.", "definition-says-what"),
-            (long, "length-limit"),
-            ("**Почта** — служба отправки писем.", "one-definition"),
-            ("**Черновик** — задача без срока.", "term-is-used"),
+            ("Не покупка.", "model_definition-says-what"),
+            (long, "text_sentence-length"),
+            ("**Почта** — служба отправки писем.", "model_term-defined-once"),
+            ("**Черновик** — задача без срока.", "model_term-is-used"),
         ):
             with self.subTest(rule=rule):
                 code, out = self.run_on({**files, "Задача.md": f"{title}\n\n{description}\n\n{rest}"})
@@ -345,7 +355,7 @@ class CommandLine(unittest.TestCase):
                 errors = [line for line in out.split("\n") if ": error: " in line]
                 self.assertEqual((code, len(errors)), (1, 1), out)
                 self.assertIn(said, errors[0])
-                self.assertIn("[method-has-rules]", errors[0])
+                self.assertIn("[fmt_method-has-rules]", errors[0])
 
     def test_every_empty_cell_is_reported(self) -> None:
         for path in sorted(SPECS.rglob("*.md")):
@@ -363,7 +373,7 @@ class CommandLine(unittest.TestCase):
                             "\n".join([*lines[:i], emptied, *lines[i + 1 :]]),
                             Place(report),
                         )
-                        self.assertEqual([note.id for note in report.errors], ["no-empty-cells"])
+                        self.assertEqual([note.id for note in report.errors], ["fmt_table-no-empty-cells"])
 
     def test_correct_wording_has_no_remarks(self) -> None:
         for text in (
@@ -389,33 +399,33 @@ class CommandLine(unittest.TestCase):
 
     def test_wrong_wording_has_a_remark(self) -> None:
         for text, rule in (
-            ("Каждому выдаётся чек.", "name-after-each"),
-            ("Оплата в любом банке.", "each-not-all"),
-            ("Доставка по нескольким адресам.", "exact-amount"),
-            ("Для крупных заказов срок 2 дня.", "measure-has-limit"),
-            ("Вес от 1 до 2 кг включительно, цена от 3 до 4 рублей.", "range-ends"),
-            ("5 % при оплате картой.", "percent-of-what"),
-            ("Скидка 5 % от цены и сбор 2 %.", "percent-of-what"),
-            ("Скидка при своевременной оплате.", "exact-time"),
-            ("Показать цену остальных хрупких товаров.", "exact-reference"),
-            ("Оплата (дописать условия).", "no-stubs"),
-            ("Вес )кг(.", "paired-marks"),
-            ("Закказ оплачен.", "spelling"),
-            ("Покупатели не могут не заплатить.", "no-double-negation"),
-            ("Изменено 2026-12-01.", "no-history"),
-            ("Доставка в ПВЗ (бесплатно).", "short-forms-explained"),
-            ("Оплата, доставка и тому подобное.", "closed-list"),
-            ("Если нужно, склад звонит.", "no-escape-clauses"),
-            ("После того склад собирает товар.", "no-pronouns"),
-            ("Покупка, решено 19.12.", "no-history"),
-            ("Всего заказа не видно.", "no-absolutes"),
-            ("В случае необходимости звонит курьер.", "no-escape-clauses"),
-            ("Ваш заказ принят.", "impersonal"),
-            ("Данный заказ закрыт.", "exact-reference"),
-            ("Заказ ,принят.", "typing-slips"),
-            ("Заказ принят .", "typing-slips"),
-            ("Заказ принят,оплачен.", "typing-slips"),
-            ("Заказ принят..", "typing-slips"),
+            ("Каждому выдаётся чек.", "text_name-after-each"),
+            ("Оплата в любом банке.", "text_each-not-all"),
+            ("Доставка по нескольким адресам.", "text_exact-amount"),
+            ("Для крупных заказов срок 2 дня.", "text_measure-has-limit"),
+            ("Вес от 1 до 2 кг включительно, цена от 3 до 4 рублей.", "text_range-ends"),
+            ("5 % при оплате картой.", "text_percent-of-what"),
+            ("Скидка 5 % от цены и сбор 2 %.", "text_percent-of-what"),
+            ("Скидка при своевременной оплате.", "text_exact-time"),
+            ("Показать цену остальных хрупких товаров.", "text_exact-reference"),
+            ("Оплата (дописать условия).", "text_no-stubs"),
+            ("Вес )кг(.", "text_paired-marks"),
+            ("Закказ оплачен.", "text_spelling"),
+            ("Покупатели не могут не заплатить.", "text_no-double-negation"),
+            ("Изменено 2026-12-01.", "text_no-history"),
+            ("Доставка в ПВЗ (бесплатно).", "model_short-forms-explained"),
+            ("Оплата, доставка и тому подобное.", "text_closed-list"),
+            ("Если нужно, склад звонит.", "text_no-escape-clauses"),
+            ("После того склад собирает товар.", "text_no-pronouns"),
+            ("Покупка, решено 19.12.", "text_no-history"),
+            ("Всего заказа не видно.", "text_no-absolutes"),
+            ("В случае необходимости звонит курьер.", "text_no-escape-clauses"),
+            ("Ваш заказ принят.", "text_impersonal"),
+            ("Данный заказ закрыт.", "text_exact-reference"),
+            ("Заказ ,принят.", "text_typing-slips"),
+            ("Заказ принят .", "text_typing-slips"),
+            ("Заказ принят,оплачен.", "text_typing-slips"),
+            ("Заказ принят..", "text_typing-slips"),
         ):
             with self.subTest(text=text):
                 self.assertEqual(
@@ -427,33 +437,33 @@ class CommandLine(unittest.TestCase):
         close = "Статус := Закрыта; ДатаЗакрытия := Сейчас"
         columns = "| Правило | Условие | Ошибка |\n|---|---|---|"
         for old, new, rule in (
-            (close, "Статус := Закрыта ДатаЗакрытия := Сейчас", "known-notation"),
-            ("(Адрес, «", "(Адрес «", "known-notation"),
+            (close, "Статус := Закрыта ДатаЗакрытия := Сейчас", "fmt_expression-known-notation"),
+            ("(Адрес, «", "(Адрес «", "fmt_expression-known-notation"),
             (
                 "| Статус ≠ Открыта |",
                 "| Статус ∈ [Закрыта Открыта] |",
-                "known-notation",
+                "fmt_expression-known-notation",
             ),
-            (close, "Статус := Закрыта; ДатаЗакрытия := 2026-10-17", "date-format"),
+            (close, "Статус := Закрыта; ДатаЗакрытия := 2026-10-17", "fmt_date-format"),
             (
                 close,
                 "Статус := Закрыта; ДатаЗакрытия := Дата«2026-10-17»",
-                "date-format",
+                "fmt_date-format",
             ),
             (
                 "| Статус ≠ Открыта |",
                 "| не (Статус = Открыта) |",
-                "no-not-before-comparison",
+                "fmt_no-not-before-comparison",
             ),
-            ("{N: 5}", "{N: 5, N: 6}", "no-repeated-names"),
-            ("| `код/задача.py` |", "| — |", "module-is-named"),
-            ("| Повышение | — |", "| Повышение | - |", "no-empty-cells"),
-            ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "no-empty-cells"),
-            (columns, columns.partition("\n")[0], "text-in-tables"),
-            ("Стадии задачи.", "—", "type-description"),
-            ("Стадии задачи.", "\\# Стадии задачи.", "text-in-tables"),
-            ("Стадии задачи.", "Стадии задачи.\n\nИх две.", "text-in-tables"),
-            ("Стадии задачи.", "- Стадии задачи.", "text-in-tables type-description"),
+            ("{N: 5}", "{N: 5, N: 6}", "model_no-repeated-names"),
+            ("| `код/задача.py` |", "| — |", "model_module-is-named"),
+            ("| Повышение | — |", "| Повышение | - |", "fmt_table-no-empty-cells"),
+            ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "fmt_table-no-empty-cells"),
+            (columns, columns.partition("\n")[0], "fmt_text-in-tables"),
+            ("Стадии задачи.", "—", "fmt_type-description"),
+            ("Стадии задачи.", "\\# Стадии задачи.", "fmt_text-in-tables"),
+            ("Стадии задачи.", "Стадии задачи.\n\nИх две.", "fmt_text-in-tables"),
+            ("Стадии задачи.", "- Стадии задачи.", "fmt_text-in-tables fmt_type-description"),
         ):
             files = {
                 p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")
@@ -489,20 +499,20 @@ class CommandLine(unittest.TestCase):
         files[change] = "# Срок\n\nTODO ???\n\n| Срок | Дата? |\n|---|---|\n| Нужен ли срок? | Дата? |\n"
         code, out = self.run_on(files)
         self.assertEqual(code, 0)
-        found = [line for line in out.split("\n") if "[no-questions]" in line]
+        found = [line for line in out.split("\n") if "[text_no-questions]" in line]
         self.assertEqual(
             [line.partition(":")[0] + line.rpartition(":")[2] for line in found],
             [
-                "Задача.md Какой? [no-questions]",
-                f"{change} TODO? [no-questions]",
-                f"{change} Нужен ли срок? [no-questions]",
+                "Задача.md Какой? [text_no-questions]",
+                f"{change} TODO? [text_no-questions]",
+                f"{change} Нужен ли срок? [text_no-questions]",
             ],
         )
         self.assertEqual([line for line in out.split("\n") if change in line], found[1:])
         self.assertIn("3 documents: 0 errors", out)
         self.assertNotIn("Пропущено", out)
         for section in (change, "предлагаемые-изменения/*"):
-            code, out = self.run_on({**files, "rules.ini": f"[{section}]\nno-questions = off\n"})
+            code, out = self.run_on({**files, "rules.ini": f"[{section}]\ntext_no-questions = off\n"})
             self.assertEqual(code, 0)
             self.assertIn("2 documents: 0 errors", out)
             self.assertNotIn(change, out)

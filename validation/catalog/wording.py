@@ -38,7 +38,7 @@ def term(*, good: str, bad: str, underline: str = "") -> Example:
 
 CHECKS = [
     Check(
-        "length-limit",
+        "text_sentence-length",
         en=(
             "A sentence has at most 200 characters",
             "A long sentence is split into two.",
@@ -53,7 +53,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "impersonal",
+        "text_impersonal",
         en=(
             "The text is impersonal",
             "A rule does not depend on who follows it, so “we” and “you” are not needed.",
@@ -69,7 +69,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-double-negation",
+        "text_no-double-negation",
         en=(
             "A sentence has no double negation",
             "Two negatives in one sentence are easy to misread.",
@@ -85,7 +85,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "each-not-all",
+        "text_each-not-all",
         en=(
             "“Each” and the name of the thing replace “all”, “any” and “both”",
             "“All” does not say whether to handle the items one by one or together.",
@@ -101,7 +101,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "name-after-each",
+        "text_name-after-each",
         en=(
             "“Each” is followed by the name of the thing",
             "Without the name it is not known what the rule applies to.",
@@ -117,7 +117,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-pronouns",
+        "text_no-pronouns",
         en=(
             "A name replaces a pronoun",
             "A pronoun does not show the thing when the text names two things.",
@@ -133,7 +133,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "exact-reference",
+        "text_exact-reference",
         en=(
             "The text says which thing it means",
             "“The other products” does not say which products are excluded.",
@@ -149,7 +149,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-escape-clauses",
+        "text_no-escape-clauses",
         en=(
             "A condition replaces an escape clause",
             "“If necessary” does not say when the action is needed.",
@@ -165,7 +165,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "closed-list",
+        "text_closed-list",
         en=(
             "A list is complete",
             "After “etc.” the reader decides what else is in the list.",
@@ -181,7 +181,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-vague-words",
+        "text_no-vague-words",
         en=(
             "Subjective words are not used",
             "“Suitable” is an opinion and cannot be checked.",
@@ -197,7 +197,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-absolutes",
+        "text_no-absolutes",
         en=(
             "“Whole”, “always” and “never” are not used",
             "Such a word covers every case, but the cases are not listed.",
@@ -213,7 +213,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "exact-amount",
+        "text_exact-amount",
         en=(
             "Amounts and frequencies are exact",
             "“Several” is two for one reader and five for another.",
@@ -229,7 +229,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "full-comparison",
+        "text_full-comparison",
         en=(
             "A comparison names both sides",
             "“Cheaper” does not say what to compare with.",
@@ -245,7 +245,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "one-definition",
+        "model_term-defined-once",
         en=(
             "A term is defined once",
             "The document “Справочники” (reference tables) already defines “Тарифы доставки” (delivery rates). After an edit of one definition the other stays outdated.",
@@ -261,7 +261,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "term-is-used",
+        "model_term-is-used",
         en=(
             "A defined term is used in the documents",
             "A term that no document needs is removed.",
@@ -277,7 +277,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "definition-says-what",
+        "model_definition-says-what",
         en=(
             "A definition names what the thing is",
             "“Not an order” fits any other thing.",
@@ -293,7 +293,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-stubs",
+        "text_no-stubs",
         en=(
             "The text has no marks of unfinished work",
             "An unfinished rule cannot be carried out.",
@@ -309,7 +309,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-questions",
+        "text_no-questions",
         en=(
             "The text has no questions",
             "A question means that the decision is not made yet. The answer is written as a statement.",
@@ -325,7 +325,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "paired-marks",
+        "text_paired-marks",
         en=(
             "Every bracket and quotation mark is closed",
             "Without the closing bracket it is not known where the remark ends.",
@@ -341,7 +341,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "typing-slips",
+        "text_typing-slips",
         en=(
             "Spaces and punctuation are correct",
             "Mistakes: no space after a full stop or a comma, a space before a comma or a full stop, two spaces, two full stops, straight quotes, a Latin letter inside a Russian word.",
@@ -357,7 +357,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-history",
+        "text_no-history",
         en=(
             "The document has no history of changes",
             "Git keeps the history of decisions.",
@@ -370,7 +370,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-repeats",
+        "text_no-repeats",
         en=(
             "Sentences are not repeated",
             "After an edit one of the two places stays outdated.",
@@ -385,7 +385,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "spelling",
+        "text_spelling",
         en=(
             "Words are spelled correctly",
             "The word is neither in the dictionary nor in the other documents.",
@@ -401,7 +401,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "measure-has-limit",
+        "text_measure-has-limit",
         en=(
             "A measure has a threshold",
             "Without a threshold both an order for 5 000 and an order for 50 000 can be called big.",
@@ -417,7 +417,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "range-ends",
+        "text_range-ends",
         en=(
             "A range says whether its ends are included",
             "Otherwise it is not known whether the rule applies to an order for exactly 5 000.",
@@ -433,7 +433,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "unit-is-named",
+        "text_unit-is-named",
         en=("A number has a unit", "A term of “2” can mean two hours or two days."),
         ru=(
             "У числа указана единица измерения",
@@ -449,7 +449,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "percent-of-what",
+        "text_percent-of-what",
         en=(
             "A percentage has a base",
             "A discount of 10 % of the item price and of the order total are different numbers.",
@@ -465,7 +465,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "exact-time",
+        "text_exact-time",
         en=(
             "The time is exact",
             "“In time” cannot be checked. Give a period or an event.",
@@ -481,7 +481,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "short-forms-explained",
+        "model_short-forms-explained",
         en=(
             "A short form is explained",
             "One explanation per folder: the full name, then the short form in brackets.",

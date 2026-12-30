@@ -16,13 +16,13 @@ GUIDES = [ROOT / "README.ru.md", ROOT / "Подключение-к-проект�
 NOTATION = re.compile(r"Число\(|Ссылка\.|:=|\.Отправить\(")  # a cell of an example, not a sentence
 # the texts name the word that the rule is about
 ABOUT_WORDS = {
-    ("each-not-all", "name-after-each"),
-    ("name-after-each", "name-after-each"),
+    ("text_each-not-all", "text_name-after-each"),
+    ("text_name-after-each", "text_name-after-each"),
 }
 # names of works, standards and licenses
 NAMES = {
-    "sources.md": {"closed-list", "short-forms-explained"},
-    "types.md": {"short-forms-explained"},
+    "sources.md": {"text_closed-list", "model_short-forms-explained"},
+    "types.md": {"model_short-forms-explained"},
 }
 
 

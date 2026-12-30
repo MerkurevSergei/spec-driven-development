@@ -72,7 +72,7 @@ WITH_CURRENCY = TASK.replace(TECHNICAL_HEAD, CURRENCY + TECHNICAL_HEAD)
 
 CHECKS = [
     Check(
-        "capital-names",
+        "fmt_capital-names",
         en=(
             "A name starts with a capital letter",
             "A name has letters and digits, no spaces, and is the same in the code.",
@@ -89,7 +89,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-repeated-names",
+        "model_no-repeated-names",
         en=(
             "Names in one table or in one list of parameters are not repeated",
             "With two fields “Title” it is not known which one the rule changes.",
@@ -105,7 +105,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-types",
+        "model_known-types",
         en=(
             "The type is in the list of allowed types",
             "The type for true and false is `Булево` (boolean). The standard has no type `Логическое` (logical).",
@@ -121,7 +121,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "sized-number",
+        "model_number-has-size",
         where="described",
         en=(
             "The type “Число” (number) says how many digits it has",
@@ -138,7 +138,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "link-target-exists",
+        "model_type-link-exists",
         en=("A linked type exists", "The specification has no document “Fax”."),
         ru=("Тип по ссылке существует", "Документа «Факс» в спецификации нет."),
         example=change(
@@ -148,7 +148,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "field-columns",
+        "fmt_data-table-columns",
         en=(
             "The columns of a data table follow the standard",
             "The script recognizes a table by the names and the order of its columns.",
@@ -168,7 +168,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "one-type-one-document",
+        "model_type-one-document",
         en=(
             "A type is defined in one document",
             "The document Задача.md already defines this type. A link points to an existing type, and another type gets another name.",
@@ -185,7 +185,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "nested-type-items",
+        "fmt_nested-type-has-fields",
         en=(
             "A nested type has the item “Реквизиты” (fields)",
             "The table of fields is in this item, not right under the name of the type.",
@@ -208,7 +208,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "nested-type-owner",
+        "model_nested-type-owner",
         en=(
             "Only its own object refers to a nested type",
             "A part of a task does not exist without the task. Another object refers to the task itself.",
@@ -231,7 +231,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "number-fits-size",
+        "data_number-fits-size",
         en=(
             "A number has no more digits than its type allows",
             "Число(2) stores two digits.",
@@ -249,7 +249,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "value-fits-field",
+        "data_value-fits-field",
         en=(
             "The type of a value matches the type of the field",
             "A number is written to a date field.",
@@ -266,7 +266,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "answer-fits-header",
+        "data_answer-fits-header",
         en=(
             "The type of an answer matches the header",
             "The header declares a number, and the row returns text.",
@@ -283,7 +283,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "example-keeps-limits",
+        "example_keeps-limits",
         en=(
             "An example keeps the constraints and invariants of the object",
             "The priority cannot be above 5.",
@@ -300,7 +300,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "one-type-one-heading",
+        "model_type-one-heading",
         en=(
             "A type is defined once in a document",
             "The second list replaces the first one without a warning.",
@@ -326,7 +326,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "list-property-type",
+        "data_property-value-fits-type",
         en=(
             "The value of a property matches the type of the column",
             "The type of the column “Баллы” (points) is a number, so the value “много” (many) does not suit it.",
@@ -344,7 +344,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "list-property-name",
+        "fmt_enum-property-name",
         en=(
             "A property of a value is not named “Тип” (type)",
             "The name is taken: the table of fields has a column “Тип”.",
@@ -362,7 +362,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "constraint-starts-with-comparison",
+        "fmt_constraint-starts-with-comparison",
         en=(
             "A constraint starts with a comparison sign or the word “Длина” (length)",
             "The name of the field is already in the same row.",
@@ -378,7 +378,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "constraint-one-field",
+        "model_constraint-one-field",
         en=(
             "A constraint is about one field",
             "A rule about two fields is written as an invariant.",
@@ -394,7 +394,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "default-is-allowed",
+        "data_default-is-allowed",
         en=(
             "A default value keeps the constraint",
             "The number 7 breaks the constraint in the same row.",
@@ -410,7 +410,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "invariant-error-text",
+        "fmt_invariant-error-text",
         en=(
             "“Ошибка” (error) holds a text in quotes or a dash",
             "With a dash the name of the rule becomes the error text.",
@@ -426,7 +426,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "limit-text-in-quotes",
+        "fmt_constraint-error-in-quotes",
         en=(
             "The error text of a constraint is in quotes",
             "Without quotes the text reads as a part of the condition.",
@@ -442,7 +442,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-limit-on-parameter",
+        "model_no-limit-on-parameter",
         en=(
             "A constraint of a parameter is not written in the method header",
             "A row of the method refuses a wrong value.",
@@ -458,7 +458,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "default-from-own-list",
+        "data_default-from-own-list",
         en=(
             "A default value comes from the enum named in the type",
             "“Sent” is a status of a letter, not of a task.",
@@ -475,7 +475,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "defaults-keep-invariants",
+        "model_defaults-keep-invariants",
         en=(
             "A new object keeps its invariants",
             "A new task is open, but it already has a closing date.",
@@ -491,7 +491,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "invariant-own-fields",
+        "model_invariant-own-fields",
         en=(
             "An invariant uses only the fields of its own object",
             "A field of another object changes without a check of this invariant.",
@@ -508,7 +508,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "true-as-time-goes",
+        "model_constraint-true-as-time-goes",
         en=(
             "Constraints and invariants do not break as time goes",
             "Tomorrow today’s date is in the past, and the object breaks its own rule though nothing changed it.",
@@ -525,7 +525,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "one-list-once",
+        "model_value-list-once",
         en=(
             "A list of values is described once",
             "A new value may get into only one of the two lists. Both fields must refer to a common list. The script compares lists with at least three values.",
@@ -546,7 +546,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "first-state",
+        "behavior_first-state",
         en=(
             "The initial state is given",
             "The description does not say whether a new task is open. The initial state is set in the type, for example `= Открыта` (open), or in the method `ПриСоздании()` (on creation).",
@@ -561,7 +561,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "state-is-reachable",
+        "behavior_state-is-reachable",
         en=(
             "Every state is reachable from the initial one",
             "No method puts the task off: a row is missing, or the state is not needed.",
@@ -577,7 +577,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "last-state-is-named",
+        "behavior_last-state-is-named",
         en=(
             "A state without further transitions is marked as final",
             "No transition leaves “Closed”. The description contains the words «конечное состояние» (final state).",

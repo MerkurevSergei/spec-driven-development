@@ -103,7 +103,7 @@ def read(texts: dict[str, str]) -> Parsed:
         _check_folder(found, file, place)
         if found.name in objects:
             place.lost(
-                "object-once",
+                "model_object-described-once",
                 f"объект «{found.name}» описан дважды: {files[found.name]} и {file}",
             )
             continue
@@ -147,12 +147,12 @@ def _check_folder(found: Object, file: str, place: Place) -> None:
     in_integrations = parts[0] == INTEGRATIONS and len(parts) > 1
     if found.external and not in_integrations:
         place.error(
-            "external-folder",
+            "model_external-folder",
             f"документ внешнего объекта лежит в папке «{INTEGRATIONS}/»",
         )
     if in_integrations and not found.external:
         place.error(
-            "external-folder",
+            "model_external-folder",
             f"в папке «{INTEGRATIONS}/» только документы внешних объектов — "
             f"со строкой «Вид | {EXTERNAL_OBJECT}»",
         )
@@ -164,7 +164,7 @@ def _check_types_are_unique(objects: Specification, places: dict[str, Place]) ->
         for name in (*one.enumerations, *one.nested):
             if name in defined or name in objects:
                 text = f"тип «{name}» уже определён в {defined.get(name, name)}"
-                places[one.name].lost("one-type-one-document", text)
+                places[one.name].lost("model_type-one-document", text)
                 one.enumerations.pop(name, None)  # everybody uses the first one
                 one.nested.pop(name, None)
                 one.nested_invariants.pop(name, None)
@@ -180,7 +180,7 @@ def read_document(text: str, file: str, place: Place) -> Object:
     found = Object(_name(title, place) if title is not None else Path(file).stem)
     known = {*ORDER, *EXTERNAL_ORDER}
     if not any(section.level == 2 and section.title in known for section in sections):
-        place.lost("required-sections", f"нет разделов {', '.join(ORDER)}")
+        place.lost("fmt_required-sections", f"нет разделов {', '.join(ORDER)}")
         found.unread = True
         return found
     technical = next((s for s in sections if s.level == 2 and s.title == TECHNICAL), None)
@@ -220,19 +220,19 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 current = section.title
                 if current == FIELDS:
                     where.stop(
-                        "known-sections",
+                        "fmt_known-sections",
                         f"раздел «{FIELDS}» теперь «{DATA}» с подразделами «{FIELDS}» и «{INVARIANTS}»",
                     )
                 _check_order(current, passed, ORDER, where)
                 if current in WITH_SUBSECTIONS and section.tables:
                     where.stop(
-                        "one-table-per-part",
+                        "fmt_one-table-per-part",
                         "до первого подраздела — только пояснение",
                     )
                 if current in ORDER and current != TECHNICAL:
                     _check_one_table(section, where)
             elif current is None:
-                where.stop("known-subsections", "подраздел до первого раздела")
+                where.stop("fmt_known-subsections", "подраздел до первого раздела")
             elif current == DATA:
                 has_fields |= section.title == FIELDS
                 _read_data(found, section, where)
@@ -247,18 +247,18 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 _ask_description(section, where)
                 _add_method(found, _method(section, where), where)
             elif current == TECHNICAL:
-                where.stop("known-subsections", f"у раздела «{current}» подразделов нет")
+                where.stop("fmt_known-subsections", f"у раздела «{current}» подразделов нет")
     for required in REQUIRED:
         if required not in passed:
             hint = f"; у внешнего объекта — строка «Вид | {EXTERNAL_OBJECT}» в «Техническом соответствии»"
             if required == DATA:
-                place.lost("required-sections", f"нет раздела «{required}»{hint}")
+                place.lost("fmt_required-sections", f"нет раздела «{required}»{hint}")
                 found.unread = True
             else:
-                place.error("required-sections", f"нет раздела «{required}»")
+                place.error("fmt_required-sections", f"нет раздела «{required}»")
     _check_not_bare(sections, place)
     if DATA in passed and not has_fields:
-        place.at(DATA).lost("required-sections", f"нет подраздела «{FIELDS}»")
+        place.at(DATA).lost("fmt_required-sections", f"нет подраздела «{FIELDS}»")
         found.unread = True
 
 
@@ -267,7 +267,7 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
     for name in properties:
         if name in PROPERTIES and name not in EXTERNAL_PROPERTIES:
             place.at(TECHNICAL).error(
-                "external-properties",
+                "model_external-no-storage",
                 f"у внешнего объекта свойства «{name}» нет: бывают {', '.join(EXTERNAL_PROPERTIES)}",
             )
     current = None
@@ -276,69 +276,69 @@ def _read_external(found: Object, sections: list[Section], properties: dict[str,
         where = place.at(section.title)
         if section.level == 4:
             if current != TYPES:  # a type with items has its own error
-                where.error("external-only-headers", "в документе внешнего объекта пунктов нет")
+                where.error("model_external-no-tables", "в документе внешнего объекта пунктов нет")
             continue
         with _a_part_of(found, section):
             if section.level == 2:
                 current = section.title
                 if current in (DATA, FIELDS):
-                    where.error("known-sections", f"у внешнего объекта раздела «{current}» нет")
+                    where.error("fmt_known-sections", f"у внешнего объекта раздела «{current}» нет")
                     continue
                 _check_order(current, passed, EXTERNAL_ORDER, where)
                 if current in (METHODS, TYPES) and section.tables:
                     where.stop(
-                        "one-table-per-part",
+                        "fmt_one-table-per-part",
                         "до первого подраздела — только пояснение",
                     )
             elif current == TECHNICAL or current is None:
                 where.stop(
-                    "known-subsections",
+                    "fmt_known-subsections",
                     f"у раздела «{current or 'документ'}» подразделов нет",
                 )
             elif current == METHODS:
                 if section.tables:
                     text = "у метода внешнего объекта таблиц нет, только описание"
-                    where.error("external-only-headers", text)
+                    where.error("model_external-no-tables", text)
                 _ask_description(section, where)
                 _add_method(found, _method_header(section.title, where), where)
             elif current == TYPES:
                 if section.items:
                     text = "у внешнего объекта вложенных типов нет, только перечисления"
-                    where.stop("known-subsections", text)
+                    where.stop("fmt_known-subsections", text)
                 _check_description(section, where)
                 _check_one_table(section, where)
                 found.enumerations[section.title] = _enumeration(section, where)
     for required in EXTERNAL_REQUIRED:
         if required not in passed:
-            place.error("required-sections", f"нет раздела «{required}»")
+            place.error("fmt_required-sections", f"нет раздела «{required}»")
     if METHODS in passed and not found.methods and not found.unread:
-        place.at(METHODS).error("external-has-method", "у внешнего объекта есть хотя бы один метод")
+        place.at(METHODS).error("model_external-has-method", "у внешнего объекта есть хотя бы один метод")
 
 
 def _check_not_bare(sections: list[Section], place: Place) -> None:
     for section, after in zip(sections, [*sections[1:], Section(2, "")], strict=True):
         if section.level == after.level == 2 and section.title in (METHODS, TYPES):
-            place.at(section.title).error("one-table-per-part", "в разделе нет ни одного подраздела")
+            place.at(section.title).error("fmt_one-table-per-part", "в разделе нет ни одного подраздела")
 
 
 def _check_order(title: str, passed: list[str], order: list[str], where: Place) -> None:
     if title not in order:
-        where.error("known-sections", "неизвестный раздел")
+        where.error("fmt_known-sections", "неизвестный раздел")
         return
     if passed and order.index(title) <= order.index(passed[-1]):
-        where.error("section-order", f"разделы идут в порядке {', '.join(order)}")
+        where.error("fmt_section-order", f"разделы идут в порядке {', '.join(order)}")
     passed.append(title)
 
 
 def _check_one_table(section: Section, where: Place) -> None:
     if section.items and section.tables:
         where.stop(
-            "tables-in-items",
+            "fmt_method-items",
             "в элементе документа одна таблица или вложенные элементы, а здесь и то и другое",
         )
     if len(section.tables) > 1:
         where.lost(
-            "one-table-per-part",
+            "fmt_one-table-per-part",
             f"в элементе документа одна таблица, а здесь {len(section.tables)}",
         )
 
@@ -348,14 +348,14 @@ def _name(name: str, where: Place) -> str:
         # an expression can read a name with a small letter, but not a name with a space
         readable = re.fullmatch(r"[A-Za-zА-Яа-яЁё_][A-Za-zА-Яа-яЁё0-9_]*", name)
         say = where.error if readable else where.lost
-        say("capital-names", f"имя «{name}» — с заглавной буквы, только буквы и цифры")
+        say("fmt_capital-names", f"имя «{name}» — с заглавной буквы, только буквы и цифры")
     return name
 
 
 def _unique(names: list[str], what: str, where: Place) -> set[str]:
     for name in dict.fromkeys(names):
         if names.count(name) > 1:
-            where.lost("no-repeated-names", f"{what} «{name}» повторяется")
+            where.lost("model_no-repeated-names", f"{what} «{name}» повторяется")
     return set(names)
 
 
@@ -370,10 +370,10 @@ def _readable(rows: list[list[str]], read_row: Callable[[list[str]], T]) -> list
 
 def _properties(tables: list[Table], where: Place) -> dict[str, str]:
     if not tables:
-        where.stop("known-properties", f"нет таблицы {' | '.join(PROPERTY_COLUMNS)}")
+        where.stop("fmt_known-properties", f"нет таблицы {' | '.join(PROPERTY_COLUMNS)}")
     if header(tables[0]) != PROPERTY_COLUMNS:
         where.stop(
-            "known-properties",
+            "fmt_known-properties",
             f"таблица с колонками {header(tables[0])} здесь не ожидается",
         )
     properties: dict[str, str] = {}
@@ -381,29 +381,29 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
         name, value = row
         if name == "Внешний":
             where.stop(
-                "known-properties",
+                "fmt_known-properties",
                 f"свойства «Внешний» больше нет: вместо «Внешний | Да» — «Вид | {EXTERNAL_OBJECT}»",
             )
         if name not in PROPERTIES:
             text = f"свойство «{name}» неизвестно: бывают {', '.join(PROPERTIES)}"
-            where.error("known-properties", text)
+            where.error("fmt_known-properties", text)
         if name in properties:
-            where.lost("no-repeated-names", f"свойство «{name}» указано дважды")
+            where.lost("model_no-repeated-names", f"свойство «{name}» указано дважды")
         properties[name] = value
     if "Вид" not in properties:
-        where.error("known-kind", f"нет свойства «Вид»: бывают {', '.join(KINDS)}")
+        where.error("fmt_known-document-kind", f"нет свойства «Вид»: бывают {', '.join(KINDS)}")
     elif properties["Вид"] == "Объект":
         text = f"вида «Объект» больше нет: вместо «Вид | Объект» — «Вид | {ENTITY}»"
-        where.error("known-kind", text)
+        where.error("fmt_known-document-kind", text)
     elif properties["Вид"] not in KINDS:
         where.error(
-            "known-kind",
+            "fmt_known-document-kind",
             f"вид «{properties['Вид']}» неизвестен: бывают {', '.join(KINDS)}",
         )
     if "Модуль" not in properties:
-        where.error("module-is-named", "нет свойства «Модуль»")
+        where.error("model_module-is-named", "нет свойства «Модуль»")
     elif is_empty(properties["Модуль"]):
-        where.error("module-is-named", "в свойстве «Модуль» не указан файл")
+        where.error("model_module-is-named", "в свойстве «Модуль» не указан файл")
     return properties
 
 
@@ -412,31 +412,31 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
 
 def _read_data(found: Object, section: Section, where: Place) -> None:
     if section.items:
-        where.stop("known-subsections", f"у подраздела «{section.title}» пунктов нет")
+        where.stop("fmt_known-subsections", f"у подраздела «{section.title}» пунктов нет")
     if section.title == FIELDS and any(header(table) == INVARIANT_COLUMNS for table in section.tables):
-        where.stop("known-subsections", f"таблица инвариантов — в подразделе «{INVARIANTS}»")
+        where.stop("fmt_known-subsections", f"таблица инвариантов — в подразделе «{INVARIANTS}»")
     _check_one_table(section, where)
     if section.title == FIELDS and not found.fields:
         found.fields = _fields(section.tables, where)
     elif section.title == INVARIANTS and (found.fields or found.unread) and not found.invariants:
         found.invariants = _invariants(section.tables, where)
         if not section.tables[0][1:] and not section.unread:
-            where.error("field-columns", "в таблице инвариантов нет строк")
+            where.error("fmt_data-table-columns", "в таблице инвариантов нет строк")
     else:
         text = f"подразделы раздела «{DATA}» — «{FIELDS}», затем «{INVARIANTS}»"
-        where.stop("known-subsections", text)
+        where.stop("fmt_known-subsections", text)
 
 
 def _fields(tables: list[Table], where: Place) -> list[Field]:
     columns = header(tables[0]) if tables else []
     if columns == FIELD_COLUMNS[:3]:
         where.stop(
-            "field-columns",
+            "fmt_data-table-columns",
             f"в таблице реквизитов четыре колонки: {' | '.join(FIELD_COLUMNS)}; "
             "«—» в «Ограничение», если ограничений нет",
         )
     if columns != FIELD_COLUMNS:
-        where.stop("field-columns", f"нет таблицы {' | '.join(FIELD_COLUMNS)}")
+        where.stop("fmt_data-table-columns", f"нет таблицы {' | '.join(FIELD_COLUMNS)}")
     rows = tables[0][1:]
     names = _unique([row[0] for row in rows], "реквизит", where)
     return [
@@ -460,7 +460,7 @@ def _constraints(field: str, cell: str, fields: set[str], where: Place) -> list[
 
 def _constraint(field: str, part: str, fields: set[str], cell: str, where: Place) -> Constraint:
     if not part:
-        where.stop("constraint-starts-with-comparison", f"пустое ограничение в «{cell}»")
+        where.stop("fmt_constraint-starts-with-comparison", f"пустое ограничение в «{cell}»")
     text, error = part, None
     quoted = re.fullmatch(r"(.*?)\s*«([^«»]*)»", part)
     if quoted:
@@ -474,19 +474,19 @@ def _constraint(field: str, part: str, fields: set[str], cell: str, where: Place
         full = f"Длина({field}) {text.removeprefix('Длина').strip()}"
     else:
         where.stop(
-            "constraint-starts-with-comparison",
+            "fmt_constraint-starts-with-comparison",
             f"ограничение «{part}» начинается со сравнения («≥ 0», «∈ [А, Б]») "
             "или с «Длина»; имя реквизита не пишется",
         )
     where = where.at(f"ограничение «{text}»")
-    condition = parse_expression(full, where, rest="limit-text-in-quotes")
+    condition = parse_expression(full, where, rest="fmt_constraint-error-in-quotes")
     check_simple(condition, where)
     if sum(part == Name(field) for part in walk(condition)) > 1:
-        where.stop("constraint-starts-with-comparison", f"имя реквизита «{field}» не пишется")
+        where.stop("fmt_constraint-starts-with-comparison", f"имя реквизита «{field}» не пишется")
     others = (names_in(condition) & fields) - {field}
     if others:
         where.stop(
-            "constraint-one-field",
+            "model_constraint-one-field",
             f"упомянут реквизит {', '.join(sorted(others))}; "
             f"условие на несколько реквизитов — строка таблицы {' | '.join(INVARIANT_COLUMNS)}",
         )
@@ -502,12 +502,12 @@ def _invariants(tables: list[Table], where: Place) -> list[Invariant]:
     columns = header(tables[0]) if tables else []
     if columns == INVARIANT_COLUMNS[:2]:
         where.stop(
-            "field-columns",
+            "fmt_data-table-columns",
             f"в таблице инвариантов три колонки: {' | '.join(INVARIANT_COLUMNS)}; "
             "«—» в «Ошибка» — текст по умолчанию, имя правила",
         )
     if columns != INVARIANT_COLUMNS:
-        where.stop("field-columns", f"нет таблицы {' | '.join(INVARIANT_COLUMNS)}")
+        where.stop("fmt_data-table-columns", f"нет таблицы {' | '.join(INVARIANT_COLUMNS)}")
     _unique([row[0] for row in tables[0][1:]], "правило", where)
     return _readable(tables[0][1:], lambda row: _invariant(row, where))
 
@@ -518,7 +518,7 @@ def _invariant(row: list[str], where: Place) -> Invariant:
     if not is_empty(row[2]):
         quoted = re.fullmatch(r"«([^«»]*)»", row[2])
         if not quoted:
-            where.at(rule).error("invariant-error-text", "в колонке Ошибка — текст в «» или «—»")
+            where.at(rule).error("fmt_invariant-error-text", "в колонке Ошибка — текст в «» или «—»")
         error = quoted.group(1) if quoted else row[2]
     where = where.at(f"инвариант «{rule}»")
     condition = parse_condition(row[1], where)
@@ -549,13 +549,13 @@ def _type_without_default(text: str, where: Place) -> Type:
         return Type("Строка")
     if re.fullmatch(r"Число\(.*,\s*Неотрицательное\)", text):
         where.stop(
-            "known-types",
+            "model_known-types",
             "«Неотрицательное» убрано из типа — у реквизита ограничение «≥ 0» "
             "в колонке Ограничение, у параметра — строка метода с ошибкой",
         )
     if text == "Число":
         where.error(
-            "sized-number",
+            "model_number-has-size",
             "у числа нет размера: «Число(5)» — пять цифр, «Число(5,2)» — две дробные",
         )
         return Type("Число")
@@ -567,25 +567,25 @@ def _type_without_default(text: str, where: Place) -> Type:
     items = re.fullmatch(r"Список\.(.+)", text)
     if items:
         return Type("Список", item=_type_without_default(items.group(1), where))
-    where.stop("known-types", f"неизвестный тип «{text}»")
+    where.stop("model_known-types", f"неизвестный тип «{text}»")
 
 
 def _ask_description(section: Section, where: Place) -> None:
     if not section.has_note:
-        where.question("method-description", "что делает метод? Записать описание абзацем под заголовком")
+        where.question("fmt_method-description", "что делает метод? Записать описание абзацем под заголовком")
 
 
 def _check_description(section: Section, where: Place) -> None:
     if not section.has_note:
-        where.error("type-description", "под заголовком типа нет абзаца с описанием типа")
+        where.error("fmt_type-description", "под заголовком типа нет абзаца с описанием типа")
 
 
 def _enumeration(section: Section, where: Place) -> Enumeration:
     columns = header(section.tables[0]) if section.tables else []
     if columns == FIELD_COLUMNS:
-        where.stop("nested-type-items", f"у вложенного типа реквизиты — в пункте «{FIELDS}»")
+        where.stop("fmt_nested-type-has-fields", f"у вложенного типа реквизиты — в пункте «{FIELDS}»")
     if columns[:2] != FIELD_COLUMNS[:2]:
-        where.stop("field-columns", f"нет таблицы перечисления {' | '.join(FIELD_COLUMNS[:2])}")
+        where.stop("fmt_data-table-columns", f"нет таблицы перечисления {' | '.join(FIELD_COLUMNS[:2])}")
     _unique([row[0] for row in section.tables[0][1:]], "значение", where)
     rows = section.tables[0][1:]
     _unique([column.partition(":")[0].strip() for column in columns[2:] if column], "свойство", where)
@@ -602,7 +602,8 @@ def _property(column: str, where: Place) -> Field:
     name, colon, kind = (part.strip() for part in column.partition(":"))
     if not colon:
         where.error(
-            "field-columns", f"колонка свойства «{column}» — это имя и тип, например «Баллы: Число(3)»"
+            "fmt_data-table-columns",
+            f"колонка свойства «{column}» — это имя и тип, например «Баллы: Число(3)»",
         )
     return Field(_name(name, where), _type(kind, where.at(name)) if colon else UNKNOWN)
 
@@ -610,7 +611,7 @@ def _property(column: str, where: Place) -> Field:
 def _nested_type(found: Object, name: str, section: Section, where: Place) -> None:
     if [item.title for item in section.items] not in ([FIELDS], [FIELDS, INVARIANTS]):
         where.stop(
-            "nested-type-items",
+            "fmt_nested-type-has-fields",
             f"пункты вложенного типа — «{FIELDS}», затем при необходимости «{INVARIANTS}»",
         )
     for item in section.items:
@@ -625,7 +626,7 @@ def _nested_type(found: Object, name: str, section: Section, where: Place) -> No
 
 def _add_method(found: Object, method: Method, where: Place) -> None:
     if method.name in found.methods:
-        where.stop("unique-methods", f"метод «{method.name}» описан дважды")
+        where.stop("model_method-names-unique", f"метод «{method.name}» описан дважды")
     found.methods[method.name] = method
 
 
@@ -635,7 +636,7 @@ def _method_header(title: str, where: Place) -> Method:
     end = _closing_bracket(title)
     if not name or end is None:
         where.stop(
-            "method-header",
+            "fmt_method-header-brackets",
             f"заголовок метода «{title}» не вида Имя(Параметр: Тип): Тип",
         )
     parameters = []
@@ -643,20 +644,20 @@ def _method_header(title: str, where: Place) -> Method:
         parameter, colon, kind = (p.strip() for p in part.partition(":"))
         if not colon:
             where.lost(
-                "typed-parameters",
+                "data_parameter-has-type",
                 f"у параметра «{part}» метода {name.group(1)} нет типа",
             )
         kind, limit = _without_limit(kind)
         if limit:
             where.lost(
-                "no-limit-on-parameter",
+                "model_no-limit-on-parameter",
                 f"у параметра «{parameter}» ограничение «{limit}»: "
                 "плохое значение отсекает строка метода с ответом «Ошибка»",
             )
         parameters.append(Parameter(parameter, _type(kind, where) if colon else UNKNOWN))
     after = title[end + 1 :].strip()
     if after and not after.startswith(":"):
-        where.stop("method-header", f"после скобок метода {name.group(1)} ожидается «: Тип»")
+        where.stop("fmt_method-header-brackets", f"после скобок метода {name.group(1)} ожидается «: Тип»")
     answer = _type(after[1:], where) if after else None
     _unique([_name(one.name, where) for one in parameters], "параметр", where)
     return Method(_name(name.group(1), where), title, parameters, answer)
@@ -716,7 +717,7 @@ def _read_rows(method: Method, section: Section, where: Place) -> None:
             method.unread |= len(method.rows) < len(rows)
             if rows and not is_empty(rows[-1][1]):
                 where.error(
-                    "last-row-open",
+                    "behavior_last-row-open",
                     "последняя строка таблицы решений должна быть без условия",
                 )
         elif columns == STEP_COLUMNS:
@@ -725,33 +726,33 @@ def _read_rows(method: Method, section: Section, where: Place) -> None:
             method.unread |= len(method.rows) < len(rows)
             if rows and not is_empty(rows[-1][4]):
                 where.error(
-                    "last-step-no-undo",
+                    "behavior_last-step-no-undo",
                     f"строка «{rows[-1][0]}»: у последнего шага компенсации нет — после него падать нечему",
                 )
         elif "Эффект" in columns or "Итог" in columns:
             text = "колонки «Эффект» и «Итог» переименованы в «Действия» и «Ответ»"
-            where.stop("decision-columns", text)
+            where.stop("fmt_method-table-columns", text)
         elif columns == [*STEP_COLUMNS[:4], "При сбое"]:
             where.stop(
-                "decision-columns",
+                "fmt_method-table-columns",
                 "колонка «При сбое» теперь «Компенсация» — "
                 "как отменить этот шаг, если упадёт один из следующих",
             )
         elif columns == EXAMPLE_COLUMNS:
             method.examples = _readable(rows, lambda row: _example(row, method, where.at(EXAMPLES)))
         else:
-            where.stop("decision-columns", f"таблица с колонками {columns} здесь не ожидается")
+            where.stop("fmt_method-table-columns", f"таблица с колонками {columns} здесь не ожидается")
     if not method.kind:
-        where.lost("method-has-rules", f"у метода {method.name} нет таблицы решений или шагов")
+        where.lost("fmt_method-has-rules", f"у метода {method.name} нет таблицы решений или шагов")
     elif not found:
-        where.error("method-has-rules", f"в таблице метода {method.name} нет ни одного правила")
+        where.error("fmt_method-has-rules", f"в таблице метода {method.name} нет ни одного правила")
 
 
 def _method_tables(section: Section, where: Place) -> list[Table]:
     """One table stands right in the subsection, two tables have an item each."""
     if len(section.tables) > 1:
         where.stop(
-            "tables-in-items",
+            "fmt_method-items",
             f"две таблицы — каждая в свой пункт: «#### {DECISIONS}» или «#### {STEPS}», "
             f"затем «#### {EXAMPLES}»",
         )
@@ -761,19 +762,19 @@ def _method_tables(section: Section, where: Place) -> list[Table]:
     titles = [item.title for item in section.items]
     if titles not in ([DECISIONS, EXAMPLES], [STEPS, EXAMPLES]):
         where.stop(
-            "tables-in-items",
+            "fmt_method-items",
             f"пункты метода — «{DECISIONS}» или «{STEPS}», затем «{EXAMPLES}»; "
             "одна таблица пишется прямо в подразделе",
         )
     for item in section.items:
         if not item.tables:
-            where.at(item.title).stop("tables-in-items", "в пункте нет таблицы")
+            where.at(item.title).stop("fmt_method-items", "в пункте нет таблицы")
         _check_one_table(item, where.at(item.title))
     expected = DECISION_COLUMNS if titles[0] == DECISIONS else STEP_COLUMNS
     if header(section.items[0].tables[0]) != expected:
-        where.at(titles[0]).stop("decision-columns", f"шапка таблицы — {' | '.join(expected)}")
+        where.at(titles[0]).stop("fmt_method-table-columns", f"шапка таблицы — {' | '.join(expected)}")
     if header(section.items[1].tables[0]) != EXAMPLE_COLUMNS:
-        where.at(EXAMPLES).stop("examples-table", f"шапка таблицы — {' | '.join(EXAMPLE_COLUMNS)}")
+        where.at(EXAMPLES).stop("fmt_method-examples-only", f"шапка таблицы — {' | '.join(EXAMPLE_COLUMNS)}")
     return [item.tables[0] for item in section.items]
 
 
@@ -812,7 +813,7 @@ def _step(cells: list[str], where: Place) -> Row:
 
 def _step_number(cell: str, where: Place) -> int:
     if not cell.isdecimal():
-        where.stop("steps-in-order", f"в колонке «Шаг» — номер, а не «{cell}»")
+        where.stop("behavior_steps-in-order", f"в колонке «Шаг» — номер, а не «{cell}»")
     return int(cell)
 
 
@@ -823,10 +824,10 @@ def _text(*cells: str) -> RowText:
 def _check_no_previous(nodes: Sequence[Node | None], where: Place) -> None:
     parts = (part for node in nodes for part in walk(node))
     if any(isinstance(part, Call) and part.owner is None and part.method == "Прежнее" for part in parts):
-        where.lost("previous-only-in-undo", "«Прежнее(…)» бывает только в колонке Компенсация")
+        where.lost("behavior_previous-only-in-undo", "«Прежнее(…)» бывает только в колонке Компенсация")
 
 
 def _example(cells: list[str], method: Method, where: Place) -> Example:
     if not method.unread and not any(row.rule == cells[0] for row in method.rows):
-        where.stop("example-rule-exists", f"правила «{cells[0]}» нет в методе")
+        where.stop("example_rule-exists", f"правила «{cells[0]}» нет в методе")
     return Example(cells[0], parse_condition(cells[1], where), parse_condition(cells[2], where))

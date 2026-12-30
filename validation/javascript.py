@@ -25,7 +25,7 @@ class NodeMissing(SettingsError):
 
 def check(text: str, file: str = "", only: Collection[str] = RULES) -> list[Note]:
     """file: path of the document in the specification. only: names of the rules, a text without a file has
-    no use for title-matches-file."""
+    no use for fmt_document-title-matches-file."""
     if sys.platform == "emscripten":  # Python in the browser: the page runs these rules without it
         return []
     with _one_at_a_time:

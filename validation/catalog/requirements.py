@@ -8,7 +8,7 @@ from __future__ import annotations
 
 REQUIREMENTS: dict[str, dict[str, str]] = {
     # --- parts of a document
-    "title-matches-file": {
+    "fmt_document-title-matches-file": {
         "en": """
 A document describes one thing: an object or a term. The heading and the file have its name.
 
@@ -30,7 +30,7 @@ A document describes one thing: an object or a term. The heading and the file ha
 | Имена тестов | Начинаются с `test_Заказ_` |
 """,
     },
-    "object-once": {
+    "model_object-described-once": {
         "en": """
 The specification is all `.md` files in its folder and in the subfolders. Files in `предлагаемые-изменения/` (proposed changes) are not a part of it.
 """,
@@ -38,7 +38,7 @@ The specification is all `.md` files in its folder and in the subfolders. Files 
 Спецификация — это каждый файл `.md` в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` в спецификацию не входят.
 """,
     },
-    "known-kind": {
+    "fmt_known-document-kind": {
         "en": """
 The kind is written in the row `Вид` (kind) of the section “Техническое соответствие” (technical part).
 
@@ -56,7 +56,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Внешний объект` | Систему, поведение которой спецификация не описывает: почтовый сервер, платёжный шлюз, журнал |
 """,
     },
-    "known-properties": {
+    "fmt_known-properties": {
         "en": """
 | Property | Value | When it is needed |
 |---|---|---|
@@ -72,7 +72,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Хранение` | Где и как хранится объект | Только у объекта, который хранится |
 """,
     },
-    "known-sections": {
+    "fmt_known-sections": {
         "en": """
 | Section | What it holds |
 |---|---|
@@ -90,7 +90,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Техническое соответствие` | Вид, модуль, хранение |
 """,
     },
-    "required-sections": {
+    "fmt_required-sections": {
         "en": """
 | Section | Entity | External object |
 |---|---|---|
@@ -109,7 +109,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 """,
     },
     # --- headings
-    "heading-levels": {
+    "fmt_heading-levels": {
         "en": """
 | Heading | Part | Where it ends |
 |---|---|---|
@@ -127,7 +127,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `####` | Пункт | Перед следующим `####`, `###` или `##` |
 """,
     },
-    "known-subsections": {
+    "fmt_known-subsections": {
         "en": """
 | Section | Subsections |
 |---|---|
@@ -145,7 +145,7 @@ The kind is written in the row `Вид` (kind) of the section “Техниче�
 | `Техническое соответствие` | Нет |
 """,
     },
-    "one-table-per-part": {
+    "fmt_one-table-per-part": {
         "en": """
 A part has either one table or smaller parts. Besides them only a note is allowed.
 """,
@@ -153,7 +153,7 @@ A part has either one table or smaller parts. Besides them only a note is allowe
 Часть содержит либо одну таблицу, либо вложенные части. Кроме таблицы и вложенных частей допустимо только пояснение.
 """,
     },
-    "tables-in-items": {
+    "fmt_method-items": {
         "en": """
 | Method | Where its tables stand |
 |---|---|
@@ -167,7 +167,7 @@ A part has either one table or smaller parts. Besides them only a note is allowe
 | С примерами | Пункт `Решения` или `Шаги`, затем пункт `Примеры` |
 """,
     },
-    "nested-type-items": {
+    "fmt_nested-type-has-fields": {
         "en": """
 The item `Реквизиты` (fields) is required, the item `Инварианты` (invariants) stands after it, if there are any.
 """,
@@ -176,7 +176,7 @@ The item `Реквизиты` (fields) is required, the item `Инвариант
 """,
     },
     # --- tables
-    "text-in-tables": {
+    "fmt_text-in-tables": {
         "en": """
 A note is one paragraph right under a heading. The generator skips notes, so a note has no rules.
 """,
@@ -184,7 +184,7 @@ A note is one paragraph right under a heading. The generator skips notes, so a n
 Пояснение — это один абзац сразу под заголовком. Генератор пропускает пояснения, поэтому правила в пояснениях не записывают.
 """,
     },
-    "field-columns": {
+    "fmt_data-table-columns": {
         "en": """
 | Table | Columns | In English |
 |---|---|---|
@@ -202,7 +202,7 @@ A note is one paragraph right under a heading. The generator skips notes, so a n
 | Техническое соответствие | `Свойство \\| Значение` |
 """,
     },
-    "decision-columns": {
+    "fmt_method-table-columns": {
         "en": """
 | Table | Columns | In English |
 |---|---|---|
@@ -219,7 +219,7 @@ A note is one paragraph right under a heading. The generator skips notes, so a n
 """,
     },
     # --- external objects and the code
-    "external-folder": {
+    "model_external-folder": {
         "en": """
 The folder is called `Интеграции/` (integrations) and is at the root of the specification. The folder contains only documents of external objects.
 """,
@@ -227,7 +227,7 @@ The folder is called `Интеграции/` (integrations) and is at the root o
 Папка называется `Интеграции/` и находится в корне папки спецификации. Папка содержит только документы внешних объектов.
 """,
     },
-    "external-only-headers": {
+    "model_external-no-tables": {
         "en": """
 The document of an external object names only the methods that the code calls, without tables.
 """,
@@ -235,7 +235,7 @@ The document of an external object names only the methods that the code calls, w
 Документ внешнего объекта называет только методы, которые вызывает код, и не содержит таблиц методов.
 """,
     },
-    "code-in-technical-part": {
+    "model_code-in-technical-part": {
         "en": """
 Paths of code files and names of database tables stand only in the section `Техническое соответствие` (technical part).
 """,
@@ -244,7 +244,7 @@ Paths of code files and names of database tables stand only in the section `Те
 """,
     },
     # --- links
-    "link-file-exists": {
+    "fmt_link-file-exists": {
         "en": """
 A link looks like this: `[Clear name](path.md#Heading)`. The path starts from the folder of the document with the link.
 """,
@@ -252,7 +252,7 @@ A link looks like this: `[Clear name](path.md#Heading)`. The path starts from th
 Ссылку записывают так: `[Понятное имя](путь.md#Заголовок)`. Путь считают от папки документа, в котором стоит ссылка.
 """,
     },
-    "link-heading-exists": {
+    "fmt_link-heading-exists": {
         "en": """
 The heading stands after `#` as it is in the document. A space in it is written as `%20`.
 """,
@@ -261,7 +261,7 @@ The heading stands after `#` as it is in the document. A space in it is written 
 """,
     },
     # --- proposed changes
-    "no-work-status": {
+    "fmt_no-work-status": {
         "en": """
 CI shows the state of the work: the result of the checks and tests that the project has turned on. Ideas for the future are kept outside the specification.
 """,
@@ -269,7 +269,7 @@ CI shows the state of the work: the result of the checks and tests that the proj
 Состояние работы показывает CI: результат проверок и тестов, которые включил проект. Идеи на будущее хранят вне спецификации.
 """,
     },
-    "change-file-place": {
+    "fmt_change-in-own-folder": {
         "en": """
 A proposed change describes work that starts now. One change is one file: `предлагаемые-изменения/<topic>.md` (proposed changes). No tests are created from it.
 """,
@@ -277,7 +277,7 @@ A proposed change describes work that starts now. One change is one file: `пр�
 Предлагаемое изменение описывает работу, которую начинают сразу. Одно изменение — один файл: `предлагаемые-изменения/<тема>.md`. Тесты по предлагаемому изменению не создаются.
 """,
     },
-    "change-names-its-place": {
+    "fmt_change-names-its-place": {
         "en": """
 The file has one section for each changed part. The heading of the section is a link to that part: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).
 """,
@@ -285,7 +285,7 @@ The file has one section for each changed part. The heading of the section is a 
 Для каждой изменяемой части в файле есть отдельный раздел. Заголовок раздела — ссылка на изменяемую часть: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())`.
 """,
     },
-    "change-action": {
+    "fmt_change-action": {
         "en": """
 The table has the columns of the changed table. The column `Изменение` (change) stands before them.
 
@@ -305,7 +305,7 @@ The table has the columns of the changed table. The column `Изменение` 
 | `Удалить` | Удаляемая строка |
 """,
     },
-    "moved-rows-are-removed": {
+    "fmt_change-moved-rows-removed": {
         "en": """
 When the change is done, the row is deleted from the file of the change. An added or changed row is written into the document, a deleted one is removed from it.
 """,
@@ -313,7 +313,7 @@ When the change is done, the row is deleted from the file of the change. An adde
 Когда изменение выполнено, строку удаляют из файла изменения. Добавленную или изменённую строку записывают в документ, а удалённую убирают из документа.
 """,
     },
-    "empty-change-is-removed": {
+    "fmt_change-done-removed": {
         "en": """
 A file without rows is deleted.
 """,
@@ -321,7 +321,7 @@ A file without rows is deleted.
 Файл, в котором не осталось строк, удаляют.
 """,
     },
-    "new-version-file": {
+    "fmt_change-new-version-folder": {
         "en": """
 This way is used when the whole document changes. The new version is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change). The title stays the name of the object.
 
@@ -337,7 +337,7 @@ Not working yet: test generation stops when it meets such a file ([#30](https://
 Пока не работает: если в папке есть новая редакция, генерация останавливается ([#30](https://github.com/MerkurevSergei/spec-driven-development/issues/30)).
 """,
     },
-    "no-questions": {
+    "text_no-questions": {
         "en": """
 The script finds a question by the sign `?`. The sign is allowed in four places:
 

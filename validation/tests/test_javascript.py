@@ -82,7 +82,7 @@ DESCRIBED = [  # a document, is there a paragraph right under its title
     ("# Задача\n\n<!-- Дело\nиз списка -->", False),
     ("# Задача\n\n—", False),
 ]
-TITLE_RULES = ("title-first", "title-matches-file")
+TITLE_RULES = ("fmt_document-starts-with-title", "fmt_document-title-matches-file")
 KINDS = {"объект": TASK, "текст": GUIDES}
 
 
@@ -104,34 +104,44 @@ class JavaScript(unittest.TestCase):
     def test_the_title_is_the_name_of_the_file(self) -> None:
         for text, file, wrong in TITLES:
             with self.subTest(text=text, file=file):
-                said = [note.text for note in javascript.check(text, file) if note.id == "title-matches-file"]
+                said = [
+                    note.text
+                    for note in javascript.check(text, file)
+                    if note.id == "fmt_document-title-matches-file"
+                ]
                 self.assertEqual(said, [wrong] if wrong else [])
 
     def test_the_title_is_the_first_line(self) -> None:
         for text, right in FIRST_LINES:
             with self.subTest(text=text):
-                said = [note.text for note in javascript.check(text, "Задача.md") if note.id == "title-first"]
+                said = [
+                    note.text
+                    for note in javascript.check(text, "Задача.md")
+                    if note.id == "fmt_document-starts-with-title"
+                ]
                 self.assertEqual(said, [] if right else [NOT_FIRST])
 
     def test_empty_lines_do_not_repeat(self) -> None:
         for text, lines in EMPTY_LINES:
             with self.subTest(text=text):
-                said = [note.text for note in javascript.check(text) if note.id == "no-repeated-empty-lines"]
+                said = [
+                    note.text for note in javascript.check(text) if note.id == "fmt_no-repeated-empty-lines"
+                ]
                 self.assertEqual(said, [f"строка {n}: повторная пустая строка" for n in lines])
 
     def test_the_description_is_under_the_title(self) -> None:
         for text, right in DESCRIBED:
             with self.subTest(text=text):
-                said = [note.id for note in javascript.check(text) if note.id == "document-description"]
-                self.assertEqual(said, [] if right else ["document-description"])
+                said = [note.id for note in javascript.check(text) if note.id == "fmt_document-description"]
+                self.assertEqual(said, [] if right else ["fmt_document-description"])
 
     def test_every_kind_of_document_has_a_title(self) -> None:
         for kind, text in KINDS.items():
             title = text.split("\n")[0]
             for changed, rule in (
                 (text, None),
-                (text.replace(title, "", 1), "title-first"),
-                (text.replace(title, "# Другое", 1), "title-matches-file"),
+                (text.replace(title, "", 1), "fmt_document-starts-with-title"),
+                (text.replace(title, "# Другое", 1), "fmt_document-title-matches-file"),
             ):
                 with (
                     self.subTest(kind=kind, rule=rule),
@@ -146,7 +156,10 @@ class JavaScript(unittest.TestCase):
                     )
 
     def test_every_command_stops_at_a_wrong_title_until_the_rule_is_off(self) -> None:
-        for title, rule in (("# Дело\n", "title-matches-file"), ("", "title-first")):
+        for title, rule in (
+            ("# Дело\n", "fmt_document-title-matches-file"),
+            ("", "fmt_document-starts-with-title"),
+        ):
             text = TASK.replace("# Задача\n", title, 1)
             with tempfile.TemporaryDirectory() as folder:
                 Path(folder, "Задача.md").write_text(text, encoding="utf-8")
@@ -167,8 +180,11 @@ class JavaScript(unittest.TestCase):
                     self.assertNotIn("Traceback", said)
 
     def test_only_the_named_rules_answer(self) -> None:
-        self.assertEqual(javascript.check("Задача", only={"title-first"})[0].id, "title-first")
-        self.assertEqual(javascript.check("# Задача", only={"title-first"}), [])
+        self.assertEqual(
+            javascript.check("Задача", only={"fmt_document-starts-with-title"})[0].id,
+            "fmt_document-starts-with-title",
+        )
+        self.assertEqual(javascript.check("# Задача", only={"fmt_document-starts-with-title"}), [])
 
     def test_a_stopped_process_starts_again(self) -> None:
         javascript.check("# Задача")
@@ -182,7 +198,9 @@ class JavaScript(unittest.TestCase):
     def test_many_checks_at_once(self) -> None:
         texts = ["# Задача" if n % 3 else "Задача" for n in range(300)]
         with ThreadPoolExecutor(8) as pool:
-            answers = list(pool.map(lambda text: javascript.check(text, only={"title-first"}), texts))
+            answers = list(
+                pool.map(lambda text: javascript.check(text, only={"fmt_document-starts-with-title"}), texts)
+            )
         self.assertEqual([bool(answer) for answer in answers], [not n % 3 for n in range(300)])
 
     def test_without_node_the_rules_are_not_skipped(self) -> None:

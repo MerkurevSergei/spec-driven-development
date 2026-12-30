@@ -129,11 +129,13 @@ class Questions(unittest.TestCase):
         self.assertEqual(self.asked(texts(PAY, GIVE)), [])
 
     def test_the_description_of_a_method(self) -> None:
-        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.\n\n", ""), GIVE)), ["method-description"])
-        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.", "—"), GIVE)), ["method-description"])
+        self.assertEqual(
+            self.asked(texts(PAY.replace("Пояснение.\n\n", ""), GIVE)), ["fmt_method-description"]
+        )
+        self.assertEqual(self.asked(texts(PAY.replace("Пояснение.", "—"), GIVE)), ["fmt_method-description"])
         mail = MAIL.replace("Пояснение.\n\n", "")
         report = read_texts({"Интеграции/Почта.md": mail}).reports["Интеграции/Почта.md"]
-        self.assertEqual([note.id for note in report.questions], ["method-description"])
+        self.assertEqual([note.id for note in report.questions], ["fmt_method-description"])
 
     def test_life_cycle(self) -> None:
         with_start = decide("| Начало | — | Статус := Новый | — |", "ПриСоздании()")
@@ -175,16 +177,16 @@ class Questions(unittest.TestCase):
         ):
             with self.subTest(name):
                 self.assertEqual(
-                    "state-change-names-its-start" in self.asked(texts(*methods)),
+                    "behavior_state-change-names-its-start" in self.asked(texts(*methods)),
                     expected,
                 )
         no_default = {"(#СтатусЗаказа) = Новый": "(#СтатусЗаказа)"}
-        self.assertEqual(self.asked(texts(PAY, GIVE, **no_default)), ["first-state"])
+        self.assertEqual(self.asked(texts(PAY, GIVE, **no_default)), ["behavior_first-state"])
         self.assertEqual(self.asked(texts(with_start, PAY, GIVE, **no_default)), [])
-        self.assertIn("state-is-reachable", self.asked(texts(PAY)))
+        self.assertIn("behavior_state-is-reachable", self.asked(texts(PAY)))
         self.assertEqual(
             self.asked(texts(PAY, GIVE, **{", конечное состояние": ""})),
-            ["last-state-is-named"],
+            ["behavior_last-state-is-named"],
         )
 
     def test_a_computed_value_is_not_a_state(self) -> None:
@@ -201,7 +203,7 @@ class Questions(unittest.TestCase):
         ):
             with self.subTest(actions):
                 found = self.asked(texts(PAY, GIVE, decide(f"| Всё | — | {actions} | — |")))
-                self.assertEqual(found, ["refusing-call-first"] * expected)
+                self.assertEqual(found, ["behavior_refusing-call-first"] * expected)
         guard = "| Мало | Счёт.Остаток < 1 | — | Ошибка «Мало денег» |\n"
         guarded = decide(guard + "| Всё | — | Сумма := 1; Счёт.Списать(1) | — |")
         self.assertEqual(self.asked(texts(PAY, GIVE, guarded)), [])
@@ -220,14 +222,14 @@ class Questions(unittest.TestCase):
             with self.subTest(actions):
                 steps = f"### Сделать()\n\nПояснение.\n\n{STEPS}| Раз | 1 | — | {actions} | {undo} |\n| Два | 2 | — | Сумма := 2 | — |"
                 found = self.asked(texts(PAY, GIVE, steps))
-                self.assertEqual(found, ["step-undoes-its-changes"] * expected)
+                self.assertEqual(found, ["behavior_step-undoes-its-changes"] * expected)
 
     def test_values(self) -> None:
         for title, rows, expected in (
             (
                 "Сделать()",
                 "| Поздно | Срок < Сейчас | — | — |\n| Нет | — | — | — |",
-                ["empty-value-is-covered"],
+                ["behavior_empty-value-is-covered"],
             ),
             (
                 "Сделать()",
@@ -237,7 +239,7 @@ class Questions(unittest.TestCase):
             (
                 "Сделать(Н: Число(3))",
                 "| Всё | — | Сумма := Сумма + Н | — |",
-                ["bad-argument-refused"],
+                ["data_parameter-bad-value-refused"],
             ),
             (
                 "Сделать(Н: Число(3))",
@@ -258,10 +260,10 @@ class Questions(unittest.TestCase):
             "### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Верно | {} | — |\n\n## Методы"
         )
         for condition, expected in (
-            ("Сумма ≤ Счёт.Остаток", ["invariant-own-fields"]),
-            ("Срок = null или Срок ≥ Сейчас", ["true-as-time-goes"]),
+            ("Сумма ≤ Счёт.Остаток", ["model_invariant-own-fields"]),
+            ("Срок = null или Срок ≥ Сейчас", ["model_constraint-true-as-time-goes"]),
             ("Срок = null или Срок ≤ Сейчас", []),
-            ("Срок ≤ Сейчас", ["empty-value-is-covered"]),
+            ("Срок ≤ Сейчас", ["behavior_empty-value-is-covered"]),
         ):
             with self.subTest(condition):
                 self.assertEqual(
@@ -272,9 +274,9 @@ class Questions(unittest.TestCase):
     def test_a_list_of_objects_knows_their_type(self) -> None:
         for actions, *rules in (
             ("Для каждого С из [Счёт, Счёт]: С.Списать(1)",),
-            ("Для каждого С из [Счёт, Счёт]: С.Списать()", "argument-count"),
-            ("Для каждого С из [Счёт, Счёт]: С.Закрыть()", "known-methods"),
-            ("Для каждого С из [Счёт, Счёт]: Сумма := С.Долг", "linked-field-exists"),
+            ("Для каждого С из [Счёт, Счёт]: С.Списать()", "data_call-argument-count"),
+            ("Для каждого С из [Счёт, Счёт]: С.Закрыть()", "data_called-method-exists"),
+            ("Для каждого С из [Счёт, Счёт]: Сумма := С.Долг", "data_linked-field-exists"),
         ):
             with self.subTest(actions):
                 documents = texts(PAY, GIVE, decide(f"| Всё | — | {actions} | — |"))
@@ -288,10 +290,10 @@ class Questions(unittest.TestCase):
             "### Инварианты\n\n| Правило | Условие | Ошибка |\n|---|---|---|\n| Есть | {} | — |\n\n## Методы"
         )
         for condition, invariant, expected in (
-            ("Счёт.Конец < Сейчас", "", ["empty-value-is-covered"]),
+            ("Счёт.Конец < Сейчас", "", ["behavior_empty-value-is-covered"]),
             ("Счёт.Конец ≠ null и Счёт.Конец < Сейчас", "", []),
             ("Счёт.Конец < Сейчас", "Остаток = 0 или Конец ≠ null", []),
-            ("Счёт.Конец < Сейчас", "Остаток = 0 или Конец = null", ["empty-value-is-covered"]),
+            ("Счёт.Конец < Сейчас", "Остаток = 0 или Конец = null", ["behavior_empty-value-is-covered"]),
         ):
             with self.subTest(condition=condition, invariant=invariant):
                 documents = texts(PAY, GIVE, late.format(condition))
@@ -311,7 +313,7 @@ class Questions(unittest.TestCase):
         )
         for invariant, expected in (
             ("Бессрочный или Конец ≠ null", []),
-            ("Бессрочный или Конец = null", ["empty-value-is-covered"]),
+            ("Бессрочный или Конец = null", ["behavior_empty-value-is-covered"]),
         ):
             with self.subTest(invariant):
                 changes = {"| Срок |": field, "## Техническое соответствие": kind.format(invariant)}
@@ -325,7 +327,7 @@ class Questions(unittest.TestCase):
         for condition, expected in (
             ("Срок ≠ null или Сумма = 0", []),
             ("не (Срок = null и Сумма = 1)", []),
-            ("Срок = null или Сумма = 0", ["empty-value-is-covered"]),
+            ("Срок = null или Сумма = 0", ["behavior_empty-value-is-covered"]),
         ):
             with self.subTest(condition):
                 documents = texts(PAY, GIVE, late, **{"## Методы": table.format(condition)})
@@ -340,7 +342,7 @@ class Refusals(unittest.TestCase):
         try:
             build(accept(read_texts(documents), dict.fromkeys(documents, frozenset[str]())))
         except SpecError as error:
-            self.assertEqual(error.id, "refusal-changes-nothing")
+            self.assertEqual(error.id, "behavior_refusal-changes-nothing")
             return str(error)
         return ""
 

@@ -82,7 +82,7 @@ CASE_IS_FINISHED = CASE_ABOUT_TASK.replace(
 
 CHECKS = [
     Check(
-        "method-header",
+        "fmt_method-header-brackets",
         en=(
             "A method header has brackets",
             "A method without parameters needs them too.",
@@ -98,7 +98,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "typed-parameters",
+        "data_parameter-has-type",
         en=(
             "Every parameter has a type",
             "The generator uses the type to choose values for the tests.",
@@ -114,7 +114,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "parameter-is-used",
+        "data_parameter-is-used",
         en=(
             "Every parameter of a method is used",
             "No row uses the parameter “By”: it is not needed, or a rule is missing.",
@@ -130,7 +130,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "unique-methods",
+        "model_method-names-unique",
         en=(
             "The name of a method is not repeated in a document",
             "Two methods with the name “Close” are an error even when their parameters are different.",
@@ -146,7 +146,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "decision-columns",
+        "fmt_method-table-columns",
         en=(
             "The columns of a method table follow the standard",
             "The script recognizes a table by the names and the order of its columns.",
@@ -166,7 +166,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "parameter-not-a-field",
+        "model_parameter-not-a-field",
         en=(
             "A parameter and a field have different names",
             "A parameter hides a field with the same name, and the row can no longer use the field.",
@@ -189,7 +189,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "answer-needs-type",
+        "data_answer-needs-type",
         en=(
             "The type of the answer is in the method header",
             "The row returns a number, but the header has no type.",
@@ -215,7 +215,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "steps-do-not-answer",
+        "data_steps-do-not-answer",
         en=(
             "A method with steps returns no answer",
             "The table of steps has no column for an answer.",
@@ -231,7 +231,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "last-row-open",
+        "behavior_last-row-open",
         en=(
             "The last row of a decision table has no condition",
             "The last row runs when no row above has run.",
@@ -247,7 +247,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "answer-is-given",
+        "data_answer-is-given",
         en=(
             "Every row of a method with an answer type returns a value or an error",
             "The header declares a number, but the row has no answer.",
@@ -263,7 +263,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "steps-in-order",
+        "behavior_steps-in-order",
         en=(
             "Steps are numbered in a row from 1",
             "Step 2 was deleted, or the number is wrong.",
@@ -279,7 +279,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "last-step-no-undo",
+        "behavior_last-step-no-undo",
         en=(
             "The last step has no compensation",
             "There is no step after it that can fail.",
@@ -295,7 +295,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "example-rule-exists",
+        "example_rule-exists",
         en=(
             "An example belongs to an existing rule",
             "The method has no rule “Multiplication”.",
@@ -311,7 +311,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "example-input",
+        "example_all-parameters",
         en=(
             "An example gives all parameters of the method",
             "The example and the method header have the same parameters. The method has the parameter N, not M.",
@@ -327,7 +327,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "previous-only-in-undo",
+        "behavior_previous-only-in-undo",
         en=(
             "“Прежнее” (previous) is used only in a compensation",
             "The previous value is needed only to undo a step.",
@@ -343,7 +343,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "example-hits-its-row",
+        "example_hits-its-row",
         en=(
             "The example runs the row that it names",
             "The row “Base” runs when N = 0. With N = 5 the row “Step” runs.",
@@ -356,7 +356,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "known-fields",
+        "data_known-fields",
         en=(
             "The field of the object exists",
             "The object has the field “Status”. It has no field “State”.",
@@ -372,7 +372,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "names-exist",
+        "data_names-exist",
         en=(
             "Every name is defined",
             "The method has the parameter N. The name M is not defined.",
@@ -385,7 +385,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-methods",
+        "data_called-method-exists",
         en=(
             "The called method exists",
             "The task has the method “Close”. It has no method “Finish”.",
@@ -401,7 +401,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "argument-count",
+        "data_call-argument-count",
         en=(
             "A call passes as many values as the method has parameters",
             "“Send” needs an address and a text. The text is not passed.",
@@ -417,7 +417,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "action-does-something",
+        "fmt_action-does-something",
         en=(
             "An action is an assignment, a method call or a loop",
             "`=` compares, `:=` assigns.",
@@ -433,7 +433,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-calls-in-conditions",
+        "fmt_no-calls-in-conditions",
         en=(
             "The only call allowed in a condition is “Длина” (length)",
             "The generator looks for data that make the condition true. It cannot do so for other calls.",
@@ -449,7 +449,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "reachable-row",
+        "behavior_reachable-row",
         en=(
             "Every row can be reached",
             "The row above already handles every N below zero.",
@@ -465,7 +465,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "rule-ends",
+        "behavior_rule-ends",
         en=(
             "A rule comes to an end",
             "The method calls itself with the same N without end.",
@@ -481,7 +481,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "known-notation",
+        "fmt_expression-known-notation",
         en=(
             "A cell has only signs of the expression language",
             "One sign = stands for equality.",
@@ -493,7 +493,7 @@ CHECKS = [
         example=change(good="| База | N = 0 |", bad="| База | N == 0 |", underline="N == 0"),
     ),
     Check(
-        "no-not-before-comparison",
+        "fmt_no-not-before-comparison",
         en=(
             "The opposite sign replaces “not” before a comparison",
             "Pairs of opposite signs: = and ≠, ∈ and ∉, < and ≥, > and ≤.",
@@ -509,7 +509,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "date-format",
+        "fmt_date-format",
         en=(
             "A date has the format of the standard",
             "The format: `2026-10-17 15:00`, that is year, month, day, time.",
@@ -526,7 +526,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "linked-field-exists",
+        "data_linked-field-exists",
         en=(
             "A field of another object exists",
             "The document Почта.md has no field “Works”.",
@@ -542,7 +542,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "same-kind-of-values",
+        "data_same-kind-of-values",
         en=(
             "The types of the values suit the operation",
             "A title is text and cannot be added to a number.",
@@ -558,7 +558,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "no-division-by-zero",
+        "data_no-division-by-zero",
         en=(
             "Division by zero is excluded",
             "With priority 3 the divisor is zero. This case needs its own row.",
@@ -576,7 +576,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "own-fields-only",
+        "model_method-changes-own-object",
         en=(
             "A method changes only its own object",
             "“Close” checks the rules of the task. A direct change of a field bypasses them.",
@@ -594,7 +594,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "condition-is-yes-or-no",
+        "fmt_condition-is-yes-or-no",
         en=(
             "A condition gives yes or no",
             "`N` is a number, so it is not known when the condition holds. `N = 0` is either true or false.",
@@ -607,7 +607,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "special-names",
+        "behavior_special-method-known-name",
         en=(
             "The name of a special method is in the list of allowed names",
             "Names that start with При (on) and Перед (before) are kept for the methods that the program calls itself: `ПриСоздании` (on creation), `ПередУдалением` (before deletion), `ПриОбновлении` (on update), `ПриЗапуске` (on start).",
@@ -625,7 +625,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "special-no-parameters",
+        "behavior_special-method-no-parameters",
         en=(
             "A special method has no parameters",
             "The program passes no values in this call.",
@@ -644,7 +644,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "special-not-called",
+        "behavior_special-method-not-called",
         en=(
             "Only the program calls a special method",
             "If a row calls it too, it runs twice.",
@@ -662,7 +662,7 @@ CHECKS = [
         checked=False,
     ),
     Check(
-        "empty-value-is-covered",
+        "behavior_empty-value-is-covered",
         en=(
             "The case when a compared value is empty is described",
             "`Срок` (deadline) can be empty. Then a condition with `<` or `>` is false, and the last row answers.",
@@ -680,7 +680,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "bad-argument-refused",
+        "data_parameter-bad-value-refused",
         en=(
             "A wrong value of a parameter is refused",
             "With −1 the method lowers the priority.",
@@ -698,7 +698,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "refusing-call-first",
+        "behavior_refusing-call-first",
         en=(
             "A call that can refuse runs first",
             "If the task is closed, the method answers an error, but the case is already finished.",
@@ -715,7 +715,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "refusal-changes-nothing",
+        "behavior_refusal-changes-nothing",
         en=(
             "A refusal changes nothing",
             "With priority 5 the method answers an error, but the letter is already sent. A row with the answer `Ошибка` (error) can change fields itself, for example count attempts.",
@@ -733,7 +733,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "step-undoes-its-changes",
+        "behavior_step-undoes-its-changes",
         en=(
             "The compensation restores every field that the step changed",
             "If the step “Notify” fails, the task is open again, but the closing date stays.",
@@ -749,7 +749,7 @@ CHECKS = [
         ),
     ),
     Check(
-        "state-change-names-its-start",
+        "behavior_state-change-names-its-start",
         en=(
             "A transition names its source state",
             "Without a check of the source state a closed task is closed again with a new date. The rule also runs for states added later.",

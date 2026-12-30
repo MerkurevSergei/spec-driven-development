@@ -75,7 +75,7 @@ def _ask_equal_lists(objects: Specification, places: dict[str, Place]) -> None:
                 same_words = same_about or old.name in new.name or new.name in old.name
                 if set(old.values) == set(new.values) and same_words:
                     text = f"те же значения у «{old.name}» в «{owner.name}»: оставить один список?"
-                    places[one.name].at(new.name).question("one-list-once", text)
+                    places[one.name].at(new.name).question("model_value-list-once", text)
                     break
             first.append((one, new))
 
@@ -263,7 +263,7 @@ class _Questions:
                 past, now = now, past
             if _has_now(condition) and (sign in "=≠∈∉" or not _has_now(now) or _has_now(past)):
                 where.question(
-                    "true-as-time-goes",
+                    "model_constraint-true-as-time-goes",
                     "условие с «Сейчас» нарушится само, когда пройдёт время",
                 )
         elif condition is not None:
@@ -276,7 +276,7 @@ class _Questions:
                 owner = self.type_of(part.owner, scope)
                 if owner and owner.target in self.objects:
                     text = f"«{part.name}» — реквизит объекта «{owner.target}»: он меняется без этой проверки"
-                    where.question("invariant-own-fields", text)
+                    where.question("model_invariant-own-fields", text)
 
     # --- decisions
     def _empty_values(
@@ -299,7 +299,7 @@ class _Questions:
         for path in dict.fromkeys(compared):
             if path not in covered and self._may_be_empty(path, optional, scope):
                 text = f"«{_as_text(path)}» бывает пустым, и сравнение тогда ложно: что делать без него?"
-                where.question("empty-value-is-covered", text)
+                where.question("behavior_empty-value-is-covered", text)
 
     def _may_be_empty(self, path: Node, optional: set[str], scope: Scope) -> bool:
         if isinstance(path, Name):
@@ -324,7 +324,7 @@ class _Questions:
                 continue
             if self._works_with_negative(method, name):
                 text = f"параметр «{parameter.name}»: что ответить на отрицательное число?"
-                where.question("bad-argument-refused", text)
+                where.question("data_parameter-bad-value-refused", text)
 
     def _works_with_negative(self, method: Method, name: Name) -> bool:
         """Goes along the rows as for −1: does a row use the value before some row refuses it."""
@@ -375,7 +375,7 @@ class _Questions:
                         f"«{called[1].name}» может ответить «Ошибка», а сделанное до него останется: "
                         "поставить вызов раньше или отказать строкой выше?"
                     )
-                    where.at(row.rule).question("refusing-call-first", text)
+                    where.at(row.rule).question("behavior_refusing-call-first", text)
                 changed |= isinstance(action, Assign) or bool(called and self.calls.changes(*called))
                 fields |= changed_by([action], self.object)
             if isinstance(row.answer, Refusal):
@@ -389,12 +389,12 @@ class _Questions:
             left = changed_by(row.actions, self.object) - changed_by(returned, self.object)
             for name in (field.name for field in self.object.fields if field.name in left):
                 at_row.question(
-                    "step-undoes-its-changes",
+                    "behavior_step-undoes-its-changes",
                     f"«{name}» меняется, а «Компенсация» его не возвращает",
                 )
             for name in dict.fromkeys(self._not_returned(method, row)):
                 at_row.question(
-                    "step-undoes-its-changes",
+                    "behavior_step-undoes-its-changes",
                     f"«{name}» получает в «Компенсации» новое значение: вернуть `Прежнее({name})`?",
                 )
             undone = self.calls.touched(self.object, row.compensation, scope)
@@ -403,7 +403,7 @@ class _Questions:
                 if (call.object, call.fields) not in asked and not any(map(call.may_be, undone)):
                     asked.add((call.object, call.fields))
                     text = f"«{call.object}.{call.method}» не отменяется: отменить другим вызовом или сделать этот шаг последним?"
-                    at_row.question("step-undoes-its-changes", text)
+                    at_row.question("behavior_step-undoes-its-changes", text)
 
     def _not_returned(self, method: Method, row: Row) -> list[str]:
         """Fields that the compensation sets to a constant or to the old value of another field. A constant is the
@@ -611,7 +611,7 @@ class _LifeCycle:
         first, is_complete = self._first()
         if not is_complete:
             where = self.place.at(f"Реквизиты: {self.field.name}")
-            where.question("first-state", f"в каком состоянии новый объект «{self.object.name}»?")
+            where.question("behavior_first-state", f"в каком состоянии новый объект «{self.object.name}»?")
         if any(
             _is_chosen_by_caller(value, self.field, method)
             for method in self.object.methods.values()
@@ -637,12 +637,12 @@ class _LifeCycle:
             where = self.place.at(f"{self.enumeration.name}: {name}")
             if is_complete and Name(name) not in reached:
                 where.question(
-                    "state-is-reachable",
+                    "behavior_state-is-reachable",
                     "из начального состояния нет пути в это состояние",
                 )
             elif not any(before == Name(name) for before, _ in ways) and not FINAL.search(about.lower()):
                 text = "из этого состояния не выйти: если так и нужно, назвать его в описании конечным"
-                where.question("last-state-is-named", text)
+                where.question("behavior_last-state-is-named", text)
 
     def _first(self) -> tuple[list[Node], bool]:
         """States of a new object: from `ПриСоздании()` and, when it can leave the field alone, the default one.
@@ -707,7 +707,7 @@ class _LifeCycle:
             states = ", ".join(f"«{state.name}»" if isinstance(state, Name) else "null" for state in before)
             where = self.place.at(method.title).at(row.rule)
             text = f"сработает и для {states}: назвать в условии нужные состояния?"
-            where.question("state-change-names-its-start", text)
+            where.question("behavior_state-change-names-its-start", text)
 
     def _signs(self, condition: Node | None) -> set[str]:
         return {

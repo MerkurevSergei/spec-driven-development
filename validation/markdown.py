@@ -49,11 +49,11 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
         if is_text and (just_opened or in_note):
             if line.lstrip().startswith("\\#"):
                 line_place.error(
-                    "text-in-tables",
+                    "fmt_text-in-tables",
                     "знак «\\#» не нужен: пояснение записывают обычным абзацем сразу под заголовком",
                 )
             if re.search(r"\w", re.sub(r"<!--.*?(?:-->|$)", "", line)):  # «—» says nothing
-                if sections:  # «document-description» looks under the title itself
+                if sections:  # «fmt_document-description» looks under the title itself
                     sections[-1].has_note = True
             just_opened, in_note = False, True
             continue
@@ -66,7 +66,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
                     continue
                 line_place.error(
-                    "text-in-tables",
+                    "fmt_text-in-tables",
                     "под шапкой таблицы нет строки `|---|`: без неё это не таблица",
                 )
             if table is None:
@@ -74,7 +74,7 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 if sections:
                     sections[-1].tables.append(table)
                 else:
-                    place.lost("one-table-per-part", "таблица до первого раздела")
+                    place.lost("fmt_one-table-per-part", "таблица до первого раздела")
             table.append(cells)
             continue
         table, under_header = None, False
@@ -84,13 +84,13 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
             level, name = len(heading.group(1)), heading.group(2).strip()
             if level == 1:
                 if title is not None:
-                    line_place.error("heading-levels", f"второй заголовок документа «{name}»")
+                    line_place.error("fmt_heading-levels", f"второй заголовок документа «{name}»")
                 else:
                     title = name
             elif level == 4:
                 parent = next((s for s in reversed(sections) if s.level < 4), None)
                 if parent is None or parent.level == 2:
-                    line_place.lost("heading-levels", f"пункт «{name}» бывает только в подразделе")
+                    line_place.lost("fmt_heading-levels", f"пункт «{name}» бывает только в подразделе")
                     sections.append(Section(4, name))
                     continue
                 item = Section(4, name)
@@ -100,12 +100,14 @@ def read_sections(text: str, place: Place) -> tuple[str | None, list[Section]]:
                 sections.append(Section(level, name))
         elif line.startswith("#####"):
             line_place.error(
-                "heading-levels",
+                "fmt_heading-levels",
                 f"заголовок «{line.strip()}» — заголовки бывают только «#», «##», «###» и «####»",
             )
-        elif line.strip() and (title is not None or sections):  # above the title: see «title-first»
+        elif line.strip() and (
+            title is not None or sections
+        ):  # above the title: see «fmt_document-starts-with-title»
             line_place.error(
-                "text-in-tables",
+                "fmt_text-in-tables",
                 f"текст вне таблицы «{line.strip()}» — "
                 "правило записывают строкой таблицы, пояснение — одним абзацем сразу под заголовком",
             )
@@ -152,7 +154,7 @@ def _drop_wrong_rows(table: Table, where: Place) -> bool:
     wrong = [row for row in table[1:] if len(row) != len(table[0])]
     for row in wrong:
         where.lost(
-            "full-rows",
+            "fmt_table-full-rows",
             f"строка «{row[0]}»: колонок {len(row)}, а в шапке {len(table[0])}",
         )
         table.remove(row)
@@ -162,18 +164,18 @@ def _drop_wrong_rows(table: Table, where: Place) -> bool:
 def _check_empty_cells(table: Table, where: Place) -> bool:
     """A row without a name is dropped: nothing can refer to it."""
     if not all(table[0]):
-        where.error("no-empty-cells", f"в шапке «{' | '.join(table[0])}» пустая ячейка")
+        where.error("fmt_table-no-empty-cells", f"в шапке «{' | '.join(table[0])}» пустая ячейка")
     nameless = [row for row in table[1:] if not row[0]]
     for row in nameless:
-        where.lost("no-empty-cells", f"в строке «{' | '.join(row)}» пуста первая ячейка")
+        where.lost("fmt_table-no-empty-cells", f"в строке «{' | '.join(row)}» пуста первая ячейка")
         table.remove(row)
     for row in table[1:]:
         for name, cell in zip(header(table), row, strict=True):
             if not cell:
-                where.error("no-empty-cells", f"строка «{row[0]}»: пуста ячейка «{name}»")
+                where.error("fmt_table-no-empty-cells", f"строка «{row[0]}»: пуста ячейка «{name}»")
             elif cell in ("-", "–"):
                 text = f"строка «{row[0]}»: в ячейке «{name}» стоит «{cell}», а нужно тире «—»"
-                where.error("no-empty-cells", text)
+                where.error("fmt_table-no-empty-cells", text)
     return bool(nameless)
 
 

@@ -124,7 +124,7 @@ SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 KNOWN_FORM = re.compile(r"TODO|[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
 # «Партия — это не заказ», but not «Партия — не менее десяти упаковок»
-# a comment, a picture and a picture with a link, the same as in «document-description»
+# a comment, a picture and a picture with a link, the same as in «fmt_document-description»
 BEFORE_DESCRIPTION = re.compile(r"<!--.*?(?:-->|\Z)|\[?!\[[^\]\n]*\]\([^)\n]*\)(?:\]\([^)\n]*\))?", re.DOTALL)
 NOT_WHAT_IT_IS = re.compile(
     r"(?:это )?не (?!(?:менее|более|больше|меньше|выше|ниже|позже|позднее|раньше|ранее|дольше|короче|дальше|ближе)\b)",
@@ -208,7 +208,7 @@ def check_terms(name: str, text: str, rest: Documents) -> Report:
 def check_questions(text: str, stubs: bool = False) -> Report:
     """Questions of the author. A text for the user, code, an address and the type «Дата?» are not questions.
 
-    stubs: «???» is a question too. It is for the texts where nobody looks for `no-stubs`.
+    stubs: «???» is a question too. It is for the texts where nobody looks for `text_no-stubs`.
     """
     what = "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках»)"
     report = Report()
@@ -230,7 +230,7 @@ def check_questions(text: str, stubs: bool = False) -> Report:
             if not re.search(r"\w", asked):  # a cell «?»: only the line up to the mark says where it is
                 before = line[: mark.end()].strip()
                 shown = before if len(before) <= 60 else f"{before[:30]}…{before[-29:]}"
-            report.question("no-questions", f"{what}: {shown}")
+            report.question("text_no-questions", f"{what}: {shown}")
     return report
 
 
@@ -275,29 +275,29 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     text = EMPHASIS.sub("", text)
     prose, report = _prose(text), Report()
     if length > MAX_SENTENCE:
-        report.question("length-limit", f"{length} знаков при пределе {MAX_SENTENCE}")
+        report.question("text_sentence-length", f"{length} знаков при пределе {MAX_SENTENCE}")
     for word in _found(TOTAL, prose):
-        report.question("each-not-all", f"вместо «{word}» — «каждый» и что именно")
+        report.question("text_each-not-all", f"вместо «{word}» — «каждый» и что именно")
     for word in _found(PRONOUN, IF_THEN.sub(r"\1", CONJUNCTION.sub(" ", prose))):
-        report.question("no-pronouns", f"местоимение «{word}»: назвать предмет")
+        report.question("text_no-pronouns", f"местоимение «{word}»: назвать предмет")
     for word in _found(LOOPHOLES, prose):
-        report.question("no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
+        report.question("text_no-escape-clauses", f"оговорка «{word}»: назвать точное условие")
     for word in _found(OPEN_LIST, prose):
-        report.question("closed-list", f"открытый список «{word}»: назвать каждый случай")
+        report.question("text_closed-list", f"открытый список «{word}»: назвать каждый случай")
     if any(_is_personal(w) for w in words(prose)):
-        report.question("impersonal", "форма безличная")
+        report.question("text_impersonal", "форма безличная")
     if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
-        report.question("name-after-each", "после «каждый» назвать предмет")
+        report.question("text_name-after-each", "после «каждый» назвать предмет")
     for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
-        report.question("no-absolutes", f"«{word}» — что именно?")
+        report.question("text_no-absolutes", f"«{word}» — что именно?")
     for word in _found(VAGUE, LOOPHOLES.sub(" ", prose)):
-        report.question("no-vague-words", f"неточное «{word}»: сказать точнее?")
+        report.question("text_no-vague-words", f"неточное «{word}»: сказать точнее?")
     for word in _found(AMOUNT, prose):
-        report.question("exact-amount", f"«{word}» — сколько именно?")
+        report.question("text_exact-amount", f"«{word}» — сколько именно?")
     for word in _found(SOFT, prose):
-        report.question("no-vague-words", f"«{word}» — уточнить?")
+        report.question("text_no-vague-words", f"«{word}» — уточнить?")
     for word in _found(SOON, prose):
-        report.question("exact-time", f"«{word}» — через какое время?")
+        report.question("text_exact-time", f"«{word}» — через какое время?")
     ranges, condition = [*RANGE.finditer(prose)], prose
     if not ranges:
         _, _, condition = prose.partition("если ")
@@ -310,7 +310,7 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
                 continue
         last_digit = limit.start() + max(i for i, sign in enumerate(limit[0]) if sign.isdigit())
         if not ENDS_ARE_NAMED.search(condition[last_digit : after.start() if after else None]):
-            report.question("range-ends", f"«{limit[0].strip()}»: входит ли сама граница?")
+            report.question("text_range-ends", f"«{limit[0].strip()}»: входит ли сама граница?")
     for share in PERCENT.finditer(prose):
         before, number, whose = share[1] or "", share[2], share[3]
         compared = before in COMPARED and not ("если" not in prose and before.startswith("рав"))
@@ -318,25 +318,25 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
             r"\bот\s+([а-я]+)(?:(?! и )[^.,;:()])*$", prose[: share.start(2)]
         )  # «от суммы удерживают 5 %»
         if not (compared or _is_base(whose) or (base and some(base[1], "NOUN", "gent"))):
-            report.question("percent-of-what", f"«{number}» — от чего?")
+            report.question("text_percent-of-what", f"«{number}» — от чего?")
     if DOUBLE_NOT.search(prose):
-        report.question("no-double-negation", "двойное отрицание")
+        report.question("text_no-double-negation", "двойное отрицание")
     for dash, clause in re.findall(r"(—?)([^.,;:—()]*)", prose):
         said = words(clause)
         if dash and said[:1] == ["это"] and _is_thing(said[1:]):  # «Неделя — это семь дней»
             said = said[1:]
         pointed, vague = _pointing(said)
         for word in pointed:
-            report.question("no-pronouns", f"«{word}» — назвать предмет")
+            report.question("text_no-pronouns", f"«{word}» — назвать предмет")
         for word in vague:
-            report.question("exact-reference", f"«{word}» — какой именно?")
+            report.question("text_exact-reference", f"«{word}» — какой именно?")
         for word in _compared(words(clause), clause, prose):
-            report.question("full-comparison", f"«{word}» — чем что?")
+            report.question("text_full-comparison", f"«{word}» — чем что?")
         for word in _unmeasured(words(clause), clause, terms):
-            report.question("measure-has-limit", f"«{word}» — начиная с какого числа?")
+            report.question("text_measure-has-limit", f"«{word}» — начиная с какого числа?")
     for verb, what in re.findall(r"\b([а-я]+) (что|чего)\b", prose):
         if some(verb, "INFN") or some(verb, "VERB"):
-            report.question("no-pronouns", f"«{verb} {what}»: назвать предмет")
+            report.question("text_no-pronouns", f"«{verb} {what}»: назвать предмет")
     return report
 
 
@@ -492,35 +492,35 @@ def _check_marks(text: str, report: Report) -> None:
         line = LINK_ADDRESS.sub(lambda link: "]" if link[0][0] == "]" else "`", line)
         bare = re.sub(r"`[^`]*`", " ", line)
         if any(STUB.search(cell.strip()) for cell in bare.split("|")):
-            report.question("no-stubs", f"заглушка: {start}")
+            report.question("text_no-stubs", f"заглушка: {start}")
         if not all(
             _is_paired(one, *pair) for one, pair in ((_no_numbers(bare), "()"), (bare, "«»"), (bare, "[]"))
         ):
-            report.question("paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
+            report.question("text_paired-marks", f"незакрытые скобки или «ёлочки»: {start}")
         if "<br" in bare:
-            report.question("typing-slips", f"перенос <br> в тексте: {start}")
+            report.question("text_typing-slips", f"перенос <br> в тексте: {start}")
         cells = (
             re.sub(r"`[^`]*`", "`", line).split("|")
             if line.startswith("|")
             else [re.sub(r"`[^`]*`", "`", line)]
         )
         if any(re.search(r"\S {2,}\S", cell) for cell in cells):
-            report.question("typing-slips", f"двойной пробел: {start}")
+            report.question("text_typing-slips", f"двойной пробел: {start}")
         if re.search(r"[а-яёА-ЯЁ]{2,}\.(?:[а-яёА-ЯЁ]{2,}|[А-ЯЁ])", bare):
-            report.question("typing-slips", f"после точки нет пробела: {start}")
+            report.question("text_typing-slips", f"после точки нет пробела: {start}")
         solid = re.sub(r"`[^`]*`", "`", line)  # «`центр` ближе»: the code keeps its place
         if re.search(r"[а-яё0-9»)] +(?:[,;]|[.!?](?=\s|$))", solid, re.IGNORECASE):
-            report.question("typing-slips", f"пробел перед знаком: {start}")
+            report.question("text_typing-slips", f"пробел перед знаком: {start}")
         if re.search(r"[а-яё»)][,;][а-яё«]", solid, re.IGNORECASE):
-            report.question("typing-slips", f"после запятой нет пробела: {start}")
+            report.question("text_typing-slips", f"после запятой нет пробела: {start}")
         if re.search(r"[а-яё»)]\.\.(?!\.)", solid, re.IGNORECASE):
-            report.question("typing-slips", f"две точки подряд: {start}")
+            report.question("text_typing-slips", f"две точки подряд: {start}")
         if MIXED.search(bare):
-            report.question("typing-slips", f"латинская буква в русском слове: {start}")
+            report.question("text_typing-slips", f"латинская буква в русском слове: {start}")
         if '"' in bare and re.search(r"[а-яё]", bare, re.IGNORECASE):
-            report.question("typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
+            report.question("text_typing-slips", f"прямые кавычки вместо «ёлочек»: {start}")
     if any(_is_history(sentence) for line in text.split("\n") for sentence in _split(line)):
-        report.question("no-history", "дата или история решения: в документе не нужна")
+        report.question("text_no-history", "дата или история решения: в документе не нужна")
 
 
 def _is_history(sentence: str) -> bool:
@@ -553,7 +553,7 @@ def _check_definitions(name: str, text: str, report: Report) -> None:
     lines = [line for line in (first, *text.split("\n")) if DEFINITION.match(line)]
     if any(map(_only_denies, (first, *(line.partition(" — ")[2] for line in lines)))):
         report.question(
-            "definition-says-what",
+            "model_definition-says-what",
             "определение говорит, что это, а не чем это не является",
         )
 
@@ -580,17 +580,17 @@ def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> No
             *own,
         ]:  # an object can have the name of a term: its document has no bold definition
             if term.lower() in defined or (term != name and term.lower() == other.lower()):
-                report.question("one-definition", f"«{term}» определено и в документе «{other}»")
+                report.question("model_term-defined-once", f"«{term}» определено и в документе «{other}»")
     for term in dict.fromkeys([name, *own]):
         if sum(one.lower() == term.lower() for one in bold_names(text)) > 1:
-            report.question("one-definition", f"«{term}» определено в документе дважды")
+            report.question("model_term-defined-once", f"«{term}» определено в документе дважды")
     body = [_unquoted(DEFINITION.sub("", one)) for one in (text, *rest.texts.values())]
     for term in own:
         short = re.search(rf"\*\*{re.escape(term)}\*\* \(([^)]+)\) — ", text)  # «**Пункт выдачи** (ПВЗ) — …»
         if not any(
             mentions(each, one) for each in body for one in (term, *(short.groups() if short else ()))
         ):
-            report.question("term-is-used", f"понятие «{term}» нигде не используется")
+            report.question("model_term-is-used", f"понятие «{term}» нигде не используется")
 
 
 def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, report: Report) -> None:
@@ -606,7 +606,7 @@ def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, rep
         if in_dictionary(word) or KNOWN_FORM.fullmatch(word):
             continue
         if not re.search(explained, everything):
-            report.question("short-forms-explained", f"«{word}» — как читается полностью?")
+            report.question("model_short-forms-explained", f"«{word}» — как читается полностью?")
 
 
 def _unquoted(text: str) -> str:
@@ -618,11 +618,11 @@ def _check_repeats(text: str, rest: Documents, report: Report) -> None:
     mine = Counter(_bare(s) for s in _long(text))
     for sentence, count in mine.items():
         if count > 1:
-            report.question("no-repeats", f"повтор: {sentence[:60]}")
+            report.question("text_no-repeats", f"повтор: {sentence[:60]}")
     for other, other_text in rest.texts.items():
         for bare, sentence in {_bare(s): s for s in _long(other_text)}.items():
             if bare in mine:
-                report.question("no-repeats", f"та же фраза в документе «{other}»: {sentence[:60]}")
+                report.question("text_no-repeats", f"та же фраза в документе «{other}»: {sentence[:60]}")
 
 
 def _long(text: str) -> Iterable[str]:
@@ -648,4 +648,4 @@ def _check_spelling(text: str, rest: Documents, report: Report) -> None:
             found += [part for part in whole.split("-") if len(part) > 3 and part not in known]
     for word in dict.fromkeys(found):
         if not in_dictionary(word):
-            report.question("spelling", f"опечатка? «{word}»")
+            report.question("text_spelling", f"опечатка? «{word}»")

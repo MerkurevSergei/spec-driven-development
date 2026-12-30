@@ -95,7 +95,7 @@ def _apply(sign: str, operation: Callable[..., Any], *values: Any) -> Any:
     except (TypeError, ZeroDivisionError) as error:
         shown = " и ".join(map(_shown, values))
         zero = isinstance(error, ZeroDivisionError)
-        rule = "no-division-by-zero" if zero else "same-kind-of-values"
+        rule = "data_no-division-by-zero" if zero else "data_same-kind-of-values"
         raise WrongValue(f"«{sign}» не применить к {shown}", rule) from None
 
 
@@ -145,7 +145,7 @@ class Interpreter:
         }
         for unknown in values:
             if unknown not in fields:
-                raise SpecError(f"{name}: нет реквизита «{unknown}»", "names-exist")
+                raise SpecError(f"{name}: нет реквизита «{unknown}»", "data_names-exist")
         return Instance(one, fields)
 
     def default(self, kind: Type, where: str, depth: int = 0) -> Any:
@@ -167,7 +167,7 @@ class Interpreter:
             if kind.target in one.enumerations:
                 return one.enumerations[kind.target].values[0]
         if kind.target not in self.objects:
-            raise SpecError(f"{where}: ссылка на неизвестный тип «{kind.target}»", "link-target-exists")
+            raise SpecError(f"{where}: ссылка на неизвестный тип «{kind.target}»", "model_type-link-exists")
         if depth > 3:
             raise SpecError(f"{where}: слишком глубокая цепочка ссылок")
         return self.create(kind.target, {}, depth + 1)
@@ -185,7 +185,7 @@ class Interpreter:
         raise SpecError(
             f"{where}: значение по умолчанию {value!r} нарушает ограничение; "
             "задайте другое после «=» в колонке Тип",
-            "default-is-allowed",
+            "data_default-is-allowed",
         )
 
     # --- constraints and invariants
@@ -215,7 +215,7 @@ class Interpreter:
     def _count_step(self) -> None:
         self.steps += 1
         if self.steps > STEPS_LIMIT:
-            raise NeverEnds(f"правило не завершается за {STEPS_LIMIT} шагов", "rule-ends")
+            raise NeverEnds(f"правило не завершается за {STEPS_LIMIT} шагов", "behavior_rule-ends")
 
     def evaluate(self, node: Node, instance: Instance | None, parameters: Names, local: Names) -> Any:
         def value(part: Node) -> Any:
@@ -254,7 +254,7 @@ class Interpreter:
                 return names[name]
         if name in self.enumeration_values:
             return name
-        raise SpecError(f"неизвестное имя «{name}»", "names-exist")
+        raise SpecError(f"неизвестное имя «{name}»", "data_names-exist")
 
     def _attribute(self, owner: Any, name: str) -> Any:
         if owner is None:
@@ -262,11 +262,11 @@ class Interpreter:
         if isinstance(owner, Instance):
             if name not in owner.values:
                 text = f"у объекта {owner.object.name} нет реквизита «{name}»"
-                raise SpecError(text, "linked-field-exists")
+                raise SpecError(text, "data_linked-field-exists")
             return owner.values[name]
         if isinstance(owner, dict):
             return owner.get(name)
-        raise SpecError(f"у значения {owner!r} нет реквизита «{name}»", "linked-field-exists")
+        raise SpecError(f"у значения {owner!r} нет реквизита «{name}»", "data_linked-field-exists")
 
     def _call(self, node: Call, instance: Instance | None, parameters: Names, local: Names) -> Any:
         def value(part: Node, **more: Any) -> Any:
@@ -276,7 +276,7 @@ class Interpreter:
             owner = value(node.owner)
             arguments = [value(argument) for argument in node.arguments]
             if not isinstance(owner, Instance):
-                raise SpecError(f"вызов «{node.method}» у значения, которое не объект", "known-methods")
+                raise SpecError(f"вызов «{node.method}» у значения, которое не объект", "data_called-method-exists")
             return self.call(owner, node.method, arguments)
         if node.method == "Прежнее":
             return self._previous_value(node.arguments)
@@ -293,26 +293,26 @@ class Interpreter:
         if node.method == "Последние":
             return arguments[0][-arguments[1] :] if arguments[1] else []
         if instance is None:
-            raise SpecError(f"вызов «{node.method}» вне объекта", "known-methods")
+            raise SpecError(f"вызов «{node.method}» вне объекта", "data_called-method-exists")
         return self.call(instance, node.method, arguments)
 
     def _previous_value(self, arguments: tuple[Node, ...]) -> Any:
         if self.previous is None:
-            raise SpecError("«Прежнее(…)» бывает только в компенсации шага", "previous-only-in-undo")
+            raise SpecError("«Прежнее(…)» бывает только в компенсации шага", "behavior_previous-only-in-undo")
         name = arguments[0] if len(arguments) == 1 else None
         if not isinstance(name, Name) or name.name not in self.previous:
-            raise SpecError("в «Прежнее(…)» — имя реквизита объекта", "previous-only-in-undo")
+            raise SpecError("в «Прежнее(…)» — имя реквизита объекта", "behavior_previous-only-in-undo")
         return copy.deepcopy(self.previous[name.name])
 
     # --- methods
     def call(self, instance: Instance, name: str, arguments: list[Any]) -> Any:
         one = instance.object
         if name not in one.methods:
-            raise SpecError(f"у объекта {one.name} нет метода «{name}»", "known-methods")
+            raise SpecError(f"у объекта {one.name} нет метода «{name}»", "data_called-method-exists")
         method = one.methods[name]
         where = f"{one.name}.{name}"
         if len(arguments) != len(method.parameters):
-            raise SpecError(f"{where}: ожидается {len(method.parameters)} параметров", "argument-count")
+            raise SpecError(f"{where}: ожидается {len(method.parameters)} параметров", "data_call-argument-count")
         if one.external:
             self.journal.append((one.name, name, tuple(arguments)))
             return None
@@ -320,7 +320,7 @@ class Interpreter:
         self.depth += 1
         if self.depth > DEPTH_LIMIT:
             text = f"вложенность вызовов больше {DEPTH_LIMIT}, правило не завершается"
-            raise NeverEnds(f"{where}: {text}", "rule-ends")
+            raise NeverEnds(f"{where}: {text}", "behavior_rule-ends")
         previous, self.previous = self.previous, None  # a nested method has its own "before the step"
         outer = id(instance) not in self.running  # a call of an own method is a part of the outer one
         before = {key: _same_objects(value) for key, value in instance.values.items()}
@@ -348,7 +348,7 @@ class Interpreter:
                 if isinstance(row.answer, Refusal):
                     raise MethodRefused(row.answer.text)
                 return None if row.answer is None else self.evaluate(row.answer, instance, parameters, {})
-        raise SpecError(f"{where}: ни одна строка не подошла", "last-row-open")
+        raise SpecError(f"{where}: ни одна строка не подошла", "behavior_last-row-open")
 
     def _run_steps(self, method: Method, instance: Instance, parameters: Names, where: str) -> None:
         done: list[tuple[Row, Names]] = []  # rows with the fields before them
@@ -396,7 +396,7 @@ class Interpreter:
         name = action.target.name
         if isinstance(action.target, Name):
             if name not in instance.values:
-                raise SpecError(f"присваивание в неизвестный реквизит «{name}»", "known-fields")
+                raise SpecError(f"присваивание в неизвестный реквизит «{name}»", "data_known-fields")
             instance.values[name] = value
             return
         owner = self.evaluate(action.target.owner, instance, parameters, local)
@@ -406,7 +406,7 @@ class Interpreter:
             owner[name] = value
         else:
             text = f"присваивание в «{name}» у значения, которое не объект"
-            raise SpecError(text, "known-fields")
+            raise SpecError(text, "data_known-fields")
 
 
 def _same_objects(value: Any) -> Any:
