@@ -1,11 +1,11 @@
 ---
-// The page of a section or a group says which rules are hidden by the choice above the menu.
-import { inScope, rulesOf, sections } from '../data/catalog.mjs';
+// The main page and the page of a section or a group say which rules are hidden by the choice in the header.
+import { inScope, rules, rulesOf, sections } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
 const { section, group, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const page = (sections as any[]).find((s) => s.id === section);
-const checks = group ? page.groups.find((g: any) => g.id === group).checks : rulesOf(page);
+const checks = !section ? rules : group ? page.groups.find((g: any) => g.id === group).checks : rulesOf(page);
 const lines = ['general', 'specification'].map((scope) => ({ scope, n: inScope(checks, scope).length })).filter(({ n }) => n < checks.length);
 ---
-{lines.map(({ scope, n }) => <p class="shown not-content" data-count={scope}>{t.only[scope](n, checks.length)} <button type="button" data-show-all>{t.showAll}</button></p>)}
+{lines.map(({ scope, n }) => <p class:list={['shown', 'not-content', { some: n > 0 }]} data-count={scope}>{t.only[scope](n, checks.length)} <button type="button" data-show-all>{t.showAll}</button></p>)}

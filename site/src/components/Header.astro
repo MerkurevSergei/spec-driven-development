@@ -1,0 +1,14 @@
+---
+// The header of Starlight with the choice of rules next to the search.
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import Scope from './Scope.astro';
+---
+<div class="top">
+  <div class="name"><SiteTitle /></div>
+  <div class="find print:hidden"><Search /><Scope place="in-header" lang={Astro.locals.starlightRoute.locale === 'ru' ? 'ru' : 'en'} /></div>
+  <div class="tools sl-hidden md:sl-flex print:hidden"><div class="social sl-flex"><SocialIcons /></div><ThemeSelect /><LanguageSelect /></div>
+</div>

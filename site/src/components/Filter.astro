@@ -20,7 +20,7 @@ const t = (T as any)[lang];
     const rows = [...root.querySelectorAll<HTMLElement>('.groups li')], sections = [...root.querySelectorAll<HTMLElement>('.groups section')];
     const run = () => {
       const q = input.value.trim().toLowerCase(), data = new FormData(form), level = data.get('level') ?? '';
-      const scope = document.documentElement.dataset.rules; // chosen above the menu
+      const scope = document.documentElement.dataset.rules; // chosen in the header
       const found = rows.filter((c) => (!scope || c.dataset.scope === scope) && (!q || (' ' + c.dataset.text!.replace(/[“”«»(]/g, ' ')).includes(' ' + q)));
       const fits = (c: HTMLElement, level: unknown) => !level || c.dataset.level === level;
       const shown = new Set(found.filter((c) => fits(c, level))), n = shown.size;
@@ -30,8 +30,9 @@ const t = (T as any)[lang];
         tab.nextElementSibling!.querySelector('b')!.textContent = String(found.filter((c) => fits(c, tab.value)).length);
       for (const s of sections) s.hidden = !s.querySelector('li:not([hidden])');
       for (const b of root.querySelectorAll<HTMLElement>('.groups .block')) b.hidden = !sections.some((s) => s.dataset.block === b.dataset.block && !s.hidden);
-      out.classList.toggle('sr-only', n > 0);
-      out.textContent = n === 0 ? out.dataset.none! : q || level ? out.dataset.shown!.replace('#', String(n)) : '';
+      const empty = !rows.some((c) => !scope || c.dataset.scope === scope); // then the page says it itself, see Shown.astro
+      out.classList.toggle('sr-only', n > 0 || empty);
+      out.textContent = empty ? '' : n === 0 ? out.dataset.none! : q || level ? out.dataset.shown!.replace('#', String(n)) : '';
     };
     form.addEventListener('input', run);
     document.addEventListener('rules', run);

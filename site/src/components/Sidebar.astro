@@ -3,14 +3,15 @@
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
 import { Icon } from '@astrojs/starlight/components';
+import Scope from './Scope.astro';
 import { T } from '../data/words.mjs';
-import { SCOPES, inScope, rules, sections } from '../data/catalog.mjs';
+import { SCOPES, inScope, sections } from '../data/catalog.mjs';
 const { sidebar, locale } = Astro.locals.starlightRoute;
 const lang = locale === 'ru' ? 'ru' : 'en', t = (T as any)[lang];
 // a group of rules → the heading of its block
 const blocks = Object.fromEntries((sections as any[]).flatMap((s) => s.groups.map((g: any) => [`${s.id}/${g.id}`, g.block?.[lang]])));
 const nameOf = (page: any) => page.href.split('/').filter(Boolean).slice(-2).join('/');
-// a group of rules → how many rules it shows for each choice above the menu
+// a group of rules → how many rules it shows for each choice in the header
 const counts = Object.fromEntries((sections as any[]).flatMap((s) => s.groups.map((g: any) => [`${s.id}/${g.id}`, SCOPES.map((scope) => [scope, inScope(g.checks, scope).length])])));
 const blockOf = (page: any) => page && blocks[nameOf(page)];
 const groups = (sidebar as any[]).map(({ entries: [root, ...pages], collapsed }) => {
@@ -18,12 +19,7 @@ const groups = (sidebar as any[]).map(({ entries: [root, ...pages], collapsed })
   return { root, pages, here, open: here || !collapsed };
 });
 ---
-<form class="scope">
-  <fieldset><legend>{t.scope}</legend>
-    {SCOPES.map((scope) => <label><input type="radio" name="rules" value={scope} checked={scope === 'all'} /><span>{t.scopes[scope]} <b>{inScope(rules, scope).length}</b></span></label>)}
-  </fieldset>
-  <p>{t.scopeNote}</p>
-</form>
+<Scope place="in-menu" lang={lang} />
 <SidebarPersister>
   <ul class="menu">
     {groups.map(({ root, pages, here, open }, i) => (
@@ -48,7 +44,7 @@ const groups = (sidebar as any[]).map(({ entries: [root, ...pages], collapsed })
 <script>
   // The choice «All, General, Specification» works on every page. The styles hide the other rules by `data-rules` of
   // the page, a script in the head sets it before the page is drawn: see astro.config.mjs.
-  const html = document.documentElement, form = document.querySelector<HTMLFormElement>('form.scope')!;
+  const html = document.documentElement, forms = document.querySelectorAll<HTMLFormElement>('form.scope'); // in the header and in the menu
   const linked = () => {
     // a link to a rule shows the rule for any choice
     const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
@@ -58,7 +54,7 @@ const groups = (sidebar as any[]).map(({ entries: [root, ...pages], collapsed })
     if (html.dataset.rules && check.getAttribute('data-scope') !== html.dataset.rules) target!.scrollIntoView();
   };
   const show = () => {
-    form.querySelector<HTMLInputElement>(`input[value="${html.dataset.rules ?? 'all'}"]`)!.checked = true;
+    for (const form of forms) form.querySelector<HTMLInputElement>(`input[value="${html.dataset.rules ?? 'all'}"]`)!.checked = true;
     for (const link of document.querySelectorAll<HTMLAnchorElement>('starlight-toc a, mobile-starlight-toc a')) {
       const check = document.getElementById(decodeURIComponent(link.hash.slice(1)))?.closest('.sl-heading-wrapper')?.nextElementSibling;
       if (check?.matches('.check')) link.parentElement!.hidden = getComputedStyle(check).display === 'none';
@@ -73,8 +69,13 @@ const groups = (sidebar as any[]).map(({ entries: [root, ...pages], collapsed })
     history.replaceState(history.state, '', address);
     show();
   };
-  form.addEventListener('change', (e) => choose((e.target as HTMLInputElement).value));
+  for (const form of forms) form.addEventListener('change', (e) => choose((e.target as HTMLInputElement).value));
   document.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-show-all]')) choose('all'); });
+  // after the button Back the browser can bring an old page or an old state of the form
+  addEventListener('pageshow', (e) => {
+    try { const last = localStorage.getItem('rules') ?? 'all'; if (e.persisted && last !== (html.dataset.rules ?? 'all')) choose(last); } catch {}
+    show();
+  });
   addEventListener('hashchange', () => { linked(); show(); });
   linked();
   show();
