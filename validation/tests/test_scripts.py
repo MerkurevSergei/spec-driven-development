@@ -242,6 +242,17 @@ class Wording(unittest.TestCase):
                 found = wording.check("Склад", f"**Склад** — дом.\n\n{text}", OTHERS).questions
                 self.assertEqual([note.id for note in found if note.id in ids], expected)
 
+    def test_this_in_a_definition(self) -> None:
+        for text, expected in (
+            ("Неделя — это семь дней.", []),
+            ("Размер пошлины — это 500 рублей.", []),
+            ("Оператор звонит клиенту — это долго.", ["no-pronouns"]),
+            ("Кладовщик меняет ярлык — это мешает работе склада.", ["no-pronouns"]),
+        ):
+            with self.subTest(text):
+                found = wording.check("Склад", f"# Склад\n\nДом для товаров.\n\n{text}", OTHERS).questions
+                self.assertEqual([note.id for note in found if note.id == "no-pronouns"], expected)
+
     def test_short_forms(self) -> None:
         def asked(text: str, other: str = "") -> bool:
             rest = wording.Documents(texts={"Другой": other})

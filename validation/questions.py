@@ -210,6 +210,11 @@ class _Questions:
             for e in any_.enumerations.values()
             for value in e.values
         }
+        self._nested = {
+            name: invariants
+            for any_ in self.objects.values()
+            for name, invariants in any_.nested_invariants.items()
+        }
         self.optional = {field.name for field in one.fields if field.type.optional}
 
     def ask(self) -> None:
@@ -302,8 +307,11 @@ class _Questions:
         if not isinstance(path, Attribute):
             return False
         kind, owner = self.type_of(path, scope), self.type_of(path.owner, scope)
-        other = self.objects.get(owner.target or "") if owner else None
-        rules = [invariant.condition for invariant in other.invariants] if other else []
+        target = (owner.target if owner else None) or ""
+        invariants = (
+            self.objects[target].invariants if target in self.objects else self._nested.get(target, [])
+        )
+        rules = [invariant.condition for invariant in invariants]
         return bool(kind and kind.optional) and not any(
             Name(path.name) in _never_empty(rule) for rule in rules
         )
@@ -652,7 +660,7 @@ class _LifeCycle:
         return [*rows.values(), *([default] if default else [])], default is not None
 
     def _is_checked(self, method: Method, index: int) -> bool:
-        """A step above sets the state itself or calls an own method that can refuse: «Проверить()»."""
+        """A step above sets the state itself or calls an own method that looks at it and can refuse: «Проверить()»."""
         if method.kind != "шаги":
             return False
         above = [action for row in method.rows[:index] for action in row.actions]
@@ -661,8 +669,26 @@ class _LifeCycle:
             return True
         done = self.calls.in_order(self.object, [*above, *here], _parameters(method))
         return any(
-            called and called[0] is self.object and self.calls.can_refuse(self.object, *called)
+            called and called[0] is self.object and self._looks_at_state(called[1], set())
             for _, called, _ in done
+        )
+
+    def _looks_at_state(self, method: Method, seen: set[str]) -> bool:
+        """The method refuses by the state or sets it, itself or in a method that it calls."""
+        if method.name in seen:
+            return False
+        seen.add(method.name)
+        looked: set[str] = set()
+        for row in method.rows:
+            looked |= names_in(row.condition)
+            if self.field.name in changed_by(row.actions, self.object):
+                return True
+            if isinstance(row.answer, Refusal) and self.field.name in looked:
+                return True
+        return any(
+            called and called[0] is self.object and self._looks_at_state(called[1], seen)
+            for row in method.rows
+            for _, called, _ in self.calls.in_order(self.object, _done_in(row), _parameters(method))
         )
 
     def _ask_start(self, method: Method, index: int, before: list[Node]) -> None:

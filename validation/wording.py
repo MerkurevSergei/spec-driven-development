@@ -311,8 +311,11 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
             report.question("percent-of-what", f"«{number}» — от чего?")
     if DOUBLE_NOT.search(prose):
         report.question("no-double-negation", "двойное отрицание")
-    for clause in re.split(r"[.,;:—()]", prose):
-        pointed, vague = _pointing(words(clause))
+    for dash, clause in re.findall(r"(—?)([^.,;:—()]*)", prose):
+        said = words(clause)
+        if dash and said[:1] == ["это"] and _is_thing(said[1:]):  # «Неделя — это семь дней»
+            said = said[1:]
+        pointed, vague = _pointing(said)
         for word in pointed:
             report.question("no-pronouns", f"«{word}» — назвать предмет")
         for word in vague:
@@ -331,6 +334,13 @@ def _is_personal(word: str) -> bool:
     """«мы», «наш», «принимаем»: the last one is a rare participle too."""
     return every(word, lambda p: bool(p.tags & (PERSONAL | {"PRTS"})) or p.lemma in OURS) and not every(
         word, lambda p: "PRTS" in p.tags
+    )
+
+
+def _is_thing(tokens: list[str]) -> bool:
+    """«семь дней», but not «повышает цену заказа»."""
+    return any(some(w, "NOUN") for w in tokens) and not any(
+        every(w, lambda p: "VERB" in p.tags) for w in tokens
     )
 
 

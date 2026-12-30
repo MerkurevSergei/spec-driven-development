@@ -214,6 +214,9 @@ class SmallDocuments(unittest.TestCase):
             ('[Ссылка."Тариф"](#Тариф)? = null',),
             ('Список.[Ссылка."Тариф"](#Тариф) = [Базовый]',),
             ('Список.[Ссылка."Тариф"](#Тариф) = [Базовый, Сайт]', "default-from-own-list"),
+            ('[Ссылка."Тариф"](#Тариф) = 1', "default-from-own-list"),
+            ('[Ссылка."Тариф"](#Тариф) = Ложь', "default-from-own-list"),
+            ('Список.[Ссылка."Тариф"](#Тариф) = [1]', "default-from-own-list"),
         ):
             with self.subTest(kind=kind):
                 self.assertEqual(self.found(document(rate.format(kind), types=rates)), rules)
@@ -248,6 +251,10 @@ class SmallDocuments(unittest.TestCase):
         stop = decide("Стоп()", "Р | — | — | Ошибка «Стоп»")
         for methods, *rules in (
             (decide("М(): Число(2)", "Р | — | — | К + Ф"), "same-kind-of-values"),
+            (decide("М(): Число(2)", "Р | — | — | К + (не Ф)"), "same-kind-of-values"),
+            (decide("М(): Число(2)", "Р | — | — | К * (К > 1)"), "same-kind-of-values"),
+            (decide("М(): Число(2)", "Р | — | — | К * Истина"), "same-kind-of-values"),
+            (decide("М(): Число(2)", "Р | — | — | К * (К + 1)"),),
             (decide("М(): Булево", "Р | — | — | Ф и Сейчас"), "same-kind-of-values"),
             (decide("М(): Число(1)", "Р | — | — | Очистить()") + "\n" + clear, "answer-is-given"),
             (decide("М(): Число(1)", "Р | — | — | Стоп()") + "\n" + stop,),
@@ -336,6 +343,19 @@ class SmallDocuments(unittest.TestCase):
                 steps("М()", "Р | 1 | — | Стоп() | —", "С | 2 | — | Статус := Г | —")
                 + "\n"
                 + decide("Стоп()", "П | Статус ≠ Б | — | Ошибка «Поздно»", "Р | — | — | —"),
+            ),
+            (
+                steps("М()", "Р | 1 | — | Стоп() | —", "С | 2 | — | Статус := Г | —")
+                + "\n"
+                + decide("Стоп()", "П | К = 0 | — | Ошибка «Пусто»", "Р | — | — | —"),
+                "state-change-names-its-start",
+            ),
+            (
+                steps("М()", "Р | 1 | — | Начать() | —", "С | 2 | — | Статус := Г | —")
+                + "\n"
+                + decide("Начать()", "Р | — | Стоп() | —")
+                + "\n"
+                + decide("Стоп()", "П | Статус = Б | — | —", "Р | — | — | Ошибка «Поздно»"),
             ),
             (decide('М(П: Ссылка."В")', "Р | — | Статус := П | —"),),
         ):

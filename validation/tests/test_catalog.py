@@ -2,6 +2,7 @@
 
 import ast
 import re
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -10,7 +11,7 @@ import validation
 from validation import javascript
 from validation.__main__ import check as check_documents
 from validation.catalog.__main__ import SCRIPTS, build, known_rules, titles
-from validation.catalog.fixtures import TASK
+from validation.catalog.fixtures import GUIDES, TASK
 from validation.catalog.model import BadExample, as_json
 from validation.catalog.requirements import REQUIREMENTS
 from validation.catalog.sections import SECTIONS
@@ -63,8 +64,12 @@ class Catalog(unittest.TestCase):
             ):
                 with self.subTest(check=check.id, good=not own):
                     report = Report()
-                    if example.run:
-                        report = example.run(text)
+                    if example.run:  # a plain text next to the reference tables
+                        with tempfile.TemporaryDirectory() as folder:
+                            title = text.split("\n")[0].removeprefix("# ")
+                            Path(folder, f"{title}.md").write_text(text, encoding="utf-8")
+                            Path(folder, "Справочники.md").write_text(GUIDES, encoding="utf-8")
+                            report.add(check_documents(open_documents([Path(folder)]))[f"{title}.md"])
                     else:
                         with specs_with(text, file, example.others) as folder:
                             for one in check_documents(open_documents([folder])).values():
