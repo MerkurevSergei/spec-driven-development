@@ -460,6 +460,12 @@ class CommandLine(unittest.TestCase):
             ("| Повышение | — |", "| Повышение | - |", "fmt_table-no-empty-cells"),
             ("| Закрыта | Сделана", "|  |  |\n| Закрыта | Сделана", "fmt_table-no-empty-cells"),
             (columns, columns.partition("\n")[0], "fmt_text-in-tables"),
+            (
+                "| Закрыта | Сделана, конечное состояние |",
+                "| Закрыта | Сделана, конечное состояние |\n\n#### Инварианты\n\n"
+                "| Правило | Условие | Ошибка |\n|---|---|---|\n| Р | Имя = 1 | — |",
+                "fmt_nested-type-has-fields",
+            ),
             ("Стадии задачи.", "—", "fmt_type-description"),
             ("Стадии задачи.", "\\# Стадии задачи.", "fmt_text-in-tables"),
             ("Стадии задачи.", "Стадии задачи.\n\nИх две.", "fmt_text-in-tables"),

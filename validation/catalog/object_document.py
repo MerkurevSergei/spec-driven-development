@@ -487,11 +487,11 @@ CHECKS = [
         "fmt_heading-levels",
         en=(
             "A document has at most four levels of headings",
-            "The level of a heading decides which part of the document it opens. The fifth level has no part.",
+            "The level of a heading decides which part of the document it opens. The fifth level has no part. A document has one heading of the first level. An item stands only inside a subsection.",
         ),
         ru=(
             "В документе не больше четырёх уровней заголовков",
-            "Уровень заголовка определяет часть документа. Для пятого уровня часть не предусмотрена.",
+            "Уровень заголовка определяет часть документа. Для пятого уровня часть не предусмотрена. Заголовок первого уровня в документе один. Пункт находится только внутри подраздела.",
         ),
         example=change(
             good="#### Примеры\n",

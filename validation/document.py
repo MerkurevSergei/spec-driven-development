@@ -238,6 +238,11 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 _read_data(found, section, where)
             elif current == TYPES:
                 _check_description(section, where)
+                if section.items and section.tables:
+                    where.stop(
+                        "fmt_nested-type-has-fields",
+                        f"у вложенного типа реквизиты — в пункте «{FIELDS}»",
+                    )
                 _check_one_table(section, where)
                 if section.items:
                     _nested_type(found, _name(section.title, where), section, where)
