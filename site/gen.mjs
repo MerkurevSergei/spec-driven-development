@@ -1,6 +1,6 @@
 // Writes the pages of the site, in English and in Russian, from the catalog of checks.
 import fs from 'node:fs';
-import { OVERVIEW, overview, rules, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
+import { OVERVIEW, fileOf, overview, rules, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 
 // the scripts run on the site too: `python -m validation.catalog.pack` puts them into this folder
@@ -28,7 +28,7 @@ for (const lang of ['en', 'ru']) {
   for (const name of OVERVIEW) {
     const { title, lead, body } = overview(lang, name);
     // in the repository a link leads to a file, on the site to a page
-    const links = body.replaceAll(home, '/spec-driven-development/').replace(/\]\((\w+)\.md/g, '](../$1/');
+    const links = OVERVIEW.reduce((text, page) => text.replaceAll(`](${fileOf(lang, page).replaceAll(' ', '%20')}.md`, `](../${page}/`), body.replaceAll(home, '/spec-driven-development/'));
     fs.mkdirSync(`${docs}/${root}overview`, { recursive: true });
     fs.writeFileSync(`${docs}/${root}overview/${name}.md`, `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(lead)}\n---\n\n${links}`);
   }

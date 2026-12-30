@@ -6,13 +6,13 @@
 
 | Что | Где |
 |---|---|
-| Стандарт: формат спецификации | [«Обзор» на сайте](https://merkurevsergei.github.io/spec-driven-development/ru/overview/document/). Исходный текст — [site/overview/ru/](site/overview/ru/document.md) |
+| Стандарт: формат спецификации | [«Обзор» на сайте](https://merkurevsergei.github.io/spec-driven-development/ru/overview/document/). Исходный текст — [site/overview/ru/](site/overview/ru/Формат%20документа.md) |
 | Стандарт: правила с примерами | [Каталог на сайте](https://merkurevsergei.github.io/spec-driven-development/ru/). Исходный текст — [validation/catalog/](validation/catalog/) |
 | Этап 1. Проверка: соответствие спецификации стандарту | [validation/](validation/README.md), команда `python -m validation <папка спецификаций>` |
 | Этап 2. Случаи: входные данные и ожидаемый результат для каждого правила сущности | [cases/](cases/), команда `python -m cases <папка спецификаций>` |
 | Этап 3. Тесты: файл Python, созданный по случаям | [generation/](generation/), команда `python -m generation <папка спецификаций> <файл тестов>` |
 | Пример проекта: спецификация, код, тестовая обвязка, тесты | [пример/README.md](пример/README.md) |
-| Подключение к проекту и CI | [Подключение-к-проекту.md](Подключение-к-проекту.md) |
+| Подключение к проекту и CI | [Подключение к проекту.md](Подключение%20к%20проекту.md) |
 | История версий | [CHANGELOG.md](CHANGELOG.md) |
 | Задачи и правила работы над репозиторием | [Issues](https://github.com/MerkurevSergei/spec-driven-development/issues), [AGENTS.md](AGENTS.md) |
 

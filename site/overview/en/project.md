@@ -22,4 +22,4 @@ The scripts do not check these requirements. The members of the project and CI d
 | The run fails if the share of executed lines is below the threshold | A line that no test runs may have no rule in the specification |
 | The threshold is kept in one file and does not go down | When coverage grows, the same change raises the threshold |
 
-How to add the generator and CI: [“Подключение к проекту”](https://github.com/MerkurevSergei/spec-driven-development/blob/main/Подключение-к-проекту.md) (in Russian).
+How to add the generator and CI: [“Подключение к проекту”](https://github.com/MerkurevSergei/spec-driven-development/blob/main/Подключение%20к%20проекту.md) (in Russian).
