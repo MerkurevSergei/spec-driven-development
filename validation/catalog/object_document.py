@@ -113,11 +113,11 @@ CHECKS = [
         where="any",
         en=(
             "The title matches the file name",
-            "A document `# Название` (title) is in the file `Название.md`.",
+            "A document with the title `# Название` (name) is in the file `Название.md`.",
         ),
         ru=(
             "Заголовок совпадает с именем файла",
-            "Документ `# Название` лежит в файле `Название.md`.",
+            "Документ с заголовком `# Название` лежит в файле `Название.md`.",
         ),
         example=change(
             good="# Задача\n",
