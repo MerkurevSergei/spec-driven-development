@@ -17,7 +17,7 @@ const list = (sections as any[]).find((s) => s.id === section).groups.map((g: an
     <section data-block={g.block?.[lang]}>
       <div>{g.block ? <h3><a href={g.href}>{g.title}</a></h3> : <h2><a href={g.href}>{g.title}</a></h2>}<p>{g.purpose}</p></div>
       <ul>{g.checks.map((c: any) => (
-        <li data-level={c.level} data-scope={c.scope} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}><a href={`${g.href}#${c.hash}`}>{c.title}</a>{c.own && <Own state={c.own} lang={lang} />}<span class={`level ${c.level}`}>{t[c.level]}</span></li>
+        <li data-level={c.level} data-scope={c.scope} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}>{c.own ? <Own state={c.own} lang={lang} /> : <span class="own"></span>}<a href={`${g.href}#${c.hash}`}>{c.title}</a>{c.level === 'unchecked' && <span class="level unchecked">{t.unchecked}</span>}</li>
       ))}</ul>
     </section>
   </>))}
