@@ -1,0 +1,10 @@
+---
+// Does the rule work for the texts of the standard itself: see validation/catalog/own.py.
+import { T } from '../data/words.mjs';
+const { state, name = false, lang = 'en' } = Astro.props; // name: show the word next to the sign
+const t = (T as any)[lang];
+const sign = state === 'broken' ? '!' : '§';
+---
+{name
+  ? <span class="own-state" title={t.own}><span class={`own ${state}`} aria-hidden="true">{sign}</span> <span class="sr-only">{t.own}: </span>{t.ownStates[state]}</span>
+  : <span class={`own ${state}`} role="img" aria-label={`${t.own}: ${t.ownStates[state]}`} title={`${t.own}: ${t.ownStates[state]}`}>{sign}</span>}

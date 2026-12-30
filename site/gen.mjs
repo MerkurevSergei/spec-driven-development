@@ -37,12 +37,13 @@ for (const lang of ['en', 'ru']) {
   for (const section of sections) {
     const all = rulesOf(section), { title, purpose } = section[lang];
     const levels = Object.fromEntries(['error', 'question', 'unchecked'].map((level) => [level, withLevel(all, level)]));
-    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown'], [
+    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown', 'Legend'], [
       `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
       t.levels,
       t.card,
       `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} lang="${lang}" />`,
       `<Shown section="${section.id}" lang="${lang}" />`,
+      `<Legend lang="${lang}" />`,
       `<Groups section="${section.id}" lang="${lang}" />`,
     ].join('\n\n'));
     for (const group of section.groups) {
