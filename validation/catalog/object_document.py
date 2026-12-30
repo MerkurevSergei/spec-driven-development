@@ -179,22 +179,28 @@ CHECKS = [
         where="any",
         en=(
             "A section with subsections has a description under the heading",
-            "The description is the paragraph between the heading of the section and the heading of its first subsection. The document of an object is an exception: the standard says what each section holds.",
+            "The description is the paragraph right under the heading of the section, before the heading of the first subsection. A subsection with nested headings has a description too. The document of an entity or of an external object is an exception: the standard says what each section holds.",
         ),
         ru=(
             "Под заголовком раздела с подразделами указано описание",
-            "Описание — абзац между заголовком раздела и заголовком первого подраздела. Исключение — документ объекта: содержание каждого раздела определяет стандарт.",
+            "Описание — абзац сразу под заголовком раздела, перед заголовком первого подраздела. Подраздел с вложенными заголовками тоже содержит описание. Исключение — документ сущности или внешнего объекта: стандарт определяет содержание каждого раздела.",
         ),
         example=Example(
             run=check_text,
             good=DELIVERY.replace(
-                "## Сроки доставки\n", "## Сроки доставки\n\nСрок доставки зависит от адреса.\n"
+                "## Сроки доставки\n", "## Сроки доставки\n\nВремя от оплаты заказа до вручения покупателю.\n"
             ),
             bad=DELIVERY,
             underline="## Сроки доставки",
             shown=(
                 Part(["## Сроки доставки", "### Доставка по городу"]),
-                Part(["## Сроки доставки", "Срок доставки зависит от адреса.", "### Доставка по городу"]),
+                Part(
+                    [
+                        "## Сроки доставки",
+                        "Время от оплаты заказа до вручения покупателю.",
+                        "### Доставка по городу",
+                    ]
+                ),
             ),
         ),
     ),
@@ -369,7 +375,7 @@ CHECKS = [
         ),
         ru=(
             "Документ содержит обязательные разделы",
-            "Состав обязательных разделов определяет вид документа.",
+            "Состав обязательных разделов зависит от вида документа.",
         ),
         example=change(
             good=TECHNICAL,
@@ -513,11 +519,11 @@ CHECKS = [
         "fmt_one-table-per-part",
         en=(
             "Every part has at most one table",
-            "A part of the document has either one table or smaller parts. Besides them only a description is allowed. A second table needs its own heading.",
+            "A part of the document with a table has no smaller parts. Besides a table and smaller parts only a description is allowed. A second table needs its own heading.",
         ),
         ru=(
             "В каждой части не больше одной таблицы",
-            "Часть документа содержит либо одну таблицу, либо вложенные части. Кроме таблицы и вложенных частей допустимо только описание. Для второй таблицы нужен отдельный заголовок.",
+            "Часть документа с таблицей не содержит вложенных частей. Кроме таблицы и вложенных частей допустимо только описание. Для второй таблицы нужен отдельный заголовок.",
         ),
         example=change(
             good=IMPORTANCE,
@@ -1048,11 +1054,11 @@ CHECKS = [
         "fmt_change-new-version-folder",
         en=(
             "The new version of a whole document stands next to the document",
-            "A new version is written when the whole document changes. The file is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change). The current version stays in force until the work is finished. If the name of the document changes too, a separate commit renames the document and the links to it first. Not working yet: test generation stops at the file of a new version (#30).",
+            "A new version is written when the whole document changes. The file is called `<name of the document>.предлагаемое-изменение.md` (proposed change) and has the usual format, without the column `Изменение` (change). The title stays the name of the object. The current version stays in force until the work is finished. If the name of the document changes too, a separate commit renames the document and the links to it first. Not working yet: test generation stops at the file of a new version (#30).",
         ),
         ru=(
             "Новая редакция документа находится в папке документа",
-            "Новую редакцию создают, если документ меняется полностью. Файл называется `<имя документа>.предлагаемое-изменение.md` и записан в обычном формате, без колонки `Изменение`. Прежняя редакция действует до окончания работы. Если меняется и имя документа, сначала переименовывают документ и ссылки на документ. Переименование сохраняют в git отдельно от изменения. Пока не работает: генерация тестов останавливается на файле новой редакции (#30).",
+            "Новую редакцию создают, если документ меняется полностью. Файл называется `<имя документа>.предлагаемое-изменение.md` и записан в обычном формате, без колонки `Изменение`. Заголовок остаётся названием объекта. Прежняя редакция действует до окончания работы. Если меняется и имя документа, сначала переименовывают документ и ссылки на документ. Переименование сохраняют в git отдельно от изменения. Пока не работает: генерация тестов останавливается на файле новой редакции (#30).",
         ),
         example=change(
             good="# Срок",

@@ -176,22 +176,22 @@ TABLES: dict[str, dict[str, str]] = {
         "en": """
 | Heading | What the description says |
 |---|---|
-| Title of a document | The topic and the purpose of the document. The topic is the question that the document covers. The purpose is what a reader uses the document for |
-| Title of the document of an object | A definition of the object: “An item of a to-do list” |
-| Heading of a section | The topic of the section: the question that all its subsections cover |
+| Title of the document of an entity, an external object, or a term | A definition of the object: “An item on a list” |
+| Title of any other document | The topic and the purpose of the document. The topic is the question that the document covers. The purpose is what a reader uses the document for |
+| Heading of a section with subsections | The topic of the section: the question that all its subsections cover |
 | Heading of a type | A definition of the type: “Stages of a task” |
-| Heading of a method | The action and the result of the method: “Mark the task as done and record the closing date” |
-| A name from the standard: `Методы` (methods), `Реквизиты` (fields), `Примеры` (examples) | No description is needed: the standard says what this part holds |
+| Heading of a method | The action of the method: “Mark the task as done and record the closing date” |
+| A name from the standard, for example `Методы` (methods) | No description is needed: the standard says what this part holds |
 """,
         "ru": """
 | Заголовок | Что указывает описание |
 |---|---|
-| Заголовок документа | Тему и назначение документа. Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ |
-| Заголовок документа объекта | Определение объекта: «Дело из списка» |
-| Заголовок раздела | Тему раздела: вопрос, который рассматривает каждый подраздел |
+| Заголовок документа сущности, внешнего объекта или термина | Определение объекта: «Дело из списка» |
+| Заголовок другого документа | Тему и назначение документа. Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ |
+| Заголовок раздела с подразделами | Тему раздела: вопрос, который рассматривает каждый подраздел |
 | Заголовок типа | Определение типа: «Стадии задачи» |
-| Заголовок метода | Действие и результат метода: «Отметить задачу выполненной и записать дату закрытия» |
-| Название из стандарта: `Методы`, `Реквизиты`, `Примеры` | Описание не требуется: содержание части определяет стандарт |
+| Заголовок метода | Действие метода: «Отметить задачу выполненной и записать дату закрытия» |
+| Название из стандарта, например `Методы` | Описание не требуется: стандарт определяет содержание части |
 """,
     },
     "text_no-questions": {

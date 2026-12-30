@@ -6,7 +6,7 @@ export default function check(text) {
   let section = '';
   return headings.flatMap(({ level, title, description }) => {
     if (level === 2) section = title;
-    const isMethod = inObject && level === 3 && section === 'Методы', name = plain(title).replace(isMethod ? /\(.*$/ : /$/, '').trim();
+    const isMethod = inObject && level === 3 && section === 'Методы', name = plain(title).replace(/^\d+(?:\.\d+)*[.)]?\s+(?=\p{Lu})/u, '').replace(isMethod ? /\(.*$/ : /$/, '').trim();
     if (!name) return [];
     // «СтатусЗадачи» is «Статус задачи» in a text
     const words = name.replace(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/gu, ' ').split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));

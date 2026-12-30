@@ -63,7 +63,7 @@ The first one says: paid plus debt is the total. If the error text is `—`, the
 
 ## Enums
 
-An enum is a subsection with the name of the type, a note and a table of values.
+An enum is a subsection with the name of the type, a description and a table of values.
 
 ### СтатусЗаказа
 

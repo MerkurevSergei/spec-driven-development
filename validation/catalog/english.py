@@ -77,7 +77,7 @@ ENGLISH = {
     "# Порядок доставки": "# Delivery procedure",
     "## Сроки доставки": "## Delivery time",
     "### Доставка по городу": "### Delivery in the city",
-    "Срок доставки зависит от адреса.": "The delivery time depends on the address.",
+    "Время от оплаты заказа до вручения покупателю.": "The time from the payment for an order to its handover to the buyer.",
     "Перевозка заказов покупателям.": "Transport of orders to buyers.",
     "Устанавливает сроки и условия доставки заказов. По документу курьер определяет время доставки.": "Sets the terms and conditions of order delivery. A courier uses the document to find the time of delivery.",
     "## Реквизиты и инварианты": "## Fields and invariants",
