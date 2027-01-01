@@ -1,18 +1,21 @@
 import { describedIn } from '../description.mjs';
 
+const SEAM = '\u2063'; // an invisible sign between joined words, no text has it
+
 // The description under a heading does not start with the name from this heading.
 export default function check(text) {
   return describedIn(text).flatMap(({ kind, title, description }) => {
     const isMethod = kind === 'method';
     const name = plain(title).replace(/^\d+(?:\.\d+)*[.)]?\s+(?=\p{Lu})/u, '').replace(isMethod ? /\(.*$/ : /$/, '').trim();
     if (!name) return [];
-    // «СтатусЗадачи» is «Статус задачи» in a text, but «На стройке» is not «Настройке»
-    const words = apart(name).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replace(/\s+/g, '\\s+');
+    const said = plain(description), repeats = [`описание начинается с названия «${name}» из заголовка`];
+    if (isMethod && apart(name) !== name) // «Записать событие …» says what the method does, only «ЗаписатьСобытие …» is its name
+      return said.toLowerCase().startsWith(name.toLowerCase()) && !/^[\p{L}\p{N}]/u.test(said.slice(name.length)) ? repeats : [];
+    // «СтатусЗадачи» is «Статус задачи» in a text, but «На стройке» is not «Настройке», and «JavaScript» is not «Java»
+    const words = apart(name).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replace(/\s+|\u2063/g, (gap) => (gap === SEAM ? `[\\s${SEAM}]*` : `(?:\\s+|${SEAM})`));
     // «Закрыть задачу» under «Закрыть()» says what the method does, «Закрыть() …» and «Закрыть — …» repeat the name
-    const end = isMethod ? '(?:\\(|\\s*(?:\\(\\s*\\)|[—–:]|[-‑](?![\\p{L}\\p{N}])))' : '(?![-‑]?[\\p{L}\\p{N}])'; // the second dash does not break a line
-    const said = plain(description), isJoined = isMethod && apart(name) !== name; // «ПовыситьПриоритет увеличивает …»: only the name is written so
-    const isName = isJoined && said.startsWith(name) && !/^[\p{L}\p{N}]/u.test(said.slice(name.length));
-    return isName || new RegExp(`^${words}${end}`, 'iu').test(apart(said)) ? [`описание начинается с названия «${name}» из заголовка`] : [];
+    const end = isMethod ? '(?:\\(|\\s*(?:\\(\\s*\\)|[—–:]|[-‑](?![\\p{L}\\p{N}])))' : `(?![${SEAM}‑-]?[\\p{L}\\p{N}])`; // «‑» does not break a line
+    return new RegExp(`^${words}${end}`, 'iu').test(apart(said)) ? repeats : [];
   });
 }
 
@@ -20,7 +23,7 @@ function plain(text) {
   return text.normalize('NFC').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`«»"]/g, '').trim();
 }
 
-// «ИННКонтрагента» → «ИНН Контрагента»
+// «ИННКонтрагента» → «ИНН», a seam, «Контрагента»
 function apart(text) {
-  return text.replace(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu, ' ');
+  return text.replace(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu, SEAM);
 }

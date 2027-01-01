@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cases.build import build
 from cases.model import Group
+from validation.console import use_utf8
 from validation.document import accept, read
 from validation.documents import Documents, open_documents
 from validation.settings import CASES, FILE, TITLES, SettingsError
@@ -56,4 +57,5 @@ def main(arguments: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main(sys.argv[1:]))

@@ -125,7 +125,7 @@ ENGLISH = {
     "(Статус = Закрыта и ДатаЗакрытия ≠ null) или (Статус = Открыта и ДатаЗакрытия = null)": "(Status = Closed and ClosingDate ≠ null) or (Status = Open and ClosingDate = null)",
     "Дата лишняя": "The date is not needed",
     "### Закрыть": "### Close",
-    "Отметить задачу выполненной и записать дату закрытия. Закрытую задачу метод не изменяет.": "Mark the task as done and record the closing date. The method does not change a closed task.",
+    "Отметить задачу выполненной и записать дату закрытия.": "Mark the task as done and record the closing date.",
     "### Закрыть()": "### Close()",
     "### Факториал(N): Число(10)": "### Factorial(N): Number(10)",
     "### Факториал(N: Число(3)): Число(10)": "### Factorial(N: Number(3)): Number(10)",
