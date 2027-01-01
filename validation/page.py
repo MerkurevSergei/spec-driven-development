@@ -12,12 +12,11 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 
-from validation.markdown import table_of, tidy, without_title
+from validation.markdown import CODE, table_of, tidy, without_title
 from validation.words import QUOTED, every, some, words
 
 MONTHS = "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря"
 MARK = re.compile(r"^<!-- проверено ИИ: [0-9a-f]{12} -->\r?\n?", re.MULTILINE)  # of ai.py: not a text
-FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
 EMPHASIS = re.compile(r"\*+|(?<!\w)_+(?=\w)|(?<=\w)_+(?!\w)")  # «**каждого** товара», «__каждого__ товара»
 INNER_QUOTE = re.compile(r"«[^«»]*»")
@@ -120,7 +119,7 @@ def page_of(name: str, text: str, notes: Collection[str] | None = None) -> Page:
 @lru_cache(maxsize=2_000)
 def clean(text: str) -> str:
     """Every rule about words reads this text: paragraphs in one line, no blocks of code, no marks of agents."""
-    return FENCED.sub("", tidy(MARK.sub("", text)))
+    return CODE.sub("", tidy(MARK.sub("", text)))
 
 
 def without_code(line: str, sign: str = " ") -> str:

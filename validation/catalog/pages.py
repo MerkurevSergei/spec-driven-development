@@ -14,15 +14,15 @@ from validation.catalog import object, wording
 from validation.catalog.model import Check
 from validation.catalog.sections import SECTIONS, Said, Section
 from validation.catalog.tables import TABLES
-from validation.documents import CODE
-from validation.settings import FILE
+from validation.markdown import CODE
+from validation.settings import FILE, OFF
 
 ROOT = Path(__file__).parents[2]
 OVERVIEW = ROOT / "site" / "overview"
 LANGUAGES = ("en", "ru")
 CATALOG = {"en": "Catalog", "ru": "Каталог"}
 REASONS = "<!-- Off -->"  # the table of the rules that are off
-RULE = re.compile(r"([\w*-]+)\s*=\s*\w+\s*(?:#\s*(.*))?")
+RULE = re.compile(r"([\w*-]+)\s*=\s*(\w+)\s*(?:#\s*(.*))?")
 CHECKS: Mapping[str, Check] = {check.id: check for check in (*wording.CHECKS, *object.CHECKS)}
 
 
@@ -64,8 +64,8 @@ def pages(language: str) -> list[Page]:
 def _overview(file: Path, folder: Path) -> Page:
     """The reasons from rules.ini stand on the page of the check, so they are a part of its text."""
     source = file.read_text(encoding="utf-8-sig")
-    said = dict.fromkeys(reasons(folder / FILE).values())
-    shown = source.replace(REASONS, "\n".join(f"- {one}" for one in said if one))
+    said = dict.fromkeys(why for word, why in _said(folder / FILE).values() if word == OFF and why)
+    shown = source.replace(REASONS, "\n".join(f"- {one}" for one in said))
     return Page(file.relative_to(folder).as_posix(), shown, file, source=source)
 
 
@@ -82,7 +82,11 @@ def _contents(section: Section, language: str) -> str:
 
 
 def reasons(path: Path) -> dict[tuple[str, str], str]:
-    """(section, rule) → the comment in its line, or the comment above its lines: inside the section, up to an empty line."""
+    return {place: why for place, (_, why) in _said(path).items()}
+
+
+def _said(path: Path) -> dict[tuple[str, str], tuple[str, str]]:
+    """(section, rule) → its word and the comment in its line, or the comment above its lines: inside the section, up to an empty line."""
     found, section, above, previous = {}, "", "", ""
     for line in (line.strip() for line in path.read_text(encoding="utf-8").split("\n")):
         if not line:
@@ -93,7 +97,7 @@ def reasons(path: Path) -> dict[tuple[str, str], str]:
         elif line.startswith("["):
             section, above = line.partition("#")[0].strip()[1:-1], ""
         elif rule := RULE.fullmatch(line):
-            found[section, rule[1]] = rule[2] or above
+            found[section, rule[1]] = rule[2], rule[3] or above
         previous = line
     return found
 
@@ -113,5 +117,10 @@ def _rule(check: Check, language: str) -> str:
 
 def _language(text: str) -> str:
     """A file in the root says it by its letters. Commands and addresses are in English in any text."""
-    text = re.sub(r"<!--.*?-->|`[^`\n]+`|\]\([^)\n]*\)", "", CODE.sub("", text), flags=re.DOTALL)
+    text = re.sub(
+        r"<!--.*?-->|`[^`\n]+`|\]\([^)\n]*\)|(?m:^ *\[[^\]\n]+\]:.*?$)",
+        "",
+        CODE.sub("", text),
+        flags=re.DOTALL,
+    )
     return "ru" if len(re.findall("[а-яё]", text, re.I)) > len(re.findall("[a-z]", text, re.I)) else "en"

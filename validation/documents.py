@@ -12,10 +12,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from validation.document import INTEGRATIONS, PROPOSED
+from validation.markdown import CODE
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
 OBJECT = re.compile(r"^##[^\S\n]+Техническое соответствие[^\S\n]*$", re.MULTILINE)
-CODE = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t\r]*$|\Z)", re.MULTILINE | re.DOTALL)
 
 
 @dataclass(frozen=True)

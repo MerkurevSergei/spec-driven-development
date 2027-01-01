@@ -271,7 +271,7 @@ class JavaScript(unittest.TestCase):
 
     def test_a_sign_of_a_comment_inside_code_hides_nothing(self) -> None:
         below = "\n\n## Раздел\n\n### Часть\n\nТекст.\n"
-        for code in ("Знак `<!--` начинает комментарий.", "```html\n<!--\n```"):
+        for code in ("Знак `<!--` начинает комментарий.", "```html\n<!--\n```", "- ~~~\n  <!--\n  ~~~"):
             with self.subTest(code=code):
                 found = [
                     note.id for note in javascript.check(f"# Текст\n\nОписание.\n\n{code}{below}", "Текст.md")

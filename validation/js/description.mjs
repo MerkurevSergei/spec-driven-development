@@ -2,7 +2,7 @@ import { linesOf } from './lines.mjs';
 
 // Pictures, comments, addresses of links, «[город]: /city», and a line of links, «[English](README.md)», may stand before a description.
 // Code stays as it is: «<!--» inside it is an example.
-const SKIPPED = /^ *(`{3,}|~{3,})[^`\n]*\n[\s\S]*?(?:^ *\1[`~]*[ \t\r]*$|(?![\s\S]))|`[^`\n]+`|<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm;
+const SKIPPED = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)*(`{3,}|~{3,})[^`\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t\r]*$|(?![\s\S]))|`[^`\n]+`|<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm;
 const BREAK = '\uE000';
 const LINKS = /^\s*(?:\[[^\]\n]+\]\([^)\n]*\)[\s·,|/]*)+$/;
 const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~|(?:-{3,}|\*{3,}|_{3,})\s*$)/; // a block of code, a list, a table or a line «---» is not a paragraph
@@ -33,7 +33,7 @@ export function describedIn(text, plain) {
 // Headings with the paragraph right under each one: [{ level, title, description, end }]. No paragraph — ''. `end`: the number of its last line.
 export function headingsOf(text) {
   // A skipped line leaves the sign BREAK, so that the lines keep their numbers.
-  const kept = text.replaceAll(BREAK, '').replace(SKIPPED, (one) => /^ *[`~]/.test(one) ? one : one.replace(/\r\n|[\r\n\u2028\u2029]|[^]/g, (sign) => /[\r\n\u2028\u2029]/.test(sign) ? BREAK : ''));
+  const kept = text.replaceAll(BREAK, '').replace(SKIPPED, (one, fence) => fence || one[0] === '`' ? one : one.replace(/\r\n|[\r\n\u2028\u2029]|[^]/g, (sign) => /[\r\n\u2028\u2029]/.test(sign) ? BREAK : ''));
   let number = 0;
   const lines = linesOf(kept.replace(/\[\]\([^)\n]*\)/g, '')).map(({ line, code }) => { // «[![значок](…)](…)» too
     number += line.split(BREAK).length;

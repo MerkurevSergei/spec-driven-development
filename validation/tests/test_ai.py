@@ -121,6 +121,11 @@ class Ai(unittest.TestCase):
         self.record()
         self.assertTrue(self.text().endswith(example))
 
+    def test_a_mark_in_an_example_inside_a_list(self) -> None:
+        mark = next(ai.places(TEXT)).fingerprint
+        self.write(f"{TEXT}\n- ~~~\n  <!-- проверено ИИ: {mark} -->\n  ~~~\n")
+        self.assertEqual(self.check()[1].count("нужна проверка ИИ"), 2)
+
     def test_a_mark_inside_a_line_is_an_example(self) -> None:
         mark = f"<!-- проверено ИИ: {next(ai.places(TEXT)).fingerprint} -->"
         self.write(f"{TEXT}\nОтметка — `{mark}`.\n")

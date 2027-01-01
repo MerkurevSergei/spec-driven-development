@@ -20,7 +20,13 @@ IN_PARAGRAPH = re.compile(
 LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\S")
 RULER = re.compile(r"\s*[-=*_]{3,}\s*$")
 ONE_DEFINITION = re.compile(r"\s*\*\*[^*]+\*\*[^—]* — ")  # it stands in a line of its own
-FENCE = re.compile(r"\s*(`{3,}|~{3,})[^`]*$")
+IN_LIST = r"(?:(?:[-*+]|\d+[.)])[ \t]+)*"  # «- ```»: a block of code can start in an item of a list
+FENCE = re.compile(rf"\s*{IN_LIST}(`{{3,}}|~{{3,}})[^`]*$")
+CLOSED = re.compile(r"\s*(`{3,}|~{3,})[^`]*$")
+# the same as in js/lines.mjs
+CODE = re.compile(
+    rf"^[ \t]*{IN_LIST}(`{{3,}}|~{{3,}})[^`\n]*\n.*?(?:^[ \t]*\1[`~]*[ \t\r]*$|\Z)", re.MULTILINE | re.DOTALL
+)
 
 Table = list[list[str]]  # rows of cells, the first row is the header
 
@@ -129,7 +135,7 @@ def tidy(text: str) -> str:
     lines: list[str] = []
     fence, joins, in_list = "", False, False  # inside a code block; the next line can continue this one
     for line in re.sub("[\u00a0\u202f]", " ", unicodedata.normalize("NFC", text)).split("\n"):
-        mark = FENCE.match(line)
+        mark = (CLOSED if fence else FENCE).match(line)
         if fence or mark:
             if mark and not fence:
                 fence = mark[1]

@@ -94,6 +94,10 @@ class Settings(unittest.TestCase):
         self.change("text_impersonal = check", "text_impersonal = off  # Около пяти дней.")
         self.assertIn("около", "\n".join(self.page("Проверка текстов стандарта.md").problems))
 
+    def test_a_comment_to_a_rule_that_is_on_is_not_shown(self) -> None:
+        self.change(LINE, LINE.replace("check", "check  # Курьер привозит его."))
+        self.assertEqual(self.page("Проверка текстов стандарта.md").problems, [])
+
     def test_a_rule_that_has_not_run_is_not_counted(self) -> None:
         """Without the scripts for wording there are no remarks, and there must be no numbers either."""
         with patch("validation.wording.check", return_value=Report()):
