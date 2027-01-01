@@ -1,123 +1,218 @@
-"""python -m validation.catalog.own: check the texts of the standard itself.
+"""The standard checks its own texts: every page of the site and every guide, in the way a project checks its documents.
 
-The texts are the overview, the guides and the catalog. `site/overview/ru/rules.ini` says which rules work for them.
-The English overview has its own `rules.ini`: only the rules that do not depend on the language work there.
-The site shows the answer next to every rule: on, off, not set or broken. Exit code 1 means that some rule is broken.
+    python -m validation.catalog.own
+    python -m validation.catalog.own todo
+    python -m validation.catalog.own record <fingerprint> [<fingerprint> ...]
+
+`site/overview/<language>/rules.ini` decides which general rules work there. A rule without a decision, a rule that is
+off without a reason, a page that nobody checked and a remark make the exit code 1, and the site is not published.
+The site shows the answer as it is here: nobody writes the numbers by hand. `todo` and `record` are for the rules that
+an AI agent checks, see validation/ai.py: they know the texts of the catalog too.
 """
 
 from __future__ import annotations
 
+import ast
+import json
 import re
 import sys
-from collections.abc import Iterator, Mapping, Sequence
-from functools import cache
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
-from validation.console import use_utf8
-from validation import javascript, wording
+from validation import ai
 from validation.__main__ import check
-from validation.catalog.model import Check
-from validation.catalog.sections import SECTIONS
-from validation.catalog.tables import TABLES
-from validation.documents import open_documents
-from validation.report import Note
-from validation.settings import CHECK, Rules
+from validation.catalog import sections
+from validation.catalog.pages import LANGUAGES, OVERVIEW, Page, pages
+from validation.console import use_utf8
+from validation.documents import Documents
+from validation.rules import all_rules
+from validation.settings import (
+    ALL,
+    CHECK,
+    FILE,
+    OFF,
+    ON,
+    SECTION,
+    UNSET,
+    Settings,
+    SettingsError,
+    read_settings,
+)
 
-ROOT = Path(__file__).parents[2]
-OVERVIEW = ROOT / "site" / "overview" / "ru"
-ENGLISH = ROOT / "site" / "overview" / "en"
-GUIDES = [ROOT / "README.ru.md", ROOT / "Подключение к проекту.md"]
-NOTATION = re.compile(r"Число\(|Ссылка\.|:=|\.Отправить\(")  # a cell of an example, not a sentence
-# the texts name the word that the rule is about
-ABOUT_WORDS = {
-    ("text_each-not-all", "text_name-after-each"),
-    ("text_name-after-each", "text_name-after-each"),
-}
-
-
-# GitHub shows a file of a folder by this name, its title is the name of the project
-NAMED_BY_GITHUB = {("README.ru.md", "fmt_document-title-matches-file")}
+RULE = re.compile(r"([\w*-]+)\s*=\s*\w+\s*(?:#\s*(.*))?")
 
 
-def broken(checks: Sequence[Check]) -> dict[str, list[str]]:
-    """Rule → places in the texts of the standard that break it."""
-    found: dict[str, list[str]] = {rule: [*places] for rule, places in _in_files().items()}
-    off = _off()
-    for place, text in _catalog(checks):
-        for note in _notes(text):
-            if note.id not in off and (place, note.id) not in ABOUT_WORDS:
-                found.setdefault(note.id, []).append(f"{place}: {note.text}")
+@dataclass
+class State:
+    """What the check says about a page."""
+
+    page: Page
+    on: list[str] = field(default_factory=list)  # checked on this page, no remarks
+    off: dict[str, str] = field(default_factory=dict)  # rule → why
+    unset: list[str] = field(default_factory=list)
+    skipped: str = ""  # why the whole document is not checked
+    problems: list[str] = field(default_factory=list)
+
+
+def states(language: str, texts: Sequence[Page] | None = None) -> list[State]:
+    """texts: what to check instead of the texts of the standard."""
+    texts = pages(language) if texts is None else texts
+    documents, why = _documents(language, texts), reasons(OVERVIEW / language / FILE)
+    reports, found = check(documents), []
+    for page in texts:
+        rules, state = documents.settings.of(page.path), State(page)
+        found.append(state)
+        if not rules.runs(CHECK):
+            state.skipped = _reason(documents.settings, why, page.path, ALL)
+            if page.kind != "guide" or not state.skipped:
+                state.problems.append(f"{page.path}: страница не проверена")
+            continue
+        report = reports[page.path]
+        notes = [*report.errors, *report.questions]
+        state.problems += [f"{page.path}: {note}" for note in notes]
+        for rule in all_rules():
+            if "text" not in rule.kinds:
+                continue
+            choice = rules.choice(rule.id)
+            if choice == UNSET:
+                state.unset.append(rule.id)
+                state.problems.append(f"{page.path}: нет решения в {FILE} [{rule.id}]")
+            elif choice == OFF:
+                state.off[rule.id] = _reason(documents.settings, why, page.path, rule.id)
+                if not state.off[rule.id]:
+                    state.problems.append(f"{page.path}: правило отключено без причины [{rule.id}]")
+            elif rule.level == "unchecked":
+                state.problems.append(f"{page.path}: у правила нет скрипта, включить нельзя [{rule.id}]")
+            elif all(note.id != rule.id for note in notes):
+                state.on.append(rule.id)
     return found
 
 
-def is_on(rule: str) -> bool:
-    return rule not in _off()
+def _documents(language: str, texts: Sequence[Page]) -> Documents:
+    settings = read_settings(OVERVIEW / language, [page.path for page in texts])
+    kept = {page.path: page.text for page in texts if settings.of(page.path).runs(CHECK)}
+    return Documents(kept, [*kept], settings)
 
 
-def choice(rule: str) -> str:
-    """What `rules.ini` says about the rule: `on`, `off` or `unset`."""
-    return _settings().choice(rule)
-
-
-def _off() -> frozenset[str]:
-    return _settings().silent(CHECK)
-
-
-@cache
-def _settings() -> Rules:
-    return open_documents([OVERVIEW]).settings.of("")
-
-
-@cache
-def _in_files() -> Mapping[str, Sequence[str]]:
-    found: dict[str, list[str]] = {}
-    for folder in (OVERVIEW, ENGLISH):
-        for page, report in check(open_documents([folder])).items():
-            for note in (*report.errors, *report.questions):
-                found.setdefault(note.id, []).append(f"{page}: {note.text}")
-    for path in GUIDES:
-        text = path.read_text(encoding="utf-8")
-        notes = [note for one in sentences(text) for note in _notes(one)]
-        for note in (*notes, *javascript.check(text, path.name)):
-            if is_on(note.id) and (path.name, note.id) not in NAMED_BY_GITHUB:
-                found.setdefault(note.id, []).append(f"{path.name}: {note.text}")
+def reasons(path: Path) -> dict[tuple[str, str], str]:
+    """(section, rule) → the comment in its line, or the comment above its lines up to an empty line."""
+    found, section, above, previous = {}, "", "", ""
+    for line in (line.strip() for line in path.read_text(encoding="utf-8").split("\n")):
+        if not line:
+            above = ""
+        elif line.startswith("#"):
+            said = line.lstrip("# ")
+            above = f"{above} {said}" if previous.startswith("#") and above else said
+        elif line.startswith("["):
+            section = line.strip("[]")
+        elif rule := RULE.fullmatch(line):
+            found[section, rule[1]] = rule[2] or above
+        previous = line
     return found
 
 
-def _notes(text: str) -> list[Note]:
-    report = wording.check_notes([text], wording.Documents(texts={}))
-    report.add(wording.check_questions(text))
-    return [*report.errors, *report.questions]
+def _reason(settings: Settings, why: dict[tuple[str, str], str], page: str, rule: str) -> str:
+    """Of the last section that names the rule: its word works."""
+    for section in reversed([SECTION, *settings.sections_of(page)]):
+        words = settings.common if section == SECTION else settings.documents[section]
+        if rule in words:
+            return why.get((section, rule), "")
+    return ""
 
 
-def _catalog(checks: Sequence[Check]) -> Iterator[tuple[str, str]]:
-    for section in SECTIONS:
-        yield from ((section.id, text) for text in section.ru)
-        yield from ((group.id, text) for group in section.groups for text in group.ru)
-    yield from ((one.id, text) for one in checks for text in one.ru)
-    for rule, table in TABLES.items():
-        yield from ((rule, text) for text in sentences(table["ru"]))
+def as_json(found: Sequence[State]) -> list[dict[str, Any]]:
+    """For the site. It shows the very text that was checked."""
+    return [
+        {
+            "path": state.page.path,
+            "kind": state.page.kind,
+            "address": state.page.address,
+            "text": state.page.text if state.page.kind == "overview" else "",
+            "on": state.on,
+            "off": state.off,
+            "unset": state.unset,
+            "skipped": state.skipped,
+        }
+        for state in found
+    ]
 
 
-def sentences(markdown: str) -> Iterator[str]:
-    """Paragraphs, items of lists and cells without examples in blocks of code. A link becomes its text."""
-    text = re.sub(r"```.*?```", "", markdown, flags=re.DOTALL)
-    for line in re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text).split("\n"):
-        cells = re.split(r"(?<!\\)\|", line.strip("|")) if line.startswith("|") else [line]
-        yield from (re.sub(r"^\s*(#+|-|\d+\.)\s+", "", cell) for cell in cells if not NOTATION.search(cell))
+def record(fingerprints: Sequence[str]) -> None:
+    """Put the mark next to the description: in the document, or in sections.py for a page of the catalog."""
+    left = {*fingerprints}
+    for page in (page for language in LANGUAGES for page in pages(language)):
+        for place in ai.places(page.text):
+            if place.fingerprint in left:
+                left.remove(place.fingerprint)
+                if page.file:
+                    ai.mark(page.file, [place.fingerprint])
+                else:
+                    _mark_in_catalog(place)
+    if left:
+        raise SettingsError(
+            f"отпечатков нет: {', '.join(sorted(left))}. Текст изменился, получите новые командой todo"
+        )
 
 
-def main() -> int:
-    from validation.catalog.__main__ import SCRIPTS
+def _mark_in_catalog(place: ai.Place) -> None:
+    """The mark is the third text after the title and the purpose. The three texts are written anew, each in its line."""
+    file = Path(sections.__file__)
+    lines = file.read_bytes().splitlines(keepends=True)
+    found = [
+        one
+        for one in ast.walk(ast.parse(b"".join(lines)))
+        if isinstance(one, ast.Tuple)
+        and [getattr(said, "value", None) for said in one.elts[:2]] == [place.heading, place.description]
+    ]
+    if len(found) != 1:
+        raise SettingsError(f"{file.name}: описание «{place.description}» найдено раз: {len(found)}")
+    one, end = found[0], "\r\n" if lines[0].endswith(b"\r\n") else "\n"
+    inside = " " * (len(lines[one.lineno - 1]) - len(lines[one.lineno - 1].lstrip()))
+    texts = [
+        json.dumps(said, ensure_ascii=False) for said in (place.heading, place.description, place.fingerprint)
+    ]
+    written = end.join(["(", *(f"{inside}    {text}," for text in texts), f"{inside})"])
+    first, last = one.lineno - 1, (one.end_lineno or 0) - 1
+    before, after = lines[first][: one.col_offset], lines[last][one.end_col_offset :]
+    file.write_bytes(b"".join([*lines[:first], before, written.encode(), after, *lines[last + 1 :]]))
 
-    found = broken([check for checks in SCRIPTS.values() for check in checks])
-    for rule, places in found.items():
-        for place in places:
-            print(f"{place} [{rule}]")
-    print(f"Нарушено правил: {len(found)}")
-    return 1 if found else 0
+
+def main(arguments: Sequence[str]) -> int:
+    try:
+        match arguments:
+            case []:
+                return _check()
+            case ["todo"]:
+                for language in LANGUAGES:
+                    print(ai.todo(_documents(language, pages(language))))
+            case ["record", *fingerprints] if fingerprints:
+                record(fingerprints)
+            case _:
+                print((__doc__ or "").split("\n\n")[1], file=sys.stderr)
+                return 2
+    except SettingsError as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+def _check() -> int:
+    wrong = 0
+    for language in LANGUAGES:
+        found = states(language)
+        problems = [problem for state in found for problem in state.problems]
+        print(*problems, sep="\n", end="\n" if problems else "")
+        checked = [state for state in found if not state.skipped]
+        on = sum(len(state.on) for state in checked)
+        off = sum(len(state.off) for state in checked)
+        unset = sum(len(state.unset) for state in checked)
+        print(f"{language}: страниц {len(checked)}, включено {on}, отключено {off}, не определено {unset}")
+        wrong += len(problems)
+    return 1 if wrong else 0
 
 
 if __name__ == "__main__":
     use_utf8()
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

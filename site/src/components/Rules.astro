@@ -1,0 +1,30 @@
+---
+// Which general rules are checked on this very page. The button opens their list with the reasons of the ones that are off.
+import { hrefOf, pageAt, sections, urlOf } from '../data/catalog.mjs';
+import { T } from '../data/words.mjs';
+import Own from './Own.astro';
+const { slug, lang = 'en' } = Astro.props;
+const t = (T as any)[lang];
+const page = pageAt(slug) as any;
+if (!page) throw new Error(`/${slug}: nobody checked this page, see validation/catalog/own.py`);
+const states = { on: page.on, off: Object.keys(page.off), unset: page.unset } as Record<string, string[]>;
+const named = (ids: string[]) => (sections as any[]).map((s) => ({ title: s[lang].title, rules: s.groups.flatMap((g: any) => g.checks).filter((c: any) => ids.includes(c.id)) })).filter((s) => s.rules.length);
+const reasons = [...new Set(Object.values(page.off))] as string[];
+const lists = [
+  ...reasons.map((why) => ({ state: 'off', note: why, parts: named(states.off.filter((id) => page.off[id] === why)) })),
+  { state: 'unset', parts: named(states.unset) },
+  { state: 'on', parts: named(states.on) },
+].filter(({ parts }) => parts.length) as any[];
+---
+<div class="here not-content" data-pagefind-ignore>
+  <button type="button" class="pill" popovertarget="rules-here"><span class="sr-only">{t.here}: </span>{Object.entries(states).map(([state, ids]) => <span class:list={{ none: !ids.length }}><Own state={state} />{t.states[state]} <b>{ids.length}</b></span>)}</button>
+  <div popover id="rules-here" class="rules-here" role="dialog" aria-labelledby="rules-here-title">
+    <div class="first"><p id="rules-here-title">{t.here}</p><button type="button" popovertarget="rules-here" popovertargetaction="hide" aria-label={t.close}>✕</button></div>
+    {lists.map(({ state, note, parts }, i) => <section>
+      {lists[i - 1]?.state !== state && <p class="state"><Own state={state} />{t.states[state]} <b>{states[state].length}</b></p>}
+      {note && <p class="why">{note}</p>}
+      {parts.map((part: any) => <><p class="part">{part.title} <span>{part.rules.length}</span></p><ul>{part.rules.map((rule: any) => <li><a href={hrefOf(lang, rule.id)}>{rule[lang].title}</a></li>)}</ul></>)}
+    </section>)}
+    <p class="more"><a href={urlOf(`${lang === 'ru' ? 'ru/' : ''}overview/state`)}>{t.allPages}</a></p>
+  </div>
+</div>

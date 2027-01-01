@@ -1,14 +1,14 @@
 ---
 import { scopeOf, sections } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
-import Own from './Own.astro';
+import Use from './Use.astro';
 import GithubSlugger from 'github-slugger';
 const { section, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const list = (sections as any[]).find((s) => s.id === section).groups.map((g: any) => {
   const slug = new GithubSlugger();
-  return { ...g, ...g[lang], href: `${base}${lang === 'ru' ? '/ru' : ''}/${section}/${g.id}/`, checks: g.checks.map((c: any) => ({ id: c.id, level: c.level, own: c.own, scope: scopeOf(c), ...c[lang], hash: slug.slug(c[lang].title) })) };
+  return { ...g, ...g[lang], href: `${base}${lang === 'ru' ? '/ru' : ''}/${section}/${g.id}/`, checks: g.checks.map((c: any) => ({ id: c.id, level: c.level, rule: c, scope: scopeOf(c), ...c[lang], hash: slug.slug(c[lang].title) })) };
 });
 ---
 <div class="groups not-content">
@@ -17,7 +17,7 @@ const list = (sections as any[]).find((s) => s.id === section).groups.map((g: an
     <section data-block={g.block?.[lang]}>
       <div>{g.block ? <h3><a href={g.href}>{g.title}</a></h3> : <h2><a href={g.href}>{g.title}</a></h2>}<p>{g.purpose}</p></div>
       <ul>{g.checks.map((c: any) => (
-        <li data-level={c.level} data-scope={c.scope} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}>{c.own ? <Own state={c.own} lang={lang} /> : <span class="own"></span>}<a href={`${g.href}#${c.hash}`}>{c.title}</a>{t.noScript[c.level] && <span class={`level ${c.level}`}>{t.noScript[c.level].name}</span>}</li>
+        <li data-level={c.level} data-scope={c.scope} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}><Use rule={c.rule} place lang={lang} /><a href={`${g.href}#${c.hash}`}>{c.title}</a>{t.noScript[c.level] && <span class={`level ${c.level}`}>{t.noScript[c.level].name}</span>}</li>
       ))}</ul>
     </section>
   </>))}

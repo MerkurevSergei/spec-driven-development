@@ -24,7 +24,7 @@ from pathlib import Path
 
 from validation.console import use_utf8
 from validation import javascript
-from validation.documents import CODE, open_documents
+from validation.documents import CODE, Documents, open_documents
 from validation.report import Report
 from validation.rules import Rule, all_rules
 from validation.settings import BY_AI, CHECK, FILE, SettingsError
@@ -91,9 +91,8 @@ def places(text: str) -> Iterator[Place]:
                     yield Place(rule, one["kind"], one["title"], one["description"], nested, one["end"])
 
 
-def todo(paths: Sequence[Path]) -> str:
+def todo(documents: Documents) -> str:
     """The text for an agent: the rules, then the descriptions that have no valid mark."""
-    documents = open_documents(paths)
     on = {path: off for path, off in documents.at(CHECK).items() if not BY_AI.keys() <= off}
     if not on:
         return f"Проверка ИИ выключена: правила {', '.join(BY_AI)} не названы в {FILE}"
@@ -132,10 +131,14 @@ def _from_here(path: Path) -> str:
 
 
 def record(document: Path, fingerprints: Sequence[str]) -> None:
-    """Put a mark under every description that an agent has found good. Marks of old texts are removed."""
     if not document.is_file():
         raise SettingsError(f"{document}: нужен один документ .md")
     open_documents([document])  # the document belongs to a specification and can be read
+    mark(document, fingerprints)
+
+
+def mark(document: Path, fingerprints: Sequence[str]) -> None:
+    """Put a mark under every description that an agent has found good. Marks of old texts are removed."""
     with _one_writer(document):
         text = document.read_bytes().decode("utf-8")
         now = {place.fingerprint: place.end for place in places(text)}
@@ -188,7 +191,7 @@ def main(arguments: list[str]) -> int:
     try:
         match arguments:
             case ["todo", *paths] if paths:
-                print(todo([Path(path) for path in paths]))
+                print(todo(open_documents([Path(path) for path in paths])))
             case ["record", document, *fingerprints] if fingerprints:
                 record(Path(document), fingerprints)
             case _:

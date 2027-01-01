@@ -290,7 +290,9 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
         report.question("text_closed-list", f"открытый список «{word}»: назвать каждый случай")
     if any(_is_personal(w) for w in words(prose)):
         report.question("text_impersonal", "форма безличная")
-    if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
+    if any(
+        not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+\b(?!»)", text, re.IGNORECASE)
+    ):
         report.question("text_name-after-each", "после «каждый» назвать предмет")
     for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
         report.question("text_no-absolutes", f"«{word}» — что именно?")

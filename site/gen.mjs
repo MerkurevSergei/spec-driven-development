@@ -1,6 +1,6 @@
 // Writes the pages of the site, in English and in Russian, from the catalog of checks.
 import fs from 'node:fs';
-import { OVERVIEW, fileOf, overview, rules, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
+import { OVERVIEW, fileOf, overview, rulesOf, sections, withLevel } from './src/data/catalog.mjs';
 import { T } from './src/data/words.mjs';
 
 // the scripts run on the site too: `python -m validation.catalog.pack` puts them into this folder
@@ -24,26 +24,25 @@ function page(path, front, components, body) {
 fs.rmSync(docs, { recursive: true, force: true });
 const home = 'https://merkurevsergei.github.io/spec-driven-development/';
 for (const lang of ['en', 'ru']) {
-  const t = T[lang], root = lang === 'ru' ? 'ru/' : '';
-  for (const name of OVERVIEW) {
+  const t = T[lang], root = lang === 'ru' ? 'ru/' : '', up = `/spec-driven-development/${root}`;
+  for (const name of ['', ...OVERVIEW]) {
     const { title, lead, body } = overview(lang, name);
     // in the repository a link leads to a file, on the site to a page
-    const links = OVERVIEW.reduce((text, page) => text.replaceAll(`](${fileOf(lang, page).replaceAll(' ', '%20')}.md`, `](../${page}/`), body.replaceAll(home, '/spec-driven-development/'));
-    fs.mkdirSync(`${docs}/${root}overview`, { recursive: true });
-    fs.writeFileSync(`${docs}/${root}overview/${name}.md`, `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(lead)}\n---\n\n${links}`);
+    const links = OVERVIEW.reduce((text, page) => text.replaceAll(`](${fileOf(lang, page).replaceAll(' ', '%20')}.md`, `](${up}overview/${page}/`), body.replaceAll(home, '/spec-driven-development/'));
+    const parts = [...links.matchAll(/^<!-- (\w+) -->$/gm)].map((found) => found[1]); // a component stands in place of its name
+    if (parts.length) page(name ? `${root}overview/${name}` : `${root}index`, { title, description: lead, ...(!name && { tableOfContents: false }) }, parts, links.replace(/^<!-- (\w+) -->$/gm, `<$1 lang="${lang}" />`));
+    else {
+      fs.mkdirSync(`${docs}/${root}overview`, { recursive: true });
+      fs.writeFileSync(`${docs}/${root}overview/${name}.md`, `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(lead)}\n---\n\n${links}\n`);
+    }
   }
-  page(`${root}index`, { title: t.title, description: t.description(rules.length), tableOfContents: false }, ['Home', 'Shown'],
-    [t.lead(rules.length, withLevel(rules, 'unchecked')), t.guide, t.russianOnly, `<Shown lang="${lang}" />`, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
   for (const section of sections) {
     const all = rulesOf(section), { title, purpose } = section[lang];
     const levels = Object.fromEntries(['error', 'question', 'ai', 'unchecked'].map((level) => [level, withLevel(all, level)]));
-    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown', 'Legend'], [
-      `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
-      t.levels,
-      t.card,
+    page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown'], [
+      `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)} [${t.howTo}](${up}#${t.howToId}).`,
       `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} lang="${lang}" />`,
       `<Shown section="${section.id}" lang="${lang}" />`,
-      `<Legend section="${section.id}" lang="${lang}" />`,
       `<Groups section="${section.id}" lang="${lang}" />`,
     ].join('\n\n'));
     for (const group of section.groups) {

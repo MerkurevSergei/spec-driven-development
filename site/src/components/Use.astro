@@ -1,0 +1,9 @@
+---
+// The dot of a general rule in the catalog: on how many pages it is checked. An empty place for a rule of a specification.
+import { useOf } from '../data/catalog.mjs';
+import { T } from '../data/words.mjs';
+import Own from './Own.astro';
+const { rule, place = false, lang = 'en' } = Astro.props;
+const use = (useOf as any)(lang, rule);
+---
+{use ? <Own state={use.on ? 'on' : 'off'} name={(T as any)[lang].use(use.on, use.of)} /> : place && <span class="own"></span>}

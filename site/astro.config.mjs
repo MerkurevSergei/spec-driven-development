@@ -23,7 +23,7 @@ export default defineConfig({
     customCss: ['@fontsource-variable/golos-text', '@fontsource-variable/jetbrains-mono', './src/styles/site.css'],
     tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
     pagination: true,
-    components: { Header: './src/components/Header.astro', Sidebar: './src/components/Sidebar.astro' },
+    components: { Header: './src/components/Header.astro', Sidebar: './src/components/Sidebar.astro', PageTitle: './src/components/PageTitle.astro' },
     // the first page of a group is the link of its heading
     sidebar: [
       { label: T.en.overview, translations: { ru: T.ru.overview }, items: [

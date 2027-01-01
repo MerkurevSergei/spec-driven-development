@@ -82,15 +82,18 @@ class Settings:
 
     def of(self, document: str) -> Rules:
         """Patterns go in the order of the file, the section with the name of the document goes last."""
-        fits = [name for name in self.documents if _fits(document, name)]
-        fits.sort(key=lambda name: "*" not in name)
         everything = TESTS
         named: dict[str, str] = {}
-        for words in (self.common, *(self.documents[name] for name in fits)):
+        for words in (self.common, *(self.documents[name] for name in self.sections_of(document))):
             if ALL in words:
                 everything, named = words[ALL], {}
             named.update({rule: word for rule, word in words.items() if rule != ALL})
         return Rules(self.known, everything, named)
+
+    def sections_of(self, document: str) -> list[str]:
+        """The last one is the strongest."""
+        fits = [name for name in self.documents if _fits(document, name)]
+        return sorted(fits, key=lambda name: "*" not in name)
 
 
 def read_settings(folder: Path, documents: Collection[str]) -> Settings:

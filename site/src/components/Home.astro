@@ -1,6 +1,7 @@
 ---
 import { T } from '../data/words.mjs';
-import { SCOPES, find, groupsIn, inScope, rulesOf, sections } from '../data/catalog.mjs';
+import { SCOPES, find, groupsIn, inScope, rules, rulesOf, sections, withLevel } from '../data/catalog.mjs';
+import Shown from './Shown.astro';
 import Snippet from './Snippet.astro';
 const { lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
@@ -12,7 +13,9 @@ const list = (sections as any[]).map((s) => {
   return { ...s[lang], href: `${base}/${s.id}/`, counts: SCOPES.map((scope) => [scope, t.see(inScope(rulesOf(s), scope).length, groupsIn(s, scope))]), sample: { ...sample, ...sample[lang] } };
 });
 ---
+<Shown lang={lang} />
 <div class="home not-content">
+  <p class="count">{t.count(rules.length, (sections as any[]).flatMap((s) => s.groups).length, withLevel(rules, 'unchecked'))}</p>
   <ol class="flow" aria-label={t.flowLabel}>{t.flow.map((f: string, i: number) => <li class={i > 0 && i < 4 ? 'here' : undefined}>{f}</li>)}</ol>
   {list.map((s) => (
     <section>

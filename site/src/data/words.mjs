@@ -3,7 +3,7 @@ const plural = (n, [one, few, many]) => { const a = n % 10, b = n % 100; return 
 const rulesRu = (n) => `${n} ${plural(n, ['правило', 'правила', 'правил'])}`, groupsRu = (n) => `${n} ${plural(n, ['группе', 'группах', 'группах'])}`;
 export const T = {
   en: {
-    pagesOf: (title) => `Pages of “${title}”`, overview: 'Overview', guide: 'Start with the page [“Document format”](overview/document/). The origin of the rules is on the page [“Sources”](overview/sources/).',
+    pagesOf: (title) => `Pages of “${title}”`, overview: 'Overview',
     error: 'Error', question: 'Question', ai: 'Checked by AI', noScript: { ai: { name: 'Checked by AI', said: 'A script cannot judge the meaning of a text. An AI agent reads the description and records the result.' }, unchecked: { name: 'No check yet', said: 'There is no automatic check yet. A person checks this rule.' } }, bad: 'Bad', good: 'Good', breaks: (t) => `Breaks the rule “${t}”`,
     runCheck: 'Run the check', runExample: 'Example', runLanguage: (name) => `The check is written in ${name}`,
     runPath: 'Path of the document', runText: 'Fragment of the document',
@@ -13,16 +13,12 @@ export const T = {
     flowLabel: 'Order of the steps', flow: ['Specification', 'Check', 'Cases', 'Tests', 'CI'],
     steps: { check: 'Check', cases: 'Cases', tests: 'Tests' }, stepsLabel: 'Supported steps', stepOn: 'supported', stepOff: 'not supported yet',
     where: { any: 'General rule', object: 'Entity', external: 'External object', described: 'Specification', change: 'Proposed change' }, whereLabel: 'Where the rule applies',
-    scope: 'Rules', scopes: { all: 'All', general: 'General', specification: 'Specification' }, showAll: 'Show all', own: 'The rule for the Russian texts of the standard', ownAll: 'Rules for the Russian texts of the standard', ownStates: { on: 'on', off: 'off', unset: 'not set', broken: 'broken' },
+    scope: 'Rules', scopes: { all: 'All', general: 'General', specification: 'Specification' }, showAll: 'Show all', howTo: 'How to read the card of a rule', howToId: 'how-to-read-the-card-of-a-rule',
+    states: { on: 'on', off: 'off', unset: 'not set' }, here: 'Rules for this page', close: 'Close', allPages: 'All pages and reasons', page: 'Page', rule: 'Rule', whereOff: 'Where it is off', why: 'Reason', everywhere: 'Every page', guides: 'Guides in the repository', columns: { on: 'On', off: 'Off', unset: 'Not set' }, total: (n) => `Total: ${n} texts`, use: (on, of) => `General rule: checked on ${on} of ${of} pages of the site and guides`, notChecked: 'Not checked',
     only: { general: (n, all) => n ? `Only general rules are shown: ${n} of ${all}.` : 'This page has no general rules.', specification: (n, all) => n ? `Only rules for a specification are shown: ${n} of ${all}.` : 'This page has only general rules.' },
-    card: 'A card shows where the rule applies and the steps that the good example has passed in an automatic run. The sign ✓ means that the step is completed, the sign — means that the step does not support this rule yet.',
-    russianOnly: 'The scripts read specifications written in Russian. The gray line under each example is its translation.',
-    title: 'Specification checks and test generation', description: (n) => `${n} rules for specifications written in Markdown tables.`,
-    lead: (n, no) => `The scripts find ambiguous and wrong places in a specification and then create tests from the documents of entities. The standard has ${n} rules, each with a bad and a good example. ${no} rules have no automatic check yet.`,
-    levels: 'An **error** makes the check fail in CI. A **question** marks a possibly ambiguous place, and a person decides. A remark about the wording is always a question. The mark **Checked by AI** is for rules about the meaning of a text: an [AI agent](../overview/settings/#checks-by-ai) checks them. A project can turn off any rule in the [settings](../overview/settings/).',
   },
   ru: {
-    pagesOf: (title) => `Страницы раздела «${title}»`, overview: 'Обзор', guide: 'Начните со страницы [«Формат документа»](overview/document/). Происхождение правил описано на странице [«Источники»](overview/sources/).',
+    pagesOf: (title) => `Страницы раздела «${title}»`, overview: 'Обзор',
     error: 'Ошибка', question: 'Вопрос', ai: 'Проверка ИИ', noScript: { ai: { name: 'Проверка ИИ', said: 'Скрипт не определяет смысл текста. ИИ читает описание и записывает результат.' }, unchecked: { name: 'Без проверки', said: 'Автоматической проверки пока нет. Правило проверяет человек.' } }, bad: 'Плохо', good: 'Хорошо', breaks: (t) => `Нарушено правило «${t}»`,
     runCheck: 'Запустить проверку', runExample: 'Пример', runLanguage: (name) => `Проверка написана на ${name}`,
     runPath: 'Путь к документу', runText: 'Фрагмент документа',
@@ -32,11 +28,8 @@ export const T = {
     flowLabel: 'Порядок этапов', flow: ['Спецификация', 'Проверка', 'Случаи', 'Тесты', 'CI'],
     steps: { check: 'Проверка', cases: 'Случаи', tests: 'Тесты' }, stepsLabel: 'Поддерживаемые этапы', stepOn: 'поддерживается', stepOff: 'пока не поддерживается',
     where: { any: 'Общее правило', object: 'Сущность', external: 'Внешний объект', described: 'Спецификация', change: 'Предлагаемое изменение' }, whereLabel: 'Область действия правила',
-    scope: 'Правила', scopes: { all: 'Все', general: 'Общие', specification: 'Спецификация' }, showAll: 'Показать все', own: 'Правило для русских текстов стандарта', ownAll: 'Правила для русских текстов стандарта', ownStates: { on: 'включено', off: 'отключено', unset: 'не определено', broken: 'сломано' },
+    scope: 'Правила', scopes: { all: 'Все', general: 'Общие', specification: 'Спецификация' }, showAll: 'Показать все', howTo: 'Как читать карточку правила', howToId: 'как-читать-карточку-правила',
+    states: { on: 'включено', off: 'отключено', unset: 'не определено' }, here: 'Правила для этой страницы', close: 'Закрыть', allPages: 'Все страницы и причины', page: 'Страница', rule: 'Правило', whereOff: 'Где отключено', why: 'Причина', everywhere: 'Каждая страница', guides: 'Руководства в репозитории', columns: { on: 'Включено', off: 'Отключено', unset: 'Не определено' }, total: (n) => `Всего: ${n} ${plural(n, ['текст', 'текста', 'текстов'])}`, use: (on, of) => `Общее правило: проверено на ${on} из ${of} страниц и руководств`, notChecked: 'Не проверяются',
     only: { general: (n, all) => n ? `Показаны только общие правила: ${n} из ${all}.` : 'На этой странице нет общих правил.', specification: (n, all) => n ? `Показаны только правила для спецификации: ${n} из ${all}.` : 'На этой странице есть только общие правила.' },
-    card: 'На карточке указаны область действия правила и этапы, которые хороший пример прошёл при автоматическом запуске. Знак ✓ означает, что этап выполнен, прочерк — что этап пока не поддерживает это правило.',
-    title: 'Проверка спецификаций и генерация тестов', description: (n) => `${rulesRu(n)} для спецификаций в таблицах Markdown.`,
-    lead: (n, no) => `Скрипты находят в спецификации неоднозначные и ошибочные места, а затем создают тесты по документам сущностей. Стандарт содержит ${rulesRu(n)}, у каждого правила есть плохой и хороший пример. Для ${no} из них автоматической проверки пока нет.`,
-    levels: '**Ошибка** останавливает CI. **Вопрос** указывает на возможную неоднозначность, решение принимает человек. Замечание к формулировке — всегда вопрос. Метка **Проверка ИИ** стоит у правил о смысле текста: описание [читает ИИ](../overview/settings/#проверка-ии). Каждое правило можно выключить в [настройках](../overview/settings/) проекта.',
   },
 };

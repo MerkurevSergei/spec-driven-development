@@ -40,6 +40,8 @@ The name in brackets is the name of the check. Search for it: `wording.py` or, f
 
 A project turns rules off, for all documents or for one, in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/Rule%20settings.md). `known_rules.ini` lists all the names. `rules.json` has their titles. `python -m validation.catalog` writes both, do not edit them by hand.
 
+The standard checks its own texts in the same way: `python -m validation.catalog.own`. `catalog/pages.py` makes a document of every page of the site, `site/overview/<language>/rules.ini` holds the decisions, and the site shows the answer of the check.
+
 Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`, and `catalog/sections.py` says where each rule stands: by the question that it answers, not by the script. The tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
 
 The button ▶ on the card of a rule runs these scripts in the browser with [Pyodide](https://pyodide.org). `catalog/live.py` checks one text, `catalog/pack.py` packs the scripts and the dictionary. A rule from `js/rules/` runs on the page without Python.
