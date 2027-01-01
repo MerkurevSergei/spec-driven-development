@@ -16,7 +16,7 @@ from validation.ai_records import FILE
 from validation.catalog.fixtures import SPECS
 from validation.rules import all_rules
 
-RULE = "fmt_description-fits-heading"
+PURPOSE, RULE = BY_AI = "fmt_document-description-states-purpose", "fmt_description-fits-heading"
 TEXT = "# Доставка\n\nУстанавливает сроки.\n\n## Город\n\nСроки в городе.\n\n### Днём\n\nТри часа.\n"
 
 
@@ -27,7 +27,7 @@ class Ai(unittest.TestCase):
         self.folder = Path(folder.name)
         self.document = self.folder / "Доставка.md"
         self.write(TEXT)
-        self.settings(f"all = off\n{RULE} = check")
+        self.settings(f"all = off\n{PURPOSE} = check\n{RULE} = check")
 
     def write(self, text: str) -> None:
         self.document.write_text(text, encoding="utf-8")
@@ -57,11 +57,8 @@ class Ai(unittest.TestCase):
     def test_a_description_without_a_record(self) -> None:
         code, said = self.check()
         self.assertEqual(code, 1)
-        for heading in (
-            "Доставка",
-            "Город",
-        ):  # «Днём» has no nested headings: its paragraph is not a description
-            self.assertIn(f"нужна проверка ИИ: «{heading}» [{RULE}]", said)
+        for heading, rule in zip(("Доставка", "Город"), BY_AI, strict=True):
+            self.assertIn(f"нужна проверка ИИ: «{heading}» [{rule}]", said)
         self.assertNotIn("Днём", said)
         self.assertIn("Нужна проверка ИИ: 2", self.command("todo", str(self.folder))[1])
 
@@ -93,7 +90,7 @@ class Ai(unittest.TestCase):
         self.record("broken", "Не указано назначение")
         code, said = self.check()
         self.assertEqual(code, 1)
-        self.assertIn(f"«Доставка»: Не указано назначение [{RULE}]", said)
+        self.assertIn(f"«Доставка»: Не указано назначение [{PURPOSE}]", said)
 
     def test_the_rule_works_only_when_it_is_named(self) -> None:
         self.settings("all = check")
@@ -161,7 +158,7 @@ class Ai(unittest.TestCase):
 
     def test_an_object_has_places_for_the_title_the_methods_and_the_types(self) -> None:
         found = [*ai.places((SPECS / "Задача.md").read_text(encoding="utf-8"))]
-        self.assertEqual({place.kind for place in found}, {"object", "method", "type"})
+        self.assertEqual({place.kind for place in found}, {"document", "method", "type"})
 
 
 if __name__ == "__main__":

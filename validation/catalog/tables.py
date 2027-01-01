@@ -176,24 +176,18 @@ TABLES: dict[str, dict[str, str]] = {
         "en": """
 | Heading | What the description says |
 |---|---|
-| Title of the document of an entity, an external object, or one term | A definition of the object: “An item on a list” |
-| Title of any other document | The topic and the purpose of the document. The topic is the question that the document covers. The purpose is what a reader uses the document for |
-| Heading of a type in the document of an entity or of an external object | A definition of the type: “Stages of a task” |
-| Heading of a method in the document of an entity or of an external object | The action of the method: “Mark the task as done and record the closing date” |
-| A name from the standard in the document of an entity or of an external object, for example `Методы` (methods) | No description is needed: the standard says what this part holds |
-| Any other heading with nested headings | The common topic of the nested parts |
-| Any other heading without nested headings | No requirements for the content: the paragraph under the heading is the start of the text |
+| A type in the document of an entity or of an external object | What the values of the type mean. Example: “Stages of a task” |
+| A method in the document of an entity or of an external object | The action of the method. If the method returns an answer, the meaning of the answer too. Example: “Raise the priority by 1 and return the new priority” |
+| A section with subsections in any other document | The common topic of the subsections. Example: “How the delivery time depends on the address and the weight of the order” |
+| Any other heading, except the title of the document | No requirements for the content |
 """,
         "ru": """
 | Заголовок | Что указывает описание |
 |---|---|
-| Заголовок документа сущности, внешнего объекта или одного термина | Определение объекта: «Дело из списка» |
-| Заголовок другого документа | Тему и назначение документа. Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ |
-| Заголовок типа в документе сущности или внешнего объекта | Определение типа: «Стадии задачи» |
-| Заголовок метода в документе сущности или внешнего объекта | Действие метода: «Отметить задачу выполненной и записать дату закрытия» |
-| Название из стандарта в документе сущности или внешнего объекта, например `Методы` | Описание не требуется: стандарт определяет содержание части |
-| Другой заголовок с вложенными заголовками | Общую тему вложенных частей |
-| Другой заголовок без вложенных заголовков | Требований к содержанию нет: абзац под заголовком — начало текста |
+| Тип в документе сущности или внешнего объекта | Что обозначают значения типа. Пример: «Стадии задачи» |
+| Метод в документе сущности или внешнего объекта | Действие метода. Если метод возвращает ответ, то и смысл ответа. Пример: «Повысить приоритет на 1 и вернуть новый приоритет» |
+| Раздел с подразделами в другом документе | Общую тему подразделов. Пример: «Зависимость срока доставки от адреса и веса заказа» |
+| Другой заголовок, кроме заголовка документа | Требований к содержанию описания нет |
 """,
     },
     "text_no-questions": {

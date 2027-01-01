@@ -90,8 +90,9 @@ DELIVERY = """# Порядок доставки
 
 def check_text(text: str) -> Report:
     """A plain text with nothing next to it."""
-    report = wording.check("Порядок доставки", text, wording.Documents())
-    for note in javascript.check(text, "Порядок доставки.md"):
+    title = text.split("\n")[0].removeprefix("# ")
+    report = wording.check(title, text, wording.Documents())
+    for note in javascript.check(text, f"{title}.md"):
         report.error(note.id, note.text)
     return report
 
@@ -111,18 +112,18 @@ CHECKS = [
         example=change(
             good="# Задача\n\n",
             bad="",
-            underline="Дело из списка",
+            underline="Дело, которое",
             shown=(
                 Part(
                     [
-                        "Дело из списка.",
+                        DESCRIPTION,
                         "## Реквизиты и инварианты",
                     ]
                 ),
                 Part(
                     [
                         "# Задача",
-                        "Дело из списка.",
+                        DESCRIPTION,
                         "## Реквизиты и инварианты",
                     ]
                 ),
@@ -168,11 +169,39 @@ CHECKS = [
                 Part(
                     [
                         "# Задача",
-                        "Дело из списка.",
+                        DESCRIPTION,
                     ]
                 ),
             ),
         ),
+    ),
+    Check(
+        "fmt_document-description-states-purpose",
+        where="any",
+        en=(
+            "The description of a document states the subject and the purpose",
+            "The subject is the object or the question that the document is about. The purpose is the function of the subject or of the document, or the aim that it is used for. Only the kind, the properties, or the parts of the subject are not enough.",
+        ),
+        ru=(
+            "В описании документа указаны предмет и назначение",
+            "Предмет — объект или вопрос, которому посвящён документ. Назначение — функция или цель применения предмета либо документа. Сведений только о виде, свойствах или составе недостаточно.",
+        ),
+        example=Example(
+            run=check_text,
+            good="# Зоны доставки\n\nКоды зон доставки, по которым оператор рассчитывает стоимость доставки.\n",
+            bad="# Зоны доставки\n\nКоды зон доставки по городам.\n",
+            with_heading=True,
+            shown=(
+                Part(["# Зоны доставки", "Коды зон доставки по городам."]),
+                Part(
+                    [
+                        "# Зоны доставки",
+                        "Коды зон доставки, по которым оператор рассчитывает стоимость доставки.",
+                    ]
+                ),
+            ),
+        ),
+        checked=False,
     ),
     Check(
         "fmt_section-description",
@@ -209,25 +238,20 @@ CHECKS = [
         where="any",
         en=(
             "The description fits the kind of its heading",
-            "The table says what the paragraph right under a heading holds.",
+            "The description is the paragraph right under a heading. What it says depends on the kind of the heading. The table has the requirement for each kind.",
         ),
         ru=(
             "Содержание описания соответствует виду заголовка",
-            "Содержание абзаца сразу под заголовком определяет таблица.",
+            "Описание — абзац сразу под заголовком. Содержание описания зависит от вида заголовка. Требование для каждого вида указано в таблице.",
         ),
-        example=Example(
-            run=check_text,
-            good="# Порядок доставки\n\nУстанавливает сроки и условия доставки заказов. По документу курьер определяет время доставки.\n",
-            bad="# Порядок доставки\n\nПеревозка заказов покупателям.\n",
+        example=change(
+            good=CLOSE_DESCRIPTION,
+            bad="Дата закрытия задачи.",
+            underline="Дата закрытия",
             with_heading=True,
             shown=(
-                Part(["# Порядок доставки", "Перевозка заказов покупателям."]),
-                Part(
-                    [
-                        "# Порядок доставки",
-                        "Устанавливает сроки и условия доставки заказов. По документу курьер определяет время доставки.",
-                    ]
-                ),
+                Part(["### Закрыть()", "Дата закрытия задачи."]),
+                Part(["### Закрыть()", CLOSE_DESCRIPTION]),
             ),
         ),
         checked=False,
@@ -245,12 +269,17 @@ CHECKS = [
         ),
         example=change(
             good=DESCRIPTION,
-            bad="Задача — дело из списка.",
+            bad="Задача — дело, которое пользователь записывает в список для контроля выполнения.",
             underline="Задача —",
             with_heading=True,
             shown=(
-                Part(["# Задача", "Задача — дело из списка."]),
-                Part(["# Задача", "Дело из списка."]),
+                Part(
+                    [
+                        "# Задача",
+                        "Задача — дело, которое пользователь записывает в список для контроля выполнения.",
+                    ]
+                ),
+                Part(["# Задача", DESCRIPTION]),
             ),
         ),
     ),
@@ -269,8 +298,8 @@ CHECKS = [
             good=f"# Задача\n\n{DESCRIPTION}\n\n",
             bad=f"# Задача\n\n\n\n{DESCRIPTION}\n\n",
             shown=(
-                Part(["# Задача", "", "", "", "Дело из списка."]),
-                Part(["# Задача", "", "Дело из списка."]),
+                Part(["# Задача", "", "", "", DESCRIPTION]),
+                Part(["# Задача", "", DESCRIPTION]),
             ),
         ),
     ),
