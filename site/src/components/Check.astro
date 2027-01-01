@@ -20,7 +20,7 @@ const sum = size.reduce((x: number, y: number) => x + y, 0);
 const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10) : undefined;
 ---
 <div class="check not-content" id={id} data-scope={scopeOf(c)}>
-  <div class="meta">{c.own && <Own state={c.own} lang={lang} />}{noScript && <span class={`level ${c.level}`}>{noScript.name}</span>}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} lang={lang} /></div>
+  <div class="meta">{c.own && <Own state={c.own} lang={lang} />}{c.level === 'unchecked' && <span class="level unchecked">{noScript.name}</span>}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} ai={c.level === 'ai'} lang={lang} /></div>
   <p class="note" set:html={code(c[lang].note)} />
   {c[lang].table && <div class="list"><slot /></div>}
   {pair && <div class="pair">
