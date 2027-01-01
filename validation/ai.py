@@ -122,11 +122,11 @@ def todo(paths: Sequence[Path]) -> str:
 
 
 def _from_here(path: Path) -> str:
-    """The path that `record` takes in the same folder."""
+    """The path that `record` takes in the same folder. With «/»: Git Bash on Windows drops «\\»."""
     try:
-        return os.path.relpath(path)
+        return Path(os.path.relpath(path)).as_posix()
     except ValueError:  # another drive of Windows
-        return str(path)
+        return path.as_posix()
 
 
 def record(document: Path, fingerprint: str, result: str, reason: str) -> None:
