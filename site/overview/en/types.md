@@ -23,9 +23,11 @@ A type defines how a value is stored. Constraints and invariants define which va
 | `Булево` (boolean) | True or false |
 | `Дата` (date) | Date and time |
 
-## Fields
+## Fields and invariants
 
-An example, the object “Заказ” (order):
+Fields are the data of the object. A constraint is a condition on one field, an invariant is a condition that links fields of the object. An example, the object “Заказ” (order):
+
+### Реквизиты
 
 | Имя | Описание | Тип | Ограничение |
 |---|---|---|---|
@@ -38,28 +40,14 @@ An example, the object “Заказ” (order):
 
 The fields are the status, the total, the paid sum, the debt, the comment and the payment date.
 
-## Constraints
-
-A constraint is a condition on one field. The name of the field is not given in it: `≥ 0`, `Длина ≥ 1` (length), `∈ [Новый, Оплачен]`.
-
-| Case | How it is written |
-|---|---|
-| Length of a string or a list | `Длина ≥ 1` |
-| Several conditions | With `;`, all of them must hold: `≥ 18; ≤ 120` |
-| Your own error text | After the condition: `≥ 18 «Только для взрослых»` (adults only). Without it the text is “Возраст: ≥ 18”: the field and the condition |
-| Optional field | The constraint is checked when the field has a value |
-| Parameter of a method | It has no constraint. A row of the method answers `Ошибка «текст»` (error) to a wrong value |
-
-## Invariants
-
-An invariant is a condition on several fields. It stands in the subsection “Инварианты”.
+### Инварианты
 
 | Правило | Условие | Ошибка |
 |---|---|---|
 | СуммаСходится | Оплачено + Долг = Сумма | — |
 | ДатаТолькоУОплаченного | ДатаОплаты = null или Статус = Оплачен | «Дата оплаты только у оплаченного заказа» |
 
-The first one says: paid plus debt is the total. If the error text is `—`, the name of the rule becomes the text. The section [“Execution of rules”](execution.md#constraints-and-invariants) says when constraints and invariants are checked.
+The first one says: paid plus debt is the total. The rules for the subsections, the tables, the constraints and the error text are in the group [“Fields and invariants”](https://merkurevsergei.github.io/spec-driven-development/format/fields/). The section [“Execution of rules”](execution.md#constraints-and-invariants) says when constraints and invariants are checked.
 
 ## Enums
 

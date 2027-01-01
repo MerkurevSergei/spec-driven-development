@@ -130,7 +130,7 @@ class SmallDocuments(unittest.TestCase):
                     .replace("---|\n", "---|---|\n")
                     .replace("Красный |", "Красный | 1 |")
                 ),
-                "fmt_data-table-columns",
+                "fmt_enum-table-columns",
             ),
             (
                 document(
@@ -152,7 +152,7 @@ class SmallDocuments(unittest.TestCase):
                 document(types=COLORS.replace("### Ц", "### Реквизиты")).replace(
                     f"### Реквизиты\n\n{FIELDS}{NUMBER}\n", ""
                 ),
-                "fmt_required-sections",
+                "fmt_data-subsections",
             ),
             (document(methods="\n"), "fmt_one-table-per-part"),
             (document(tail="|  |  |\n"), "fmt_table-no-empty-cells"),

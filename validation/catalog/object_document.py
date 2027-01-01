@@ -532,16 +532,16 @@ CHECKS = [
         "fmt_known-subsections",
         en=(
             "The names of subsections follow the standard",
-            "A section has only the subsections from the table. The subsections `Реквизиты` and `Инварианты` have no items.",
+            "A section has only the subsections from the table.",
         ),
         ru=(
             "Названия подразделов соответствуют стандарту",
-            "Раздел содержит только подразделы из таблицы. Подразделы `Реквизиты` и `Инварианты` не содержат пунктов.",
+            "Раздел содержит только подразделы из таблицы.",
         ),
         example=change(
-            good="### Инварианты",
-            bad="### Правила",
-            underline="Правила",
+            good="## Реквизиты и инварианты",
+            bad="### Заметки\n\nЗаметки к задаче.\n\n## Реквизиты и инварианты",
+            underline="### Заметки",
         ),
     ),
     Check(
@@ -805,11 +805,11 @@ CHECKS = [
         "fmt_known-properties",
         en=(
             "The properties of the document are in the list of allowed ones",
-            "The section “Техническое соответствие” (technical part) has only the properties from the table.",
+            "The section “Техническое соответствие” (technical part) has the table `Свойство | Значение` (property, value) and only the properties from the list below.",
         ),
         ru=(
             "Свойства документа указаны из списка допустимых",
-            "Раздел «Техническое соответствие» содержит только свойства из таблицы.",
+            "Раздел «Техническое соответствие» содержит таблицу `Свойство | Значение` и только свойства из списка ниже.",
         ),
         example=change(
             good="| Хранение |",

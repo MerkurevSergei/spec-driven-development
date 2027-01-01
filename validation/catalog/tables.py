@@ -58,7 +58,7 @@ TABLES: dict[str, dict[str, str]] = {
         "en": """
 | Section | Entity | External object |
 |---|---|---|
-| `Реквизиты и инварианты` (fields and invariants) | Always, with the subsection `Реквизиты` (fields) | Not allowed |
+| `Реквизиты и инварианты` (fields and invariants) | Always | Not allowed |
 | `Методы` (methods) | If there is behavior | Always |
 | `Типы и перечисления` (types and enums) | If there are any | If there are any, only enums for parameters and answers |
 | `Техническое соответствие` (technical part) | Always | Always |
@@ -66,7 +66,7 @@ TABLES: dict[str, dict[str, str]] = {
         "ru": """
 | Раздел | Сущность | Внешний объект |
 |---|---|---|
-| `Реквизиты и инварианты` | Обязателен вместе с подразделом `Реквизиты` | Не допускается |
+| `Реквизиты и инварианты` | Обязателен | Не допускается |
 | `Методы` | Если есть поведение | Обязателен |
 | `Типы и перечисления` | Если есть | Если есть, только перечисления для параметров и ответов |
 | `Техническое соответствие` | Обязателен | Обязателен |
@@ -94,7 +94,6 @@ TABLES: dict[str, dict[str, str]] = {
         "en": """
 | Section | Subsections |
 |---|---|
-| `Реквизиты и инварианты` (fields and invariants) | `Реквизиты` (fields), `Инварианты` (invariants) |
 | `Методы` (methods) | One for each method, with the header of the method |
 | `Типы и перечисления` (types and enums) | One for each type, with the name of the type. An external object has only enums |
 | `Техническое соответствие` (technical part) | None |
@@ -102,7 +101,6 @@ TABLES: dict[str, dict[str, str]] = {
         "ru": """
 | Раздел | Подразделы |
 |---|---|
-| `Реквизиты и инварианты` | `Реквизиты`, `Инварианты` |
 | `Методы` | По одному на каждый метод, с заголовком метода |
 | `Типы и перечисления` | По одному на каждый тип, с именем типа. У внешнего объекта — только перечисления |
 | `Техническое соответствие` | Нет |
@@ -122,22 +120,18 @@ TABLES: dict[str, dict[str, str]] = {
 | С примерами | Пункт `Решения` или `Шаги`, затем пункт `Примеры` |
 """,
     },
-    "fmt_data-table-columns": {
+    "fmt_field-table-columns": {
         "en": """
 | Table | Columns | In English |
 |---|---|---|
 | Fields | `Имя \\| Описание \\| Тип \\| Ограничение` | Name, description, type, constraint |
 | Invariants | `Правило \\| Условие \\| Ошибка` | Rule, condition, error |
-| Enum | `Имя \\| Описание`, then one column for each property. The heading of the column has the name and the type, for example `Баллы: Число(3)` | Name, description, points: number |
-| Technical part | `Свойство \\| Значение` | Property, value |
 """,
         "ru": """
 | Таблица | Колонки |
 |---|---|
 | Реквизиты | `Имя \\| Описание \\| Тип \\| Ограничение` |
 | Инварианты | `Правило \\| Условие \\| Ошибка` |
-| Перечисление | `Имя \\| Описание`, затем по одной колонке на каждое свойство. Заголовок колонки содержит имя и тип, например `Баллы: Число(3)` |
-| Техническое соответствие | `Свойство \\| Значение` |
 """,
     },
     "fmt_method-table-columns": {
