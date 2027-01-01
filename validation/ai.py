@@ -24,7 +24,8 @@ from pathlib import Path
 
 from validation.console import use_utf8
 from validation import javascript
-from validation.documents import CODE, Documents, open_documents
+from validation.documents import Documents, open_documents
+from validation.markdown import CODE
 from validation.report import Report
 from validation.rules import Rule, all_rules
 from validation.settings import BY_AI, CHECK, FILE, SettingsError

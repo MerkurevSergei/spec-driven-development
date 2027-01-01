@@ -28,6 +28,12 @@ class Overview(unittest.TestCase):
             with self.subTest(page=english):
                 self.assertEqual(shape(files["ru"][russian]), shape(files["en"][english]))
 
+    def test_every_component_stands_on_the_site_once(self) -> None:
+        for language in ("en", "ru"):
+            texts = "\n".join(p.read_text(encoding="utf-8") for p in (OVERVIEW / language).glob("*.md"))
+            found = re.findall(r"^<!-- (\w+) -->$", texts, re.MULTILINE)
+            self.assertEqual(sorted(found), ["Home", "Off", "Pages"], language)
+
     def test_links_to_rules_lead_to_groups(self) -> None:
         groups = {f"{section.id}/{group.id}/" for section in SECTIONS for group in section.groups}
         for page in OVERVIEW.glob("*/*.md"):
