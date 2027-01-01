@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validation import wording
+from validation import javascript, wording
 from validation.__main__ import main
 from validation.catalog.fixtures import GUIDES, SPECS
 from validation.markdown import read_sections
@@ -16,6 +16,20 @@ OTHERS = wording.Documents(texts={"Справочники": GUIDES})
 
 
 class Wording(unittest.TestCase):
+    def test_every_rule_says_how_much_it_has_read(self) -> None:
+        """An empty document is not a reason to skip a rule: «nothing to read» and «has not run» are different."""
+        looked = wording.check("А", "", wording.Documents()).looked
+        self.assertEqual(looked.keys(), wording.RULES.keys())
+        self.assertEqual(
+            {rule for rule, places in looked.items() if places}, {"model_term-defined-once"}
+        )  # «А»
+        looked = javascript.report("").looked
+        self.assertEqual(looked.keys(), javascript.RULES)
+        self.assertEqual(
+            {rule for rule, places in looked.items() if places},
+            {"fmt_document-starts-with-title", "fmt_no-repeated-empty-lines"},
+        )
+
     def test_a_remark_about_the_wording_is_a_question(self) -> None:
         for sentence, question in (
             ("Сложить адрес этого.", "«этого» — назвать предмет"),

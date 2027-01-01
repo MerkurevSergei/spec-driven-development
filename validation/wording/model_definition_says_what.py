@@ -26,7 +26,7 @@ def check(page: Page, others: Others) -> Answer:
     lines = [line for line in (first, *page.text.split("\n")) if DEFINITION.match(line)]
     wrong = any(map(_only_denies, (first, *(line.partition(" — ")[2] for line in lines))))
     said = "определение говорит, что это, а не чем это не является"
-    return Answer(len(lines) or 1, [said] if wrong else [])
+    return Answer(len({*filter(None, [first]), *lines}), [said] if wrong else [])
 
 
 def _only_denies(definition: str) -> bool:
