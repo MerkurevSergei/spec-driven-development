@@ -46,7 +46,7 @@ def _ask(question: dict[str, Any]) -> Any:
             node.stdin.write(json.dumps(question) + "\n")
             node.stdin.flush()
             answer = node.stdout.readline()
-        except BrokenPipeError:
+        except OSError:  # Windows says «Invalid argument» about a closed pipe
             answer = ""
         if not answer:
             _node.cache_clear()  # the next check starts a new process

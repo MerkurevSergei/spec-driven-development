@@ -12,6 +12,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from functools import cache
 from pathlib import Path
 
+from validation.console import use_utf8
 from validation import javascript, wording
 from validation.__main__ import check
 from validation.catalog.model import Check
@@ -106,4 +107,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main())

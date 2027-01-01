@@ -57,20 +57,20 @@ A step takes a document if at least one of its rules reaches the step. If there 
 | Step | Line | Result |
 |---|---|---|
 | 1 | `all = off` and a few rules with the value `check` | The step “Check” uses only these rules |
-| 2 | `all = check` | The step “Check” uses all rules |
+| 2 | `all = check` | The step “Check” uses all rules except the rules with the mark “Checked by AI” |
 | 3 | `all = cases` | Input data and answers are found too |
 | 4 | `all = tests` | The file with tests is created too |
 
 ## Checks by AI
 
-Whether a description fits its heading depends on the meaning of the text, so a script does not check the rule `fmt_description-fits-heading`. An AI agent reads the description and records the result in the file `ai_checks.json` next to `rules.ini`. A record holds the result, the reason, and a fingerprint: a code computed from the text of the rule, the heading, and the description.
+The rule `fmt_description-fits-heading` is about the meaning of the text, so a script does not check it. An AI agent reads the description and records the result in the file `ai_checks.json` next to `rules.ini`. A record holds the result, the reason, and a fingerprint: a code computed from the text of the rule, the heading, and the description. For a section, the fingerprint covers the nested headings too.
 
 The command `python -m validation` calls no AI, it only compares fingerprints.
 
 | Situation | Result |
 |---|---|
-| There is a record, and the rule, the heading, and the description are the same | No new check by AI is needed |
-| There is no record, or the rule, the heading, or the description has changed | The error «нужна проверка ИИ» (a check by AI is needed) |
+| There is a record, and the data of the fingerprint is the same | No new check by AI is needed |
+| There is no record, or the rule, the heading, the description, or a nested heading of the section has changed | The error «нужна проверка ИИ» (a check by AI is needed) |
 | The agent has found a violation | An error with the reason from the record |
 
 The first command prints the rule and the descriptions that need a check by AI. The second command records the result: `ok` or `broken`.

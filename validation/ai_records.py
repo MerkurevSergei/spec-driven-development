@@ -5,8 +5,12 @@ The file is written by `python -m validation.ai record`, see validation/ai.py.
 
 from __future__ import annotations
 
+import hashlib
 import json
-from collections.abc import Sequence
+import sys
+import tempfile
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -45,3 +49,22 @@ def read_records(folder: Path) -> tuple[Record, ...]:
 def write_records(folder: Path, records: Sequence[Record]) -> None:
     lines = [json.dumps(asdict(record), ensure_ascii=False) for record in records]
     (folder / FILE).write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8", newline="\n")
+
+
+@contextmanager
+def one_writer(folder: Path) -> Iterator[None]:
+    """Agents can record at the same time: each one reads the file after the previous one has written it."""
+    name = hashlib.sha256(str(folder.resolve()).encode()).hexdigest()
+    with open(
+        Path(tempfile.gettempdir(), f"spec-validation-{name[:16]}.lock"), "a+b"
+    ) as file:  # closed: free again
+        file.seek(0)
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX)
+        yield

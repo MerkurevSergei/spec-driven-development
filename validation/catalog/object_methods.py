@@ -15,7 +15,9 @@ from validation.catalog.object_example import (
     lines,
 )
 
-CLOSE_HEAD = "Закрытую задачу метод не изменяет.\n\n| Правило | Условие | Действия | Ответ |"
+CLOSE_HEAD = (
+    "Отметить задачу выполненной и записать дату закрытия.\n\n| Правило | Условие | Действия | Ответ |"
+)
 
 
 WITH_PARAMETER = (

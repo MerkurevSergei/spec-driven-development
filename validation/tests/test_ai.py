@@ -2,6 +2,8 @@
 
 import contextlib
 import io
+import subprocess
+import sys
 import tempfile
 import unittest
 from dataclasses import replace
@@ -117,6 +119,38 @@ class Ai(unittest.TestCase):
         self.assertEqual(self.command("record", str(self.document), fingerprint, "ok", " ")[0], 1)
         self.assertEqual(self.command("record", str(self.document), fingerprint, "да", "Верно")[0], 1)
 
+    def test_a_folder_instead_of_a_document(self) -> None:
+        code, said = self.command("record", str(self.folder), "0" * 12, "ok", "Указана тема")
+        self.assertEqual(code, 1)
+        self.assertIn("нужен один документ", said)
+
+    def test_the_rule_is_off(self) -> None:
+        self.settings("all = check")
+        self.assertIn("Проверка ИИ выключена", self.command("todo", str(self.folder))[1])
+
+    def test_two_answers_after_a_merge(self) -> None:
+        self.record("broken", "Не указано назначение")
+        path = self.folder / FILE
+        lines = path.read_text(encoding="utf-8").strip("[]\n").split(",\n")
+        path.write_text(
+            f"[{','.join(lines + [line.replace('broken', 'ok') for line in lines])}]", encoding="utf-8"
+        )
+        self.assertEqual(self.check()[1].count("Не указано назначение"), 2)
+
+    def test_agents_record_at_the_same_time(self) -> None:
+        self.write(
+            "# Доставка\n\nСроки.\n" + "".join(f"\n## Город {n}\n\nСрок {n}.\n\n### Днём\n" for n in range(5))
+        )
+        found = [*ai.places(self.document.read_text(encoding="utf-8"))]
+        command = [sys.executable, "-m", "validation.ai", "record", str(self.document)]
+        root = Path(__file__).parents[2]
+        running = [
+            subprocess.Popen([*command, place.fingerprint[:12], "ok", "Указана тема"], cwd=root)
+            for place in found
+        ]
+        self.assertEqual([one.wait() for one in running], [0] * len(found))
+        self.assertEqual(self.check()[0], 0)
+
     def test_a_broken_file(self) -> None:
         for text in ("<<<<<<< HEAD", '[{"document": "Доставка.md"}]', "[1]"):
             with self.subTest(text):
@@ -127,7 +161,7 @@ class Ai(unittest.TestCase):
 
     def test_an_object_has_places_for_the_title_the_methods_and_the_types(self) -> None:
         found = [*ai.places((SPECS / "Задача.md").read_text(encoding="utf-8"))]
-        self.assertEqual({place.kind for place in found}, {"document", "method", "type"})
+        self.assertEqual({place.kind for place in found}, {"object", "method", "type"})
 
 
 if __name__ == "__main__":

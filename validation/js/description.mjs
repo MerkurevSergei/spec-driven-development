@@ -19,7 +19,7 @@ export function describedIn(text) {
     const { level, title } = heading;
     if (level === 2) section = title;
     const end = headings.findIndex((one, n) => n > i && one.level <= level), nested = headings.slice(i + 1, end < 0 ? undefined : end);
-    const kind = level === 1 ? 'document'
+    const kind = level === 1 ? (inObject ? 'object' : 'document')
       : inObject && level === 3 && section === 'Методы' ? 'method'
       : inObject && level === 3 && section === 'Типы и перечисления' ? 'type'
       : nested.length ? (inObject ? 'section' : 'part') : '';

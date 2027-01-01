@@ -12,21 +12,24 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from validation.console import use_utf8
 from validation import javascript
-from validation.ai_records import BROKEN, RESULTS, Record, write_records
-from validation.documents import open_documents
+from validation.ai_records import BROKEN, RESULTS, Record, one_writer, write_records
+from validation.documents import Documents, open_documents
 from validation.report import Report
 from validation.rules import Rule, all_rules
-from validation.settings import BY_AI, CHECK, SettingsError
+from validation.settings import BY_AI, CHECK, FILE, SettingsError
 
 SHORT = 12  # signs of a fingerprint that `todo` prints
 KINDS = {
-    "document": "заголовок документа",
+    "object": "заголовок документа сущности или внешнего объекта",
+    "document": "заголовок другого документа",
     "type": "заголовок типа",
     "method": "заголовок метода",
     "part": "заголовок с вложенными заголовками",
@@ -62,7 +65,11 @@ def check(text: str, document: str, records: Sequence[Record], off: Collection[s
     report = Report()
     if BY_AI <= set(off):
         return report
-    known = {record.fingerprint: record for record in records if record.document == document}
+    own = [record for record in records if record.document == document]
+    own.sort(
+        key=lambda record: record.result == BROKEN
+    )  # two branches with different answers: a violation wins
+    known = {record.fingerprint: record for record in own}
     for place in places(text):
         record = known.get(place.fingerprint)
         if record is None:
@@ -85,11 +92,13 @@ def places(text: str) -> Iterator[Place]:
 def todo(paths: Sequence[Path]) -> str:
     """The text for an agent: the rules, then the descriptions that have no valid record."""
     documents = open_documents(paths)
+    on = {path: off for path, off in documents.at(CHECK).items() if not BY_AI <= off}
+    if not on:
+        return f"Проверка ИИ выключена: правила {', '.join(sorted(BY_AI))} нет в {FILE}"
     known = {(record.document, record.fingerprint) for record in documents.records}
     found = [
         (path, place)
-        for path, off in documents.at(CHECK).items()
-        if not BY_AI <= off
+        for path, off in on.items()
         for place in places(documents.texts[path])
         if place.rule.id not in off and (path, place.fingerprint) not in known
     ]
@@ -101,7 +110,7 @@ def todo(paths: Sequence[Path]) -> str:
         for path, place in found:
             if place.rule == rule:
                 lines = [
-                    f"{place.fingerprint[:SHORT]}  {path}",
+                    f"{place.fingerprint[:SHORT]}  {_from_here(documents.root / path)}",
                     f"Вид: {KINDS[place.kind]}",
                     f"Заголовок: {place.heading}",
                     f"Описание: {place.description}",
@@ -112,12 +121,26 @@ def todo(paths: Sequence[Path]) -> str:
     return "\n\n".join([*parts, f"Нужна проверка ИИ: {len(found)}"])
 
 
+def _from_here(path: Path) -> str:
+    """The path that `record` takes in the same folder."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:  # another drive of Windows
+        return str(path)
+
+
 def record(document: Path, fingerprint: str, result: str, reason: str) -> None:
     """Keep the answer of an agent. Records about texts that are no longer there are dropped."""
     reason = " ".join(reason.split())
     if result not in RESULTS or not reason:
         raise SettingsError(f"нужны итог ({' или '.join(RESULTS)}) и причина")
-    documents = open_documents([document])
+    if not document.is_file():
+        raise SettingsError(f"{document}: нужен один документ .md")
+    with one_writer(open_documents([document]).root):
+        _record(open_documents([document]), document, fingerprint, result, reason)
+
+
+def _record(documents: Documents, document: Path, fingerprint: str, result: str, reason: str) -> None:
     path = document.resolve().relative_to(documents.root).as_posix()
     now = {place.fingerprint: place for place in places(documents.texts[path])}
     found = [full for full in now if full.startswith(fingerprint)] if len(fingerprint) >= SHORT else []
@@ -164,4 +187,5 @@ def main(arguments: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main(sys.argv[1:]))

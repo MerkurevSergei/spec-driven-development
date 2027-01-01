@@ -14,6 +14,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from validation.console import use_utf8
 from validation import ai, javascript, object, wording
 from validation.documents import Documents, open_documents
 from validation.markdown import tidy
@@ -123,4 +124,5 @@ def _off(rules: Rules) -> str:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main(sys.argv[1:]))
