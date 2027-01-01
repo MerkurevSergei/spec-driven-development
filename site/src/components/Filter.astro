@@ -7,7 +7,7 @@ const t = (T as any)[lang];
   <label><span class="sr-only">{t.find}</span><input type="search" placeholder={t.find} autocomplete="off" /></label>
   <fieldset><legend>{t.level}</legend>
     <label><input type="radio" name="level" value="" checked /><span>{t.fAll} <b>{total}</b></span></label>
-    {[['error', t.fErrors], ['question', t.fQuestions], ['unchecked', t.fUnchecked]].map(([level, name]) => levels[level] > 0 && levels[level] < total &&
+    {[['error', t.fErrors], ['question', t.fQuestions], ['ai', t.ai], ['unchecked', t.fUnchecked]].map(([level, name]) => levels[level] > 0 && levels[level] < total &&
       <label><input type="radio" name="level" value={level} /><span>{name} <b>{levels[level]}</b></span></label>)}
   </fieldset>
   <output class="sr-only" aria-live="polite" data-none={t.none} data-shown={t.shown}></output>

@@ -61,6 +61,27 @@ A step takes a document if at least one of its rules reaches the step. If there 
 | 3 | `all = cases` | Input data and answers are found too |
 | 4 | `all = tests` | The file with tests is created too |
 
+## Checks by AI
+
+Whether a description fits its heading depends on the meaning of the text, so a script does not check the rule `fmt_description-fits-heading`. An AI agent reads the description and records the result in the file `ai_checks.json` next to `rules.ini`. A record holds the result, the reason, and a fingerprint: a code computed from the text of the rule, the heading, and the description.
+
+The command `python -m validation` calls no AI, it only compares fingerprints.
+
+| Situation | Result |
+|---|---|
+| There is a record, and the rule, the heading, and the description are the same | No new check by AI is needed |
+| There is no record, or the rule, the heading, or the description has changed | The error «нужна проверка ИИ» (a check by AI is needed) |
+| The agent has found a violation | An error with the reason from the record |
+
+The first command prints the rule and the descriptions that need a check by AI. The second command records the result: `ok` or `broken`.
+
+```text
+python -m validation.ai todo docs/specs
+python -m validation.ai record docs/specs/Доставка.md 3f9a1c07be52 ok "Указаны тема и назначение"
+```
+
+The agent that checks a description is not the agent that wrote it. If only the text of a section changes, the script does not ask to check the description of this section again.
+
 ## Special cases
 
 | Situation | Result |
@@ -70,6 +91,7 @@ A step takes a document if at least one of its rules reaches the step. If there 
 | The rule works at the stage “Cases”, for example `behavior_refusal-changes-nothing`, and the value is `check` | The rule is off |
 | The rule is not about an entity or an external object, or its remark is a question | It works only in “Check”: `cases` and `tests` mean the same as `check` |
 | An error in the name of a rule, in a value or in the path of a document | The command ends with an error |
+| A rule with the mark “Checked by AI” is not named in the file | The rule is off: the line `all` does not turn on checks by AI |
 | A new version brings a new rule | The line `all` decides for it |
 
 The full list of names: [known_rules.ini](https://github.com/MerkurevSergei/spec-driven-development/blob/main/validation/known_rules.ini).

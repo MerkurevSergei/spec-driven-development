@@ -10,6 +10,7 @@ from functools import cache
 from importlib.util import find_spec
 from pathlib import Path
 from threading import Lock
+from typing import Any
 
 from validation.report import Note
 from validation.settings import SettingsError
@@ -28,23 +29,29 @@ def check(text: str, file: str = "", only: Collection[str] = RULES) -> list[Note
     no use for fmt_document-title-matches-file."""
     if sys.platform == "emscripten":  # Python in the browser: the page runs these rules without it
         return []
+    return [Note(id, said) for id, said in _ask({"text": text, "file": file}) if id in only]
+
+
+def descriptions(text: str) -> list[dict[str, Any]]:
+    """Headings that need a description: kind, title, description, nested. See js/description.mjs."""
+    found: list[dict[str, Any]] = _ask({"text": text, "descriptions": True})
+    return found
+
+
+def _ask(question: dict[str, Any]) -> Any:
     with _one_at_a_time:
         try:
-            answer = _ask(text, file)
+            node = _node()
+            assert node.stdin and node.stdout
+            node.stdin.write(json.dumps(question) + "\n")
+            node.stdin.flush()
+            answer = node.stdout.readline()
         except BrokenPipeError:
             answer = ""
         if not answer:
             _node.cache_clear()  # the next check starts a new process
             raise RuntimeError("Node.js stopped, its error is above")
-    return [Note(id, said) for id, said in json.loads(answer) if id in only]
-
-
-def _ask(text: str, file: str) -> str:
-    node = _node()
-    assert node.stdin and node.stdout
-    node.stdin.write(json.dumps({"text": text, "file": file}) + "\n")
-    node.stdin.flush()
-    return node.stdout.readline()
+    return json.loads(answer)
 
 
 @cache

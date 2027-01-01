@@ -16,7 +16,7 @@
 .check p, .home p { margin: 0; }
 .check .meta { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; font-size: .8125rem; }
 .check .meta code { color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); background: none; }
-.level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); } .level.unchecked { color: var(--sl-color-gray-3); }
+.level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); } .level.ai { color: var(--sl-color-text-accent); } .level.unchecked { color: var(--sl-color-gray-3); }
 .own { flex: none; display: inline-flex; width: 1.125rem; height: 1.125rem; } .own svg { display: block; fill: var(--sl-color-gray-3); }
 .own.on svg { fill: var(--good); } .own.broken svg { fill: var(--bad); } .own path { stroke: var(--sl-color-black); stroke-width: 1.8; stroke-linecap: round; }
 .check .meta .own { align-self: center; } .groups li .own { align-self: flex-start; margin-top: .1875rem !important; }

@@ -11,6 +11,7 @@ The word names the last step where the rule stops the work. `[rules]` is about e
 document makes it more exact, `*` is any text in a path. `all` is every rule: it cancels what the sections before
 it say. A step works with a document when some rule reaches it. Without the file every rule goes to the end.
 The names stand in `known_rules.ini`, `python -m validation.catalog` writes it.
+A rule of `BY_AI` needs its own line with its name: see validation/ai.py.
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ SECTION = "rules"
 ALL = "all"
 OFF, CHECK, CASES, TESTS = WORDS = ("off", "check", "cases", "tests")
 ON, UNSET = "on", "unset"
+# Only a reader who understands the text can check these. `all` does not turn them on: a project decides to call an agent.
+BY_AI = frozenset({"fmt_description-fits-heading"})
 TITLES = {CHECK: "Проверка", CASES: "Случаи", TESTS: "Тесты"}
 
 
@@ -46,10 +49,11 @@ class Rules:
     named: Mapping[str, str] = field(default_factory=dict)
 
     def last_step(self, rule: str) -> str:
-        return self.named.get(rule, self.all)
+        return self.named.get(rule, OFF if rule in BY_AI else self.all)
 
     def choice(self, rule: str, step: str = CHECK) -> str:
-        """What the file says about this very rule: `on` at the step, `off`, or `unset`: the word of `all` works."""
+        """What the file says about this very rule: `on` at the step, `off`, or `unset`: the word of `all` works.
+        A rule of `BY_AI` is off when it is `unset`."""
         if rule not in self.named:
             return UNSET
         return ON if WORDS.index(self.named[rule]) >= WORDS.index(step) else OFF

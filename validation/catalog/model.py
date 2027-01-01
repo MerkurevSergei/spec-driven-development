@@ -18,7 +18,7 @@ from validation.catalog.steps import (
 )
 from validation.markdown import table_of
 from validation.report import Note, Report
-from validation.settings import CASES, CHECK
+from validation.settings import BY_AI, CASES, CHECK
 
 Words = tuple[str, str]  # title and note of a rule, title and purpose of a group or a section
 Run = Callable[[str], Report]
@@ -218,9 +218,9 @@ def _unchecked(check: Check) -> dict[str, Any]:
     if script(example, example.good).errors:
         raise BadExample(f"{check.id}: the good example has errors")
     return {
-        "steps": [],
+        "steps": [CHECK] if check.id in BY_AI else [],
         "foundBy": "",
-        "level": "unchecked",
+        "level": "ai" if check.id in BY_AI else "unchecked",
         "message": "",
         **_page(check),
     }
