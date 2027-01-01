@@ -151,11 +151,11 @@ CHECKS = [
         "fmt_data-subsections",
         en=(
             "The section “Реквизиты и инварианты” has the subsection “Реквизиты”, then “Инварианты”",
-            "The subsection `Реквизиты` (fields) is required. The subsection `Инварианты` (invariants) stands after it, if the object has invariants. No other subsections and no items are allowed.",
+            "The table gives the level and the place of the headings of the section and of the subsections. No other subsections and no items are allowed.",
         ),
         ru=(
             "Раздел «Реквизиты и инварианты» содержит подраздел «Реквизиты», затем «Инварианты»",
-            "Подраздел `Реквизиты` обязателен. Если у объекта есть инварианты, после подраздела `Реквизиты` идёт подраздел `Инварианты`. Другие подразделы и пункты не допускаются.",
+            "Уровень и место заголовков раздела и подразделов указаны в таблице. Другие подразделы и пункты не допускаются.",
         ),
         example=change(
             good="### Инварианты",
