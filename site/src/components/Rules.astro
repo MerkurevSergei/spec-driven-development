@@ -13,7 +13,7 @@ const reasons = [...new Set(Object.values(page.off))] as string[];
 const lists = [
   ...reasons.map((why) => ({ state: 'off', note: why, parts: named(states.off.filter((id) => page.off[id] === why)) })),
   { state: 'unset', parts: named(states.unset) },
-  { state: 'on', note: page.idle.length && t.read, parts: named(states.on.filter((id) => !page.idle.includes(id))) },
+  { state: 'on', note: page.idle.length > 0 && t.read, parts: named(states.on.filter((id) => !page.idle.includes(id))) },
   { state: 'on', note: t.idle, parts: named(page.idle) },
 ].filter(({ parts }) => parts.length) as any[];
 ---
