@@ -1,5 +1,7 @@
 # Test generation
 
+The set of tests, the choice of input data, and the functions of the test harness, which a developer uses to check the code against the specification.
+
 The generator creates the tests of the rules. It computes the expected result from the specification.
 
 ## Set of tests

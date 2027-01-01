@@ -1,5 +1,7 @@
 # Document format
 
+An example of the document of an entity and the kinds of objects, which the author of a specification uses to create a new document.
+
 One document describes one object. Examples of objects: an order, a delivery service, the term “district”.
 
 Keywords of the standard are in Russian. On these pages every keyword has its English meaning next to it.

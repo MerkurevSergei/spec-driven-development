@@ -1,5 +1,7 @@
 # Sources
 
+The published works by which a reader checks where the sections and the rules of the standard come from.
+
 This page names the published works behind the standard. The wording of the rules, the examples and the scripts are written separately for it.
 
 ## Sources of the blocks
