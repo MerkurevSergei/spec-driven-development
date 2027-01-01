@@ -188,11 +188,11 @@ CHECKS = [
         "fmt_nested-type-has-fields",
         en=(
             "A nested type has the item “Реквизиты” (fields)",
-            "The table of fields is in the item `Реквизиты` (fields), not right under the heading of the type. The item `Инварианты` (invariants) stands after it, if the type has invariants.",
+            "The table of fields is in the item `Реквизиты` (fields), not right under the heading of the type. The item `Инварианты` (invariants) stands after it, if the type has invariants. No other items are allowed.",
         ),
         ru=(
             "Вложенный тип содержит пункт «Реквизиты»",
-            "Таблица реквизитов находится в пункте `Реквизиты`, а не сразу под заголовком типа. Если у типа есть инварианты, после пункта `Реквизиты` идёт пункт `Инварианты`.",
+            "Таблица реквизитов находится в пункте `Реквизиты`, а не сразу под заголовком типа. Если у типа есть инварианты, после пункта `Реквизиты` идёт пункт `Инварианты`. Другие пункты не допускаются.",
         ),
         example=change(
             good=PART,

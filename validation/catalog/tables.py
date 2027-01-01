@@ -178,8 +178,8 @@ TABLES: dict[str, dict[str, str]] = {
 |---|---|
 | Title of the document of an entity, an external object, or one term | A definition of the object: “An item on a list” |
 | Title of any other document | The topic and the purpose of the document. The topic is the question that the document covers. The purpose is what a reader uses the document for |
-| Heading of a type | A definition of the type: “Stages of a task” |
-| Heading of a method | The action of the method: “Mark the task as done and record the closing date” |
+| Heading of a type in the document of an entity or of an external object | A definition of the type: “Stages of a task” |
+| Heading of a method in the document of an entity or of an external object | The action of the method: “Mark the task as done and record the closing date” |
 | A name from the standard in the document of an entity or of an external object, for example `Методы` (methods) | No description is needed: the standard says what this part holds |
 | Any other heading with nested headings | The common topic of the nested parts |
 | Any other heading without nested headings | No requirements for the content: the paragraph under the heading is the start of the text |
@@ -189,8 +189,8 @@ TABLES: dict[str, dict[str, str]] = {
 |---|---|
 | Заголовок документа сущности, внешнего объекта или одного термина | Определение объекта: «Дело из списка» |
 | Заголовок другого документа | Тему и назначение документа. Тема — вопрос, который рассматривает документ. Назначение — цель, для которой читатель использует документ |
-| Заголовок типа | Определение типа: «Стадии задачи» |
-| Заголовок метода | Действие метода: «Отметить задачу выполненной и записать дату закрытия» |
+| Заголовок типа в документе сущности или внешнего объекта | Определение типа: «Стадии задачи» |
+| Заголовок метода в документе сущности или внешнего объекта | Действие метода: «Отметить задачу выполненной и записать дату закрытия» |
 | Название из стандарта в документе сущности или внешнего объекта, например `Методы` | Описание не требуется: стандарт определяет содержание части |
 | Другой заголовок с вложенными заголовками | Общую тему вложенных частей |
 | Другой заголовок без вложенных заголовков | Требований к содержанию нет: абзац под заголовком — начало текста |

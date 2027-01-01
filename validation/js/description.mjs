@@ -1,9 +1,9 @@
 import { linesOf } from './lines.mjs';
 
 // Pictures, comments, addresses of links, «[город]: /city», and a line of links, «[English](README.md)», may stand before a description.
-const SKIPPED = /<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[^\n]*$/gm;
+const SKIPPED = /<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm;
 const LINKS = /^\s*(?:\[[^\]\n]+\]\([^)\n]*\)[\s·,|/]*)+$/;
-const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~)/; // a block of code, a list or a table is not a paragraph
+const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~|(?:-{3,}|\*{3,}|_{3,})\s*$)/; // a block of code, a list, a table or a line «---» is not a paragraph
 
 // The sections of an object. One is enough: a document that misses the others is still about an object.
 // «Методы» and «Типы и перечисления» are not here: any text can have such a section.

@@ -126,7 +126,7 @@ DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? �
 # a comment, a picture, a picture with a link, a line of links and the address of a link, the same as in «fmt_document-description»
 BEFORE_DESCRIPTION = re.compile(
     r"<!--.*?(?:-->|\Z)|\[?!\[[^\]\n]*\]\([^)\n]*\)(?:\]\([^)\n]*\))?"
-    r"|^ *(?:\[[^\]\n]+\]\([^)\n]*\)[ ·,|/]*)+$|^ {0,3}\[[^\]\n]+\]:[^\n]*$",
+    r"|^ *(?:\[[^\]\n]+\]\([^)\n]*\)[ ·,|/]*)+$|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$",
     re.DOTALL | re.MULTILINE,
 )
 # «Партия — это не заказ», but not «Партия — не менее десяти упаковок»

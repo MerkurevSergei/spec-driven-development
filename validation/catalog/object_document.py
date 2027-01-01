@@ -179,11 +179,11 @@ CHECKS = [
         where="any",
         en=(
             "A section with subsections has a description under the heading",
-            "The description is the paragraph right under the heading of the section, before the heading of the first subsection. A subsection with nested headings has a description too. The document of an entity or of an external object is an exception: the standard says what each section holds.",
+            "The description is the paragraph right under the heading of the section, before the heading of the first subsection. The rule works for every heading from the second level down that has nested headings. The document of an entity or of an external object is an exception: the standard says what each section holds.",
         ),
         ru=(
             "Под заголовком раздела с подразделами указано описание",
-            "Описание — абзац сразу под заголовком раздела, перед заголовком первого подраздела. Подраздел с вложенными заголовками тоже содержит описание. Исключение — документ сущности или внешнего объекта: стандарт определяет содержание каждого раздела.",
+            "Описание — абзац сразу под заголовком раздела, перед заголовком первого подраздела. Правило действует для каждого заголовка со второго уровня, который содержит вложенные заголовки. Исключение — документ сущности или внешнего объекта: стандарт определяет содержание каждого раздела.",
         ),
         example=Example(
             run=check_text,
@@ -503,11 +503,11 @@ CHECKS = [
         "fmt_known-subsections",
         en=(
             "The names of subsections follow the standard",
-            "A section has only the subsections from the table.",
+            "A section has only the subsections from the table. The subsections `Реквизиты` and `Инварианты` have no items.",
         ),
         ru=(
             "Названия подразделов соответствуют стандарту",
-            "Раздел содержит только подразделы из таблицы.",
+            "Раздел содержит только подразделы из таблицы. Подразделы `Реквизиты` и `Инварианты` не содержат пунктов.",
         ),
         example=change(
             good="### Инварианты",
@@ -578,6 +578,7 @@ CHECKS = [
             good="#### Решения\n\n",
             bad="",
             underline="| Правило | Условие | Действия | Ответ |",
+            whole_method=True,
             shown=(
                 lines(
                     "### Факториал(N: Число(3)): Число(10)\n| Правило | Условие | Действия | Ответ |\n#### Примеры"
