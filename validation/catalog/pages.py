@@ -12,13 +12,16 @@ from pathlib import Path
 
 from validation.catalog import object, wording
 from validation.catalog.model import Check
-from validation.catalog.sections import SECTIONS, Said
+from validation.catalog.sections import SECTIONS, Said, Section
 from validation.catalog.tables import TABLES
+from validation.settings import FILE
 
 ROOT = Path(__file__).parents[2]
 OVERVIEW = ROOT / "site" / "overview"
 LANGUAGES = ("en", "ru")
 CATALOG = {"en": "Catalog", "ru": "Каталог"}
+REASONS = "<!-- Off -->"  # the table of the rules that are off
+RULE = re.compile(r"([\w*-]+)\s*=\s*\w+\s*(?:#\s*(.*))?")
 CHECKS: Mapping[str, Check] = {check.id: check for check in (*wording.CHECKS, *object.CHECKS)}
 
 
@@ -28,6 +31,7 @@ class Page:
     text: str
     file: Path | None = None  # None: the text is in validation/catalog/
     address: str = ""  # of a page of the catalog: the section and the group
+    source: str = ""  # the text of the file, when the page shows more than the file has
 
     @property
     def kind(self) -> str:
@@ -38,32 +42,65 @@ class Page:
 
 def pages(language: str) -> list[Page]:
     """In the order of the site."""
-    files = [*sorted((OVERVIEW / language).glob("*.md")), *sorted(ROOT.glob("*.md"))]
-    texts = [(file, file.read_text(encoding="utf-8-sig")) for file in files]
-    found = [
-        Page(file.name, text, file)
-        for file, text in texts
-        if file.parent != ROOT or language == _language(text)
-    ]
+    folder = OVERVIEW / language
+    found = [_overview(file, folder) for file in sorted(folder.rglob("*.md"))]
+    for file in sorted(ROOT.glob("*.md")):
+        text = file.read_text(encoding="utf-8-sig")
+        if language == _language(text):
+            found.append(Page(file.name, text, file))
     for section in SECTIONS:
         said = getattr(section, language)
-        folder = f"{CATALOG[language]}/{said[0]}"
-        groups = [f"- {getattr(group, language)[0]}" for group in section.groups]
-        found.append(
-            Page(f"{folder}/{said[0]}.md", _start(said) + "\n".join(groups) + "\n", address=section.id)
-        )
+        place = f"{CATALOG[language]}/{said[0]}"
+        found.append(Page(f"{place}/{said[0]}.md", _contents(section, language), address=section.id))
         for group in section.groups:
             said = getattr(group, language)
             rules = [_rule(CHECKS[id], language) for id in group.rules.split()]
             text = _start(said) + "\n\n".join(rules) + "\n"
-            found.append(Page(f"{folder}/{said[0]}.md", text, address=f"{section.id}/{group.id}"))
+            found.append(Page(f"{place}/{said[0]}.md", text, address=f"{section.id}/{group.id}"))
     return found
 
 
-def _start(said: Said) -> str:
+def _overview(file: Path, folder: Path) -> Page:
+    """The reasons from rules.ini stand on the page of the check, so they are a part of its text."""
+    source = file.read_text(encoding="utf-8-sig")
+    said = dict.fromkeys(reasons(folder / FILE).values())
+    shown = source.replace(REASONS, "\n".join(f"- {one}" for one in said if one))
+    return Page(file.relative_to(folder).as_posix(), shown, file, source=source)
+
+
+def _contents(section: Section, language: str) -> str:
+    """The headings are the same as on the site. The purpose of a group and the names of its rules stand there too, but
+    they are texts of the page of the group and are checked there."""
+    parts, block = [_start(getattr(section, language)).strip()], None
+    for group in section.groups:
+        if group.block and group.block != block:
+            parts.append(_start(getattr(group.block, language), "##").strip())
+        block = group.block
+        parts.append(f"{'###' if block else '##'} {getattr(group, language)[0]}")
+    return "\n\n".join(parts) + "\n"
+
+
+def reasons(path: Path) -> dict[tuple[str, str], str]:
+    """(section, rule) → the comment in its line, or the comment above its lines: inside the section, up to an empty line."""
+    found, section, above, previous = {}, "", "", ""
+    for line in (line.strip() for line in path.read_text(encoding="utf-8").split("\n")):
+        if not line:
+            above = ""
+        elif line.startswith("#"):
+            said = line.lstrip("# ")
+            above = f"{above} {said}" if previous.startswith("#") and above else said
+        elif line.startswith("["):
+            section, above = line.partition("#")[0].strip()[1:-1], ""
+        elif rule := RULE.fullmatch(line):
+            found[section, rule[1]] = rule[2] or above
+        previous = line
+    return found
+
+
+def _start(said: Said, signs: str = "#") -> str:
     title, purpose, *marks = said
     return "\n".join(
-        [f"# {title}", "", purpose, *(f"<!-- проверено ИИ: {mark} -->" for mark in marks), "", ""]
+        [f"{signs} {title}", "", purpose, *(f"<!-- проверено ИИ: {mark} -->" for mark in marks), "", ""]
     )
 
 

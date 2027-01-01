@@ -30,7 +30,7 @@ class Ai(unittest.TestCase):
         self.settings(f"all = off\n{PURPOSE} = check\n{RULE} = check")
 
     def write(self, text: str) -> None:
-        self.document.write_text(text, encoding="utf-8")
+        self.document.write_bytes(text.encode("utf-8"))  # Windows keeps the ends of lines
 
     def settings(self, rules: str) -> None:
         (self.folder / "rules.ini").write_text(f"[rules]\n{rules}\n", encoding="utf-8")

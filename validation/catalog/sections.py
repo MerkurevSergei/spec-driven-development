@@ -8,9 +8,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from validation.catalog.model import Words
-
 Said = tuple[str, ...]  # title, purpose and the mark of an AI agent that has read them, see own.py
+
+
+@dataclass(frozen=True)
+class Block:
+    en: Said
+    ru: Said
 
 
 @dataclass(frozen=True)
@@ -21,7 +25,7 @@ class Group:
     en: Said
     ru: Said
     rules: str  # ids with a space between them
-    block: Words | None = None  # the heading above this group and the next ones with the same heading
+    block: Block | None = None  # the heading above this group and the next ones with the same heading
 
 
 @dataclass(frozen=True)
@@ -33,8 +37,30 @@ class Section:
 
 
 # the format: first a document from its first line to the last one, then what is true for every part of it
-PARTS = ("Parts of a document", "Части документа")
-COMMON = ("Rules for every part", "Правила для каждой части документа")
+PARTS = Block(
+    en=(
+        "Parts of a document",
+        "Requirements for the separate parts of a document and for the order of the parts.",
+        "8b5472fa4f65",
+    ),
+    ru=(
+        "Части документа",
+        "Требования к составу и записи отдельных частей документа и к порядку частей.",
+        "19e5b18e935f",
+    ),
+)
+COMMON = Block(
+    en=(
+        "Rules for every part",
+        "Requirements that are the same for every part of a document: for headings, tables, expressions, links, and proposed changes.",
+        "0a2208e3bf27",
+    ),
+    ru=(
+        "Правила для каждой части документа",
+        "Требования к заголовкам, таблицам, выражениям, ссылкам и предлагаемым изменениям, одинаковые для каждой части документа.",
+        "2f38c4f3a1ff",
+    ),
+)
 
 SECTIONS = [
     Section(

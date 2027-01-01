@@ -14,13 +14,13 @@ for (const id of new Set(checked.flatMap((page) => Object.keys(page.off)))) {
 }
 const list = [...rows.values()].sort((a, b) => b.where.length - a.where.length);
 ---
-<div class="pages not-content">
+<div class="pages off not-content">
   <table>
     <thead><tr><th scope="col">{t.rule}</th><th scope="col">{t.whereOff}</th><th scope="col">{t.why}</th></tr></thead>
     <tbody>{list.map(({ why, where, rules }) => <tr>
-      <td><ul>{rules.map((id: string) => <li><a href={hrefOf(lang, id)}>{(find(id) as any)[lang].title}</a></li>)}</ul></td>
-      <td>{where.length === checked.length ? t.everywhere : where.map((page: any, i: number) => <>{i > 0 && ', '}{page.slug === undefined ? page.path : <a href={urlOf(page.slug)}>{page.title}</a>}</>)}</td>
-      <td>{why}</td>
+      <td data-name={t.rule}><ul>{rules.map((id: string) => <li><a href={hrefOf(lang, id)}>{(find(id) as any)[lang].title}</a></li>)}</ul></td>
+      <td data-name={t.whereOff}>{where.length === checked.length ? t.everywhere : where.map((page: any, i: number) => <>{i > 0 && ', '}{page.slug === undefined ? page.path : <a href={urlOf(page.slug)}>{page.title}</a>}</>)}</td>
+      <td data-name={t.why}>{why}</td>
     </tr>)}</tbody>
   </table>
 </div>

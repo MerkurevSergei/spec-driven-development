@@ -9,7 +9,7 @@ import { SCOPES, inScope, sections } from '../data/catalog.mjs';
 const { sidebar, locale } = Astro.locals.starlightRoute;
 const lang = locale === 'ru' ? 'ru' : 'en', t = (T as any)[lang];
 // a group of rules → the heading of its block
-const blocks = Object.fromEntries((sections as any[]).flatMap((s) => s.groups.map((g: any) => [`${s.id}/${g.id}`, g.block?.[lang]])));
+const blocks = Object.fromEntries((sections as any[]).flatMap((s) => s.groups.map((g: any) => [`${s.id}/${g.id}`, g.block?.[lang].title])));
 const nameOf = (page: any) => page.href.split('/').filter(Boolean).slice(-2).join('/');
 // a group of rules → how many rules it shows for each choice in the header
 const counts = Object.fromEntries((sections as any[]).flatMap((s) => s.groups.map((g: any) => [`${s.id}/${g.id}`, SCOPES.map((scope) => [scope, inScope(g.checks, scope).length])])));

@@ -42,7 +42,7 @@ def build() -> dict[str, Any]:
                 {
                     "id": group.id,
                     **_titles(group.en, group.ru),
-                    "block": group.block and dict(zip(("en", "ru"), group.block, strict=True)),
+                    "block": group.block and _titles(group.block.en, group.block.ru),
                     "checks": [rules[id] for id in group.rules.split()],
                 }
                 for group in section.groups

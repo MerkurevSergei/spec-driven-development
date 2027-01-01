@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import ast
 import json
-import re
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -24,7 +23,7 @@ from typing import Any
 from validation import ai
 from validation.__main__ import check
 from validation.catalog import sections
-from validation.catalog.pages import LANGUAGES, OVERVIEW, Page, pages
+from validation.catalog.pages import LANGUAGES, OVERVIEW, Page, pages, reasons
 from validation.console import use_utf8
 from validation.documents import Documents
 from validation.rules import all_rules
@@ -41,15 +40,14 @@ from validation.settings import (
     read_settings,
 )
 
-RULE = re.compile(r"([\w*-]+)\s*=\s*\w+\s*(?:#\s*(.*))?")
-
 
 @dataclass
 class State:
     """What the check says about a page."""
 
     page: Page
-    on: list[str] = field(default_factory=list)  # checked on this page, no remarks
+    on: list[str] = field(default_factory=list)  # the rule has read this page and has no remarks
+    idle: list[str] = field(default_factory=list)  # some of `on`: the page has nothing for the rule to read
     off: dict[str, str] = field(default_factory=dict)  # rule → why
     unset: list[str] = field(default_factory=list)
     skipped: str = ""  # why the whole document is not checked
@@ -85,8 +83,12 @@ def states(language: str, texts: Sequence[Page] | None = None) -> list[State]:
                     state.problems.append(f"{page.path}: правило отключено без причины [{rule.id}]")
             elif rule.level == "unchecked":
                 state.problems.append(f"{page.path}: у правила нет скрипта, включить нельзя [{rule.id}]")
+            elif rule.id not in report.looked:
+                state.problems.append(f"{page.path}: включённое правило не выполнялось [{rule.id}]")
             elif all(note.id != rule.id for note in notes):
                 state.on.append(rule.id)
+                if not report.looked[rule.id]:
+                    state.idle.append(rule.id)
     return found
 
 
@@ -94,23 +96,6 @@ def _documents(language: str, texts: Sequence[Page]) -> Documents:
     settings = read_settings(OVERVIEW / language, [page.path for page in texts])
     kept = {page.path: page.text for page in texts if settings.of(page.path).runs(CHECK)}
     return Documents(kept, [*kept], settings)
-
-
-def reasons(path: Path) -> dict[tuple[str, str], str]:
-    """(section, rule) → the comment in its line, or the comment above its lines up to an empty line."""
-    found, section, above, previous = {}, "", "", ""
-    for line in (line.strip() for line in path.read_text(encoding="utf-8").split("\n")):
-        if not line:
-            above = ""
-        elif line.startswith("#"):
-            said = line.lstrip("# ")
-            above = f"{above} {said}" if previous.startswith("#") and above else said
-        elif line.startswith("["):
-            section = line.strip("[]")
-        elif rule := RULE.fullmatch(line):
-            found[section, rule[1]] = rule[2] or above
-        previous = line
-    return found
 
 
 def _reason(settings: Settings, why: dict[tuple[str, str], str], page: str, rule: str) -> str:
@@ -129,8 +114,9 @@ def as_json(found: Sequence[State]) -> list[dict[str, Any]]:
             "path": state.page.path,
             "kind": state.page.kind,
             "address": state.page.address,
-            "text": state.page.text if state.page.kind == "overview" else "",
+            "text": state.page.source,
             "on": state.on,
+            "idle": state.idle,
             "off": state.off,
             "unset": state.unset,
             "skipped": state.skipped,

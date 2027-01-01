@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-from validation.report import Note
+from validation.report import Note, Report
 from validation.settings import SettingsError
 
 FOLDER = Path(__file__).parent / "js"
@@ -27,9 +27,15 @@ class NodeMissing(SettingsError):
 def check(text: str, file: str = "", only: Collection[str] = RULES) -> list[Note]:
     """file: path of the document in the specification. only: names of the rules, a text without a file has
     no use for fmt_document-title-matches-file."""
+    return [note for note in report(text, file).errors if note.id in only]
+
+
+def report(text: str, file: str = "") -> Report:
+    """The remarks and how many places every rule has read."""
     if sys.platform == "emscripten":  # Python in the browser: the page runs these rules without it
-        return []
-    return [Note(id, said) for id, said in _ask({"text": text, "file": file}) if id in only]
+        return Report()
+    answer = _ask({"text": text, "file": file})
+    return Report([Note(id, said) for id, said in answer["remarks"]], looked=answer["looked"])
 
 
 def descriptions(text: str) -> list[dict[str, Any]]:

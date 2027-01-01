@@ -5,9 +5,11 @@ Results of checking every page of the site by the general rules, which show that
 
 | State | Meaning |
 |---|---|
-| On | The rule is checked on this page, there are no violations |
+| On | The rule has run on the page, there are no violations. The list of rules shows separately the rules that have nothing to check there |
 | Off | The rule does not work on the page, the reason is given |
 | Not set | There is no decision about the rule, the site is not published |
+
+The scripts for wording read Russian text, so most of the general rules are off on the English pages.
 
 Rules for a specification are not counted here: the pages of the site are ordinary documents. The examples on the cards and the labels of buttons are not checked: a bad example breaks its rule on purpose.
 

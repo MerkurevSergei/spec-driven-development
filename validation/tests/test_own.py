@@ -15,6 +15,7 @@ from validation.catalog import pages as texts
 from validation.catalog.fixtures import GUIDES
 from validation.catalog.pages import CHECKS, LANGUAGES, OVERVIEW, ROOT, Page, pages
 from validation.catalog.sections import SECTIONS
+from validation.report import Report
 
 LINE, NEXT = "text_no-pronouns = check\n", "text_exact-reference = check\n"
 
@@ -70,15 +71,39 @@ class Settings(unittest.TestCase):
         self.rules.write_text(text.replace(old, new), encoding="utf-8")
 
     def page(self, name: str) -> own.State:
-        return next(state for state in own.states("ru") if state.page.path == name)
+        """Only this page has its text: a check of all of them takes seconds."""
+        its = [page if page.path == name else replace(page, text="# Пусто") for page in pages("ru")]
+        return next(state for state in own.states("ru", its) if state.page.path == name)
 
     def test_a_new_page_is_checked_by_itself(self) -> None:
-        before = len(own.states("ru"))
+        before = len(pages("ru"))
         self.overview.joinpath("ru", "Новая.md").write_text(
             "# Новая\n\nКурьер привозит его.\n", encoding="utf-8"
         )
-        self.assertEqual(len(own.states("ru")), before + 1)
+        self.assertEqual(len(pages("ru")), before + 1)
         self.assertIn("местоимение «его»", "\n".join(self.page("Новая.md").problems))
+
+    def test_a_page_in_a_folder_is_checked_too(self) -> None:
+        folder = self.overview / "ru" / "Папка"
+        folder.mkdir()
+        folder.joinpath("Новая.md").write_text("# Новая\n\nКурьер привозит его.\n", encoding="utf-8")
+        self.assertIn("местоимение «его»", "\n".join(self.page("Папка/Новая.md").problems))
+
+    def test_a_reason_is_a_text_of_the_site(self) -> None:
+        self.change(LINE, LINE.replace("check", "off  # Курьер привозит его."))
+        self.change("text_impersonal = check", "text_impersonal = off  # Около пяти дней.")
+        self.assertIn("около", "\n".join(self.page("Проверка текстов стандарта.md").problems))
+
+    def test_a_rule_that_has_not_run_is_not_counted(self) -> None:
+        """Without the scripts for wording there are no remarks, and there must be no numbers either."""
+        with patch("validation.wording.check", return_value=Report()):
+            state = self.page("Алгоритмы.md")
+        self.assertNotIn("text_no-pronouns", state.on)
+        self.assertIn("включённое правило не выполнялось [text_no-pronouns]", "\n".join(state.problems))
+
+    def test_a_rule_with_nothing_to_read_is_named(self) -> None:
+        self.assertIn("fmt_section-description", self.page("Алгоритмы.md").idle)
+        self.assertNotIn("text_no-pronouns", self.page("Алгоритмы.md").idle)
 
     def test_a_new_group_is_checked_by_itself(self) -> None:
         group = replace(SECTIONS[0].groups[0], id="new", ru=("Новая", "Курьер привозит его."))
@@ -107,11 +132,13 @@ class Settings(unittest.TestCase):
 
     def test_the_reason_stands_above_the_lines_or_in_the_line(self) -> None:
         self.rules.write_text(
-            "# О файле\n\n[rules]\nall = off\n\n# Две\n# строки\n[A.md]\nx = off\ny = off  # Своя\n\nz = off\n",
+            "# О файле\n\n[rules]\nall = off\n\n[A.md]\n# Две\n# строки\nx = off\ny = off  # Своя\n\nz = off\n"
+            "# Чужая\n[B.md]\nx = off\n",
             encoding="utf-8",
         )
         found = own.reasons(self.rules)
         self.assertEqual([found["A.md", rule] for rule in "xyz"], ["Две строки", "Своя", ""])
+        self.assertEqual(found["B.md", "x"], "")
 
     def test_a_rule_without_a_script_can_not_be_on(self) -> None:
         self.change("text_unit-is-named = off", "text_unit-is-named = check")

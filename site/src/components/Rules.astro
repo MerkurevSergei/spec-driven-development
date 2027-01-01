@@ -13,16 +13,19 @@ const reasons = [...new Set(Object.values(page.off))] as string[];
 const lists = [
   ...reasons.map((why) => ({ state: 'off', note: why, parts: named(states.off.filter((id) => page.off[id] === why)) })),
   { state: 'unset', parts: named(states.unset) },
-  { state: 'on', parts: named(states.on) },
+  { state: 'on', note: page.idle.length && t.read, parts: named(states.on.filter((id) => !page.idle.includes(id))) },
+  { state: 'on', note: t.idle, parts: named(page.idle) },
 ].filter(({ parts }) => parts.length) as any[];
 ---
 <div class="here not-content" data-pagefind-ignore>
-  <button type="button" class="pill" popovertarget="rules-here"><span class="sr-only">{t.here}: </span>{Object.entries(states).map(([state, ids]) => <span class:list={{ none: !ids.length }}><Own state={state} />{t.states[state]} <b>{ids.length}</b></span>)}</button>
+  <span id="rules-here-name">{t.here}:</span>
+  <button type="button" class="pill" popovertarget="rules-here" aria-describedby="rules-here-name">{Object.entries(states).map(([state, ids]) => <span class:list={{ none: !ids.length }}><Own state={state} />{t.states[state]} <b>{ids.length}</b></span>)}</button>
   <div popover id="rules-here" class="rules-here" role="dialog" aria-labelledby="rules-here-title">
     <div class="first"><p id="rules-here-title">{t.here}</p><button type="button" popovertarget="rules-here" popovertargetaction="hide" aria-label={t.close}>✕</button></div>
+    <p class="about">{t.about(states.on.length + states.off.length + states.unset.length)}</p>
     {lists.map(({ state, note, parts }, i) => <section>
       {lists[i - 1]?.state !== state && <p class="state"><Own state={state} />{t.states[state]} <b>{states[state].length}</b></p>}
-      {note && <p class="why">{note}</p>}
+      {note && <p class="why">{note} <span>{parts.reduce((n: number, part: any) => n + part.rules.length, 0)}</span></p>}
       {parts.map((part: any) => <><p class="part">{part.title} <span>{part.rules.length}</span></p><ul>{part.rules.map((rule: any) => <li><a href={hrefOf(lang, rule.id)}>{rule[lang].title}</a></li>)}</ul></>)}
     </section>)}
     <p class="more"><a href={urlOf(`${lang === 'ru' ? 'ru/' : ''}overview/state`)}>{t.allPages}</a></p>

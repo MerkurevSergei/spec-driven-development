@@ -13,8 +13,8 @@ const list = (sections as any[]).find((s) => s.id === section).groups.map((g: an
 ---
 <div class="groups not-content">
   {list.map((g: any, i: number) => (<>
-    {g.block && g.block[lang] !== list[i - 1]?.block?.[lang] && <h2 class="block" data-block={g.block[lang]}>{g.block[lang]}</h2>}
-    <section data-block={g.block?.[lang]}>
+    {g.block && g.block[lang].title !== list[i - 1]?.block?.[lang].title && <div class="block" data-block={g.block[lang].title}><h2>{g.block[lang].title}</h2><p>{g.block[lang].purpose}</p></div>}
+    <section data-block={g.block?.[lang].title}>
       <div>{g.block ? <h3><a href={g.href}>{g.title}</a></h3> : <h2><a href={g.href}>{g.title}</a></h2>}<p>{g.purpose}</p></div>
       <ul>{g.checks.map((c: any) => (
         <li data-level={c.level} data-scope={c.scope} data-text={(c.title + ' ' + c.note + ' ' + c.id).toLowerCase()}><Use rule={c.rule} place lang={lang} /><a href={`${g.href}#${c.hash}`}>{c.title}</a>{t.noScript[c.level] && <span class={`level ${c.level}`}>{t.noScript[c.level].name}</span>}</li>

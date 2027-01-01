@@ -19,6 +19,8 @@ export default function check(text) {
   });
 }
 
+export const places = (text) => describedIn(text).filter(({ description }) => description).length;
+
 function plain(text) {
   return text.normalize('NFC').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`«»"]/g, '').trim();
 }

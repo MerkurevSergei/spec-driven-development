@@ -69,7 +69,9 @@ def check(text: str, off: Collection[str]) -> Report:
     if BY_AI.keys() <= set(off):
         return report
     marks = _marks(text)
+    report.looks(0, *BY_AI)
     for place in places(text):
+        report.looks(1, place.rule.id)
         if place.fingerprint not in marks:
             report.error(place.rule.id, f"нужна проверка ИИ: «{place.heading}»")
     return report
