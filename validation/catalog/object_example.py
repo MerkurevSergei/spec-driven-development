@@ -66,6 +66,7 @@ def change(
     others: Others = (),
     only_heading: bool = False,
     with_heading: bool = False,
+    whole_method: bool = False,
 ) -> Example:
     """One place of the correct document changes from good to bad. The rest of the specification is the example."""
     assert good in base, good
@@ -82,6 +83,7 @@ def change(
         others=others,
         only_heading=only_heading,
         with_heading=with_heading,
+        whole_method=whole_method,
     )
 
 

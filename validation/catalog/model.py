@@ -57,6 +57,7 @@ class Example:
         False  # a paragraph under a heading is the matter: the page does not show what follows
     )
     with_heading: bool = False  # the page shows the place together with the heading above it
+    whole_method: bool = False  # the page shows the method from its heading to the next one
 
 
 @dataclass(frozen=True)
@@ -182,6 +183,10 @@ def fragments(example: Example) -> tuple[str, str, str, str]:
             start -= 1
         if bad[start : len(bad) - end] and good[start : len(good) - end] == []:
             start = next(n for n in range(start - 1, -1, -1) if bad[n].startswith("#"))
+    while example.whole_method and not bad[start].startswith("### "):
+        start -= 1
+    while example.whole_method and end and not bad[-end].startswith(("## ", "### ")):
+        end -= 1
     before, after = bad[:start], bad[len(bad) - end :]
     return (
         "".join(f"{line}\n" for line in before),
