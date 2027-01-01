@@ -136,7 +136,7 @@ class Settings(unittest.TestCase):
             "# Чужая\n[B.md]\nx = off\n",
             encoding="utf-8",
         )
-        found = own.reasons(self.rules)
+        found = texts.reasons(self.rules)
         self.assertEqual([found["A.md", rule] for rule in "xyz"], ["Две строки", "Своя", ""])
         self.assertEqual(found["B.md", "x"], "")
 
