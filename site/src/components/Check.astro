@@ -8,6 +8,7 @@ import Steps from './Steps.astro';
 const { id, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
 const c = find(id) as any;
+const noScript = t.noScript[c.level]; // who checks the rule then
 // the window shows both examples; on the English page their translation is only in the pair
 const pair = !c.run || lang === 'en';
 const code = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\(#(\d+)\)/g, '(<a href="https://github.com/MerkurevSergei/spec-driven-development/issues/$1">#$1</a>)');
@@ -19,12 +20,12 @@ const sum = size.reduce((x: number, y: number) => x + y, 0);
 const widths = same ? size.map((n: number) => Math.round((n / sum) * 1000) / 10) : undefined;
 ---
 <div class="check not-content" id={id} data-scope={scopeOf(c)}>
-  <div class="meta">{c.own && <Own state={c.own} lang={lang} />}{c.level === 'unchecked' && <span class="level unchecked">{t.unchecked}</span>}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} lang={lang} /></div>
+  <div class="meta">{c.own && <Own state={c.own} lang={lang} />}{noScript && <span class={`level ${c.level}`}>{noScript.name}</span>}<code>{c.id}</code>{' '}<span class="where"><span class="sr-only">{t.whereLabel}: </span>{t.where[c.where]}</span><Steps steps={c.steps} lang={lang} /></div>
   <p class="note" set:html={code(c[lang].note)} />
   {c[lang].table && <div class="list"><slot /></div>}
   {pair && <div class="pair">
     <figure class="bad"><figcaption><span aria-hidden="true">✕</span> {t.bad}</figcaption><Snippet part={c.bad} mark={c.mark} lang={lang} widths={widths} />
-      {!c.run && <p class="said">{t.silent}</p>}</figure>
+      {!c.run && <p class="said">{noScript?.said}</p>}</figure>
     <figure class="good"><figcaption><span aria-hidden="true">✓</span> {t.good}</figcaption><Snippet part={c.good} lang={lang} widths={widths} /></figure>
   </div>}
   {c.run && <Run id={id} lang={lang} />}

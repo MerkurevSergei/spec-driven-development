@@ -13,7 +13,7 @@ from pathlib import Path
 
 FILE = Path(__file__).with_name("rules.json")
 SITE = "https://merkurevsergei.github.io/spec-driven-development/ru"
-LEVELS = {"error": "Ошибка", "question": "Вопрос", "unchecked": "Без проверки"}
+LEVELS = {"error": "Ошибка", "question": "Вопрос", "ai": "Проверка ИИ", "unchecked": "Без проверки"}
 KINDS = {
     "object": "Спецификация",
     "text": "Обычный текст",
@@ -26,7 +26,7 @@ class Rule:
     title: str
     note: str
     table: str  # Markdown, the note refers to it; most rules have none
-    level: str  # a key of LEVELS; unchecked: no script finds it yet
+    level: str  # a key of LEVELS; ai: an agent checks it, see validation/ai.py; unchecked: no script finds it yet
     kinds: tuple[str, ...]  # keys of KINDS: documents where the rule works
     group: str
     group_title: str

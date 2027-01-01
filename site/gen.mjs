@@ -36,7 +36,7 @@ for (const lang of ['en', 'ru']) {
     [t.lead(rules.length, withLevel(rules, 'unchecked')), t.guide, t.russianOnly, `<Shown lang="${lang}" />`, `<Home lang="${lang}" />`].filter(Boolean).join('\n\n'));
   for (const section of sections) {
     const all = rulesOf(section), { title, purpose } = section[lang];
-    const levels = Object.fromEntries(['error', 'question', 'unchecked'].map((level) => [level, withLevel(all, level)]));
+    const levels = Object.fromEntries(['error', 'question', 'ai', 'unchecked'].map((level) => [level, withLevel(all, level)]));
     page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown', 'Legend'], [
       `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)}`,
       t.levels,

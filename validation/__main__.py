@@ -14,11 +14,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from validation import javascript, object, wording
+from validation import ai, javascript, object, wording
 from validation.documents import Documents, open_documents
 from validation.markdown import tidy
 from validation.report import Report
-from validation.settings import CHECK, FILE, OFF, TITLES, Rules, SettingsError
+from validation.settings import BY_AI, CHECK, FILE, OFF, TITLES, UNSET, Rules, SettingsError
 
 QUESTIONS = "text_no-questions"  # the only rule for the text of a proposed change
 
@@ -47,6 +47,7 @@ def check(documents: Documents) -> dict[str, Report]:
         else:  # the reader of objects runs them too
             for note in javascript.check(text, path):
                 report.error(note.id, note.text)
+        report.add(ai.check(text, path, documents.records, off=checked[path]))
         reports[path] = report.without(checked[path])
     for path, text in documents.proposed.items():
         if QUESTIONS not in documents.settings.of(path).silent(CHECK):
@@ -117,6 +118,7 @@ def _off(rules: Rules) -> str:
     silent = rules.silent(CHECK)
     if rules.all == OFF:  # the list is too long to read
         return f"Включено правил: {len(rules.known) - len(silent)} из {len(rules.known)}"
+    silent -= {rule for rule in BY_AI if rules.choice(rule) == UNSET}  # nobody turned them off
     return f"Выключено правил: {len(silent)} ({', '.join(sorted(silent))})" if silent else ""
 
 

@@ -10,6 +10,23 @@ const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~|(?:-{3,}|
 const SECTIONS = ['Реквизиты и инварианты', 'Техническое соответствие'];
 export const isObject = (headings) => headings.some(({ level, title }) => level === 2 && SECTIONS.includes(title));
 
+// The place of a description: what kind of heading it stands under. `section` is a part of an object, its name is from the standard.
+// Headings without nested ones are not here: the paragraph is the start of the text of the section, not a description.
+export function describedIn(text) {
+  const headings = headingsOf(text), inObject = isObject(headings);
+  let section = '';
+  return headings.flatMap((heading, i) => {
+    const { level, title } = heading;
+    if (level === 2) section = title;
+    const end = headings.findIndex((one, n) => n > i && one.level <= level), nested = headings.slice(i + 1, end < 0 ? undefined : end);
+    const kind = level === 1 ? 'document'
+      : inObject && level === 3 && section === 'Методы' ? 'method'
+      : inObject && level === 3 && section === 'Типы и перечисления' ? 'type'
+      : nested.length ? (inObject ? 'section' : 'part') : '';
+    return kind ? [{ ...heading, kind, nested: nested.map((one) => one.title) }] : [];
+  });
+}
+
 // Headings with the paragraph right under each one: [{ level, title, description }]. No paragraph — ''.
 export function headingsOf(text) {
   const lines = linesOf(text.replace(SKIPPED, '').replace(/\[\]\([^)\n]*\)/g, '')); // «[![значок](…)](…)» too
