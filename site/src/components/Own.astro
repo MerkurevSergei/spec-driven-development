@@ -5,4 +5,4 @@ const { state, silent = false, lang = 'en' } = Astro.props; // silent: the word 
 const t = (T as any)[lang];
 const name = `${t.own}: ${t.ownStates[state]}`;
 ---
-<span class={`own ${state}`} title={silent ? undefined : name}><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><circle cx="8" cy="8" r={{ on: 4.6, off: 2.1, broken: 7 }[state as string]} />{state === 'broken' && <path d="M8 4.6v4M8 11.2v.1" />}</svg>{!silent && <span class="sr-only">{name}</span>}</span>
+<span class={`own ${state}`} title={silent ? undefined : name}><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><circle cx="8" cy="8" r={{ on: 4.6, off: 2.1, unset: 2.6, broken: 7 }[state as string]} />{state === 'broken' && <path d="M8 4.6v4M8 11.2v.1" />}</svg>{!silent && <span class="sr-only">{name}</span>}</span>

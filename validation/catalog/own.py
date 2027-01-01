@@ -1,7 +1,7 @@
 """python -m validation.catalog.own: check the Russian texts of the standard itself.
 
 The texts are the overview, the guides and the catalog. `site/overview/ru/rules.ini` says which rules work for them.
-The site shows the answer next to every rule: on, off or broken. Exit code 1 means that some rule is broken.
+The site shows the answer next to every rule: on, off, not set or broken. Exit code 1 means that some rule is broken.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from validation.catalog.sections import SECTIONS
 from validation.catalog.tables import TABLES
 from validation.documents import open_documents
 from validation.report import Note
-from validation.settings import CHECK
+from validation.settings import CHECK, Rules
 
 ROOT = Path(__file__).parents[2]
 OVERVIEW = ROOT / "site" / "overview" / "ru"
@@ -52,9 +52,18 @@ def is_on(rule: str) -> bool:
     return rule not in _off()
 
 
-@cache
+def choice(rule: str) -> str:
+    """What `rules.ini` says about the rule: `on`, `off` or `unset`."""
+    return _settings().choice(rule)
+
+
 def _off() -> frozenset[str]:
-    return open_documents([OVERVIEW]).settings.of("").silent(CHECK)
+    return _settings().silent(CHECK)
+
+
+@cache
+def _settings() -> Rules:
+    return open_documents([OVERVIEW]).settings.of("")
 
 
 @cache

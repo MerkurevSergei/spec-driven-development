@@ -1,8 +1,15 @@
 ---
-// What the dots of the list say.
+// How many rules of a section work for the texts of the standard itself. It also says what the dots of the list mean.
 import Own from './Own.astro';
+import { SCOPES, inScope, rulesOf, sections } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
-const { lang = 'en' } = Astro.props;
+const { section, lang = 'en' } = Astro.props;
 const t = (T as any)[lang];
+const all = rulesOf((sections as any[]).find((s) => s.id === section)) as any[];
+const lines = SCOPES.map((scope) => {
+  const states = inScope(all, scope).map((c: any) => c.own).filter(Boolean);
+  const count = (state: string) => states.filter((one: string) => one === state).length;
+  return { scope, any: states.length > 0, states: ['on', 'off', 'unset', 'broken'].map((state) => ({ state, n: count(state) })).filter(({ state, n }) => state !== 'broken' || n > 0) };
+});
 ---
-<p class="legend not-content"><span>{t.own}:</span>{['on', 'off', 'broken'].map((state) => <span><Own state={state} silent lang={lang} /> {t.ownStates[state]}</span>)}</p>
+{lines.filter(({ any }) => any).map(({ scope, states }) => <p class="legend not-content" data-count={scope}><span>{t.ownAll}:</span><span class="pill">{states.map(({ state, n }) => <span><Own state={state} silent lang={lang} />{t.ownStates[state]} <b>{n}</b></span>)}</span></p>)}

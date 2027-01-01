@@ -65,21 +65,31 @@ A step takes a document if at least one of its rules reaches the step. If there 
 
 ## Checks by AI
 
-The rules `fmt_document-description-states-purpose` and `fmt_description-fits-heading` are about the meaning of the text, so a script does not check them. An AI agent reads the description and records the result in the file `ai_checks.json` next to `rules.ini`. A record holds the result, the reason, and a fingerprint: a code computed from the text of the rule, the heading, and the description. For a section, the fingerprint covers the nested headings too.
+The rules `fmt_document-description-states-purpose` and `fmt_description-fits-heading` are about the meaning of the text, so a script does not check them. An AI agent reads the description and puts a mark with a fingerprint under it:
+
+```markdown
+# Зоны доставки
+
+Коды зон доставки, по которым оператор рассчитывает стоимость доставки.
+<!-- проверено ИИ: 3f9a1c07be52 -->
+```
+
+A fingerprint is a code computed from the text of the rule, the heading, and the description. For a section, it covers the nested headings too. A reader of the document does not see the mark.
 
 The command `python -m validation` calls no AI, it only compares fingerprints.
 
 | Situation | Result |
 |---|---|
-| There is a record, and the data of the fingerprint is the same | No new check by AI is needed |
-| There is no record, or the rule, the heading, the description, or a nested heading of the section has changed | The error «нужна проверка ИИ» (a check by AI is needed) |
-| The agent has found a violation | An error with the reason from the record |
+| There is a mark, and the data of the fingerprint is the same | No new check by AI is needed |
+| There is a new heading with a description | The error «нужна проверка ИИ» (a check by AI is needed) |
+| The rule, the heading, the description, or a nested heading of the section has changed | The error «нужна проверка ИИ» |
+| The agent has found a violation | There is no mark, the description has to be rewritten |
 
-The first command prints the rule and the descriptions that need a check by AI. The second command records the result: `ok` or `broken`.
+The first command prints the rule and the descriptions that need a check by AI. The second command puts marks under good descriptions and removes old marks.
 
 ```text
 python -m validation.ai todo docs/specs
-python -m validation.ai record docs/specs/Доставка.md 3f9a1c07be52 ok "Указаны тема и назначение"
+python -m validation.ai record docs/specs/Доставка.md 3f9a1c07be52
 ```
 
 The agent that checks a description is not the agent that wrote it. If only the text of a section changes, the script does not ask to check the description of this section again.

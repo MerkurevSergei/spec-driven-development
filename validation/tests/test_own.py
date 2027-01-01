@@ -1,4 +1,4 @@
-"""What the site says about the texts of the standard: a rule is on, off or broken. The texts have their own job in CI."""
+"""What the site says about the texts of the standard: a rule is on, off, not set or broken. The texts have their own job in CI."""
 
 import unittest
 from dataclasses import replace
@@ -20,7 +20,7 @@ class Own(unittest.TestCase):
         for rule, level, places, said in (
             ("text_no-pronouns", "question", [], "on"),
             ("text_no-pronouns", "question", ["types.md: местоимение «его»"], "broken"),
-            ("fmt_no-repeated-empty-lines", "error", [], "off"),
+            ("fmt_no-repeated-empty-lines", "error", [], "unset"),  # only `all` speaks about it
             ("text_unit-is-named", "unchecked", [], ""),  # no script: nothing can be on
         ):
             with self.subTest(rule=rule, said=said):

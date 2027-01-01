@@ -18,9 +18,11 @@
 .check .meta code { color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); background: none; }
 .level { font-weight: 600; } .level.error { color: var(--bad); } .level.question { color: var(--ask); } .level.ai { color: var(--sl-color-text-accent); } .level.unchecked { color: var(--sl-color-gray-3); }
 .own { flex: none; display: inline-flex; width: 1.125rem; height: 1.125rem; } .own svg { display: block; fill: var(--sl-color-gray-3); }
-.own.on svg { fill: var(--good); } .own.broken svg { fill: var(--bad); } .own path { stroke: var(--sl-color-black); stroke-width: 1.8; stroke-linecap: round; }
+.own.on svg { fill: var(--good); } .own.unset svg { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.2; } .own.broken svg { fill: var(--bad); } .own path { stroke: var(--sl-color-black); stroke-width: 1.8; stroke-linecap: round; }
 .check .meta .own { align-self: center; } .groups li .own { align-self: flex-start; margin-top: .1875rem !important; }
-.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem !important; font-size: .875rem; color: var(--sl-color-gray-3); } .legend > span { display: inline-flex; align-items: center; gap: .375rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem !important; font-size: .875rem; color: var(--sl-color-gray-3); } .legend { align-items: center; }
+.pill { display: inline-flex; flex-wrap: wrap; gap: .125rem .75rem; padding: .1875rem .75rem; border: 1px solid var(--rule); border-radius: 999px; font-variant-numeric: tabular-nums; }
+.pill > span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; } .pill b { color: var(--sl-color-white); }
 .check .where { color: var(--sl-color-gray-2); }
 .note { margin-top: .5rem !important; max-width: 65ch; } .note a { color: var(--sl-color-text-accent); }
 .list { margin-top: .75rem; overflow-x: auto; } .list table { margin: 0; line-height: 1.6; }

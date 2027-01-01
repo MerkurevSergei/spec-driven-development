@@ -69,10 +69,10 @@ def build() -> dict[str, Any]:
 
 
 def state(rule: str, level: str, broken: Collection[str]) -> str:
-    """The rule for the texts of the standard itself: `on`, `off`, `broken`, or nothing when no script checks it."""
+    """The rule for the texts of the standard itself: `on`, `off`, `unset`, `broken`, or nothing when nobody checks it."""
     if level == "unchecked":
         return ""
-    return "broken" if rule in broken else "on" if own.is_on(rule) else "off"
+    return "broken" if rule in broken else own.choice(rule)
 
 
 def _rule(script: str, check: Check) -> dict[str, Any]:

@@ -1,11 +1,12 @@
-"""Rules about the meaning: an agent reads the text once, the scripts remember what it said.
+"""Rules about the meaning: an agent reads the text once, a mark under the text remembers it.
 
     python -m validation.ai todo <folder or documents>
-    python -m validation.ai record <document> <fingerprint> ok|broken "<reason>"
+    python -m validation.ai record <document> <fingerprint> [<fingerprint> ...]
 
-`todo` prints the rule and every description without a record. An agent reads them and calls `record` for each one.
+`todo` prints the rule and every description without a mark. An agent reads them and calls `record` for the good ones:
+the line `<!-- проверено ИИ: 3f9a1c07be52 -->` appears under each. A bad one gets no mark: it has to be rewritten.
 `python -m validation` calls no agent: it compares fingerprints. A fingerprint changes together with the rule, the
-heading or the description, then the record is not valid and the check asks for an agent again.
+heading or the description, then the mark is not valid and the check asks for an agent again.
 """
 
 from __future__ import annotations
@@ -13,20 +14,22 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
+import tempfile
 from collections.abc import Collection, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 from validation.console import use_utf8
 from validation import javascript
-from validation.ai_records import BROKEN, RESULTS, Record, one_writer, write_records
-from validation.documents import Documents, open_documents
+from validation.documents import CODE, open_documents
 from validation.report import Report
 from validation.rules import Rule, all_rules
 from validation.settings import BY_AI, CHECK, FILE, SettingsError
 
-SHORT = 12  # signs of a fingerprint that `todo` prints
+MARK = re.compile(r"<!-- проверено ИИ: ([0-9a-f]{12}) -->")
 KINDS = {
     "document": "заголовок документа",
     "type": "заголовок типа",
@@ -42,6 +45,7 @@ class Place:
     heading: str
     description: str
     nested: tuple[str, ...]  # only for a part: its description names their common topic
+    end: int  # the number of the last line of the description
 
     @property
     def fingerprint(self) -> str:
@@ -56,26 +60,24 @@ class Place:
             *self.nested,
         ]
         text = json.dumps([" ".join(one.split()) for one in about], ensure_ascii=False)
-        return hashlib.sha256(text.encode()).hexdigest()
+        return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
-def check(text: str, document: str, records: Sequence[Record], off: Collection[str]) -> Report:
+def check(text: str, off: Collection[str]) -> Report:
     """off: rules that say nothing about this document."""
     report = Report()
     if BY_AI.keys() <= set(off):
         return report
-    own = [record for record in records if record.document == document]
-    own.sort(
-        key=lambda record: record.result == BROKEN
-    )  # two branches with different answers: a violation wins
-    known = {record.fingerprint: record for record in own}
+    marks = _marks(text)
     for place in places(text):
-        record = known.get(place.fingerprint)
-        if record is None:
+        if place.fingerprint not in marks:
             report.error(place.rule.id, f"нужна проверка ИИ: «{place.heading}»")
-        elif record.result == BROKEN:
-            report.error(place.rule.id, f"«{place.heading}»: {record.reason}")
     return report
+
+
+def _marks(text: str) -> set[str]:
+    """Without blocks of code: a mark inside them is an example."""
+    return {*MARK.findall(CODE.sub("", text))}
 
 
 def places(text: str) -> Iterator[Place]:
@@ -86,21 +88,21 @@ def places(text: str) -> Iterator[Place]:
             nested = tuple(one["nested"]) if one["kind"] == "part" else ()
             for rule in rules:
                 if one["kind"] in BY_AI[rule.id]:
-                    yield Place(rule, one["kind"], one["title"], one["description"], nested)
+                    yield Place(rule, one["kind"], one["title"], one["description"], nested, one["end"])
 
 
 def todo(paths: Sequence[Path]) -> str:
-    """The text for an agent: the rules, then the descriptions that have no valid record."""
+    """The text for an agent: the rules, then the descriptions that have no valid mark."""
     documents = open_documents(paths)
     on = {path: off for path, off in documents.at(CHECK).items() if not BY_AI.keys() <= off}
     if not on:
         return f"Проверка ИИ выключена: правила {', '.join(BY_AI)} не названы в {FILE}"
-    known = {(record.document, record.fingerprint) for record in documents.records}
+    marks = {path: _marks(documents.texts[path]) for path in on}
     found = [
         (path, place)
         for path, off in on.items()
         for place in places(documents.texts[path])
-        if place.rule.id not in off and (path, place.fingerprint) not in known
+        if place.rule.id not in off and place.fingerprint not in marks[path]
     ]
     parts = []
     for rule in dict.fromkeys(place.rule for _, place in found):
@@ -110,7 +112,7 @@ def todo(paths: Sequence[Path]) -> str:
         for path, place in found:
             if place.rule == rule:
                 lines = [
-                    f"{place.fingerprint[:SHORT]}  {_from_here(documents.root / path)}",
+                    f"{place.fingerprint}  {_from_here(documents.root / path)}",
                     f"Вид: {KINDS[place.kind]}",
                     f"Заголовок: {place.heading}",
                     f"Описание: {place.description}",
@@ -129,45 +131,57 @@ def _from_here(path: Path) -> str:
         return path.as_posix()
 
 
-def record(document: Path, fingerprint: str, result: str, reason: str) -> None:
-    """Keep the answer of an agent. Records about texts that are no longer there are dropped."""
-    reason = " ".join(reason.split())
-    if result not in RESULTS or not reason:
-        raise SettingsError(f"нужны итог ({' или '.join(RESULTS)}) и причина")
+def record(document: Path, fingerprints: Sequence[str]) -> None:
+    """Put a mark under every description that an agent has found good. Marks of old texts are removed."""
     if not document.is_file():
         raise SettingsError(f"{document}: нужен один документ .md")
-    with one_writer(open_documents([document]).root):
-        _record(open_documents([document]), document, fingerprint, result, reason)
+    open_documents([document])  # the document belongs to a specification and can be read
+    with _one_writer(document):
+        text = document.read_bytes().decode("utf-8")
+        now = {place.fingerprint: place.end for place in places(text)}
+        for one in fingerprints:
+            if one not in now:
+                raise SettingsError(
+                    f"{document}: отпечатка {one} нет: текст изменился, получите новый командой todo"
+                )
+        marks = _marks(text) | {*fingerprints}
+        lines = re.split(
+            r"(\r\n|[\r\n\u2028\u2029])", text
+        )  # a line, its end, the next line: as in js/lines.mjs
+        end = lines[1] if len(lines) > 1 else "\n"
+        examples, at = [found.span() for found in CODE.finditer(text)], 0
+        for number, line in enumerate(lines):
+            if MARK.fullmatch(line.strip()) and not any(start <= at < stop for start, stop in examples):
+                lines[number - 1] = lines[number] = ""
+            at += len(line)
+        for fingerprint, last in now.items():
+            if fingerprint in marks:
+                lines[last * 2 - 2] += f"{end}<!-- проверено ИИ: {fingerprint} -->"
+        document.write_bytes("".join(lines).encode("utf-8"))
 
 
-def _record(documents: Documents, document: Path, fingerprint: str, result: str, reason: str) -> None:
-    path = document.resolve().relative_to(documents.root).as_posix()
-    now = {place.fingerprint: place for place in places(documents.texts[path])}
-    found = [full for full in now if full.startswith(fingerprint)] if len(fingerprint) >= SHORT else []
-    if len(found) != 1:
-        raise SettingsError(
-            f"{path}: отпечатка {fingerprint} нет: текст изменился, получите новый командой todo"
-        )
-    place = now[found[0]]
-    new = Record(path, place.heading, place.rule.id, result, reason, found[0])
-    rest = [
-        one
-        for one in documents.records
-        if one.document in documents.texts
-        and (one.document != path or one.fingerprint in now)
-        and (one.document, one.fingerprint) != (path, new.fingerprint)
-    ]
-    order = [*now]
-    write_records(
-        documents.root,
-        sorted(
-            [*rest, new],
-            key=lambda one: (
-                one.document,
-                order.index(one.fingerprint) if one.document == path else 0,
-            ),
-        ),
-    )
+@contextmanager
+def _one_writer(document: Path) -> Iterator[None]:
+    """Agents can record at the same time: each one reads the document after the previous one has written it."""
+    name = hashlib.sha256(str(document.resolve()).encode()).hexdigest()[:16]
+    with open(
+        Path(tempfile.gettempdir(), f"spec-validation-{name}.lock"), "a+b"
+    ) as file:  # closed: free again
+        file.seek(0)
+        if sys.platform == "win32":
+            import msvcrt
+
+            while True:  # it gives up after ten seconds, flock waits
+                try:
+                    msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    continue
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX)
+        yield
 
 
 def main(arguments: list[str]) -> int:
@@ -175,8 +189,8 @@ def main(arguments: list[str]) -> int:
         match arguments:
             case ["todo", *paths] if paths:
                 print(todo([Path(path) for path in paths]))
-            case ["record", document, fingerprint, result, reason]:
-                record(Path(document), fingerprint, result, reason)
+            case ["record", document, *fingerprints] if fingerprints:
+                record(Path(document), fingerprints)
             case _:
                 print(__doc__.split("\n\n")[1], file=sys.stderr)
                 return 2

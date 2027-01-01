@@ -43,7 +43,7 @@ for (const lang of ['en', 'ru']) {
       t.card,
       `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} lang="${lang}" />`,
       `<Shown section="${section.id}" lang="${lang}" />`,
-      `<Legend lang="${lang}" />`,
+      `<Legend section="${section.id}" lang="${lang}" />`,
       `<Groups section="${section.id}" lang="${lang}" />`,
     ].join('\n\n'));
     for (const group of section.groups) {

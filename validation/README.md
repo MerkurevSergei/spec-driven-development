@@ -26,7 +26,7 @@ To show the settings to people, take the rules from `rules.all_rules()`: section
 
 An **error** makes the exit code 1. Every remark about the wording is a question. A **question** is for the author to answer and does not change the exit code.
 
-The meaning of a text is checked by an AI agent, and `ai_checks.json` keeps its answers: see `ai.py` and [Settings](../site/overview/en/settings.md). `choice` says `unset` about such a rule when `rules.ini` does not name it, and then the rule is off.
+The meaning of a text is checked by an AI agent, and a mark under the text keeps the answer: see `ai.py` and [Settings](../site/overview/en/settings.md). `choice` says `unset` about such a rule when `rules.ini` does not name it, and then the rule is off.
 
 Some mistakes show only when the rules run: a row that never happens, a rule that never ends. They are found in the next step, `python -m cases <folder>`.
 
