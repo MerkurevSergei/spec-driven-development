@@ -179,7 +179,7 @@ TABLES: dict[str, dict[str, str]] = {
 | A type in the document of an entity or of an external object | What the values of the type mean. Example: “Stages of a task” |
 | A method in the document of an entity or of an external object | The action of the method. If the method returns an answer, the meaning of the answer too. Example: “Raise the priority by 1 and return the new priority” |
 | A section with subsections in any other document | The common topic of the subsections. Example: “How the delivery time depends on the address and the weight of the order” |
-| Any other heading, except the title of the document | No requirements for the content |
+| Any other heading | No requirements for the content |
 """,
         "ru": """
 | Заголовок | Что указывает описание |
@@ -187,7 +187,7 @@ TABLES: dict[str, dict[str, str]] = {
 | Тип в документе сущности или внешнего объекта | Что обозначают значения типа. Пример: «Стадии задачи» |
 | Метод в документе сущности или внешнего объекта | Действие метода. Если метод возвращает ответ, то и смысл ответа. Пример: «Повысить приоритет на 1 и вернуть новый приоритет» |
 | Раздел с подразделами в другом документе | Общую тему подразделов. Пример: «Зависимость срока доставки от адреса и веса заказа» |
-| Другой заголовок, кроме заголовка документа | Требований к содержанию описания нет |
+| Другой заголовок | Требований к содержанию описания нет |
 """,
     },
     "text_no-questions": {
