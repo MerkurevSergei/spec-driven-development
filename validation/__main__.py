@@ -46,8 +46,8 @@ def check(documents: Documents) -> dict[str, Report]:
         if path in objects:
             report.add(objects[path])
         else:  # the reader of objects runs them too
-            report.add(javascript.report(text, path))
-        report.add(ai.check(text, off=checked[path]))
+            report.add(javascript.report(text, path, documents.plain))
+        report.add(ai.check(text, checked[path], documents.plain))
         reports[path] = report.without(checked[path])
     for path, text in documents.proposed.items():
         if QUESTIONS not in documents.settings.of(path).silent(CHECK):

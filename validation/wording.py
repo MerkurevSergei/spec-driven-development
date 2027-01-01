@@ -139,6 +139,7 @@ STUB = re.compile(
     r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)[^)]*\)|^(?:уточнить|дописать)\.?$",
     re.IGNORECASE,
 )
+MARK = re.compile(r"^<!-- проверено ИИ: [0-9a-f]{12} -->\r?\n?", re.MULTILINE)  # of ai.py: not a text
 FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
 OPTIONAL_TYPE = re.compile(
@@ -263,7 +264,7 @@ def check_questions(text: str, stubs: bool = False) -> Report:
 @lru_cache(maxsize=2_000)
 def _without_code(text: str) -> str:
     """Every rule about words reads this text: paragraphs in one line, no blocks of code."""
-    return FENCED.sub("", tidy(text))
+    return FENCED.sub("", tidy(MARK.sub("", text)))
 
 
 def _without_code_in(rest: Documents) -> Documents:
@@ -314,7 +315,8 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     if any(_is_personal(w) for w in words(prose)):
         report.question("text_impersonal", "форма безличная")
     if any(
-        not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+\b(?!»)", text, re.IGNORECASE)
+        not _names_thing(text[m.end() :])
+        for m in re.finditer(r"(?<!«)\bкажд[а-я]+|\bкажд[а-я]+\b(?!»)", text, re.IGNORECASE)
     ):
         report.question("text_name-after-each", "после «каждый» назвать предмет")
     for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
@@ -486,8 +488,8 @@ def _is_base(after: str) -> bool:
 
 
 def _texts(text: str) -> list[str]:
-    """Sentences outside tables and in every cell under the header."""
-    cells = [part for rows in tables_of(text) for row in rows[1:] for cell in row for part in _split(cell)]
+    """Sentences outside tables and in every cell."""
+    cells = [part for rows in tables_of(text) for row in rows for cell in row for part in _split(cell)]
     return [visible(part) for part in (*_sentences(text), *cells)]
 
 

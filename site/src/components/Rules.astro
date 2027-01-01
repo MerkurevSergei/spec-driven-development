@@ -19,9 +19,9 @@ const lists = [
 ---
 <div class="here not-content" data-pagefind-ignore>
   <span id="rules-here-name">{t.here}:</span>
-  <button type="button" class="pill" popovertarget="rules-here" aria-describedby="rules-here-name">{Object.entries(states).map(([state, ids]) => <span class:list={{ none: !ids.length }}><Own state={state} />{t.states[state]} <b>{ids.length}</b></span>)}</button>
-  <div popover id="rules-here" class="rules-here" role="dialog" aria-labelledby="rules-here-title">
-    <div class="first"><p id="rules-here-title">{t.here}</p><button type="button" popovertarget="rules-here" popovertargetaction="hide" aria-label={t.close}>✕</button></div>
+  <button type="button" class="pill" aria-haspopup="dialog" aria-describedby="rules-here-name">{Object.entries(states).map(([state, ids]) => <span class:list={{ none: !ids.length }}><Own state={state} />{t.states[state]} <b>{ids.length}</b></span>)}</button>
+  <dialog class="rules-here" aria-labelledby="rules-here-title">
+    <div class="first"><p id="rules-here-title">{t.here}</p><form method="dialog"><button aria-label={t.close}>✕</button></form></div>
     <p class="about">{t.about(states.on.length + states.off.length + states.unset.length)}</p>
     {lists.map(({ state, note, parts }, i) => <section>
       {lists[i - 1]?.state !== state && <p class="state"><Own state={state} />{t.states[state]} <b>{states[state].length}</b></p>}
@@ -29,5 +29,11 @@ const lists = [
       {parts.map((part: any) => <><p class="part">{part.title} <span>{part.rules.length}</span></p><ul>{part.rules.map((rule: any) => <li><a href={hrefOf(lang, rule.id)}>{rule[lang].title}</a></li>)}</ul></>)}
     </section>)}
     <p class="more"><a href={urlOf(`${lang === 'ru' ? 'ru/' : ''}overview/state`)}>{t.allPages}</a></p>
-  </div>
+  </dialog>
 </div>
+<script>
+  const list = document.querySelector<HTMLDialogElement>('.rules-here');
+  document.querySelector('.here .pill')?.addEventListener('click', () => list?.showModal());
+  // a click outside the panel, or on a link: the card of a rule can stand on this very page
+  list?.addEventListener('click', (event) => { if (event.target === list || (event.target as Element).closest('a')) list.close(); });
+</script>

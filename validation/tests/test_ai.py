@@ -121,6 +121,19 @@ class Ai(unittest.TestCase):
         self.record()
         self.assertTrue(self.text().endswith(example))
 
+    def test_a_mark_inside_a_line_is_an_example(self) -> None:
+        mark = f"<!-- проверено ИИ: {next(ai.places(TEXT)).fingerprint} -->"
+        self.write(f"{TEXT}\nОтметка — `{mark}`.\n")
+        self.assertEqual(self.check()[1].count("нужна проверка ИИ"), 2)
+
+    def test_old_marks_after_a_block_of_code_with_ends_of_lines_of_windows(self) -> None:
+        text = TEXT.replace("## Город", "```text\nКод\n```\n\n## Город")
+        self.write(text.replace("\n", "\r\n"))
+        self.record()
+        self.write(self.text().replace("Сроки в городе.", "Сроки по городу."))
+        self.record()
+        self.assertEqual(self.text().count("<!--"), 2)
+
     def test_the_rule_works_only_when_it_is_named(self) -> None:
         self.settings("all = check")
         code, said = self.check()

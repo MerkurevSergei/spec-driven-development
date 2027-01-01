@@ -23,7 +23,7 @@ from typing import Any
 from validation import ai
 from validation.__main__ import check
 from validation.catalog import sections
-from validation.catalog.pages import LANGUAGES, OVERVIEW, Page, pages, reasons
+from validation.catalog.pages import CHECKS, LANGUAGES, OVERVIEW, Page, pages, reasons
 from validation.console import use_utf8
 from validation.documents import Documents
 from validation.rules import all_rules
@@ -95,7 +95,7 @@ def states(language: str, texts: Sequence[Page] | None = None) -> list[State]:
 def _documents(language: str, texts: Sequence[Page]) -> Documents:
     settings = read_settings(OVERVIEW / language, [page.path for page in texts])
     kept = {page.path: page.text for page in texts if settings.of(page.path).runs(CHECK)}
-    return Documents(kept, [*kept], settings)
+    return Documents(kept, [*kept], settings, plain=True)
 
 
 def _reason(settings: Settings, why: dict[tuple[str, str], str], page: str, rule: str) -> str:
@@ -128,14 +128,16 @@ def as_json(found: Sequence[State]) -> list[dict[str, Any]]:
 def record(fingerprints: Sequence[str]) -> None:
     """Put the mark next to the description: in the document, or in sections.py for a page of the catalog."""
     left = {*fingerprints}
-    for page in (page for language in LANGUAGES for page in pages(language)):
-        for place in ai.places(page.text):
-            if place.fingerprint in left:
-                left.remove(place.fingerprint)
-                if page.file:
-                    ai.mark(page.file, [place.fingerprint])
-                else:
-                    _mark_in_catalog(place)
+    for language in LANGUAGES:
+        its = pages(language)
+        checked = _documents(language, its).texts
+        for page in (page for page in its if page.path in checked):
+            places = [one for one in ai.places(page.text, plain=True) if one.fingerprint in fingerprints]
+            left -= {place.fingerprint for place in places}
+            if page.file and places:
+                ai.mark(page.file, [place.fingerprint for place in places], plain=True)
+            for place in places if not page.file else ():
+                _mark_in_catalog(place)
     if left:
         raise SettingsError(
             f"отпечатков нет: {', '.join(sorted(left))}. Текст изменился, получите новые командой todo"
@@ -185,6 +187,8 @@ def main(arguments: Sequence[str]) -> int:
 
 
 def _check() -> int:
+    if {rule.id for rule in all_rules()} != CHECKS.keys():
+        raise SettingsError("список правил устарел: python -m validation.catalog site/src/data/checks.json")
     wrong = 0
     for language in LANGUAGES:
         found = states(language)

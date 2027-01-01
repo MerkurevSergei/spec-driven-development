@@ -40,7 +40,8 @@ for (const lang of ['en', 'ru']) {
     const all = rulesOf(section), { title, purpose } = section[lang];
     const levels = Object.fromEntries(['error', 'question', 'ai', 'unchecked'].map((level) => [level, withLevel(all, level)]));
     page(`${root}${section.id}/index`, { title, description: purpose, tableOfContents: false }, ['Groups', 'Filter', 'Shown'], [
-      `${purpose} ${t.count(all.length, section.groups.length, levels.unchecked)} [${t.howTo}](${up}#${t.howToId}).`,
+      purpose,
+      `${t.count(all.length, section.groups.length, levels.unchecked)} [${t.howTo}](${up}#${t.howToId}).`,
       `<Filter total={${all.length}} levels={${JSON.stringify(levels)}} lang="${lang}" />`,
       `<Shown section="${section.id}" lang="${lang}" />`,
       `<Groups section="${section.id}" lang="${lang}" />`,

@@ -63,14 +63,14 @@ class Place:
         return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
-def check(text: str, off: Collection[str]) -> Report:
+def check(text: str, off: Collection[str], plain: bool = False) -> Report:
     """off: rules that say nothing about this document."""
     report = Report()
     if BY_AI.keys() <= set(off):
         return report
     marks = _marks(text)
     report.looks(0, *BY_AI)
-    for place in places(text):
+    for place in places(text, plain):
         report.looks(1, place.rule.id)
         if place.fingerprint not in marks:
             report.error(place.rule.id, f"нужна проверка ИИ: «{place.heading}»")
@@ -78,14 +78,15 @@ def check(text: str, off: Collection[str]) -> Report:
 
 
 def _marks(text: str) -> set[str]:
-    """Without blocks of code: a mark inside them is an example."""
-    return {*MARK.findall(CODE.sub("", text))}
+    """Lines of their own, without blocks of code: a mark inside a text or a code is an example."""
+    found = (MARK.fullmatch(line.strip()) for line in CODE.sub("", text).split("\n"))
+    return {mark[1] for mark in found if mark}
 
 
-def places(text: str) -> Iterator[Place]:
+def places(text: str, plain: bool = False) -> Iterator[Place]:
     """Descriptions to read. An empty one is a matter of fmt_document-description and fmt_section-description."""
     rules = [rule for rule in all_rules() if rule.id in BY_AI]
-    for one in javascript.descriptions(text):
+    for one in javascript.descriptions(text, plain):
         if one["description"] and one["kind"] in KINDS:
             nested = tuple(one["nested"]) if one["kind"] == "part" else ()
             for rule in rules:
@@ -102,7 +103,7 @@ def todo(documents: Documents) -> str:
     found = [
         (path, place)
         for path, off in on.items()
-        for place in places(documents.texts[path])
+        for place in places(documents.texts[path], documents.plain)
         if place.rule.id not in off and place.fingerprint not in marks[path]
     ]
     parts = []
@@ -139,11 +140,11 @@ def record(document: Path, fingerprints: Sequence[str]) -> None:
     mark(document, fingerprints)
 
 
-def mark(document: Path, fingerprints: Sequence[str]) -> None:
+def mark(document: Path, fingerprints: Sequence[str], plain: bool = False) -> None:
     """Put a mark under every description that an agent has found good. Marks of old texts are removed."""
     with _one_writer(document):
         text = document.read_bytes().decode("utf-8")
-        now = {place.fingerprint: place.end for place in places(text)}
+        now = {place.fingerprint: place.end for place in places(text, plain)}
         for one in fingerprints:
             if one not in now:
                 raise SettingsError(

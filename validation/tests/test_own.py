@@ -130,6 +130,20 @@ class Settings(unittest.TestCase):
                     state.off.get("text_no-pronouns"), "" if "без" in said else None if said else "Причина"
                 )
 
+    def test_a_whole_document_needs_a_reason_too(self) -> None:
+        self.assertEqual(self.page("AGENTS.md").problems, [])
+        self.change("all = off  # Порядок работы участников, а не текст стандарта", "all = off")
+        self.assertIn("AGENTS.md: страница не проверена", self.page("AGENTS.md").problems)
+
+    def test_a_page_is_an_ordinary_text_with_any_heading(self) -> None:
+        text = (
+            "# Алгоритмы\n\nОписание.\n\n## Техническое соответствие\n\n### Раздел\n\nКурьер привозит его.\n"
+        )
+        self.overview.joinpath("ru", "Алгоритмы.md").write_text(text, encoding="utf-8")
+        said = "\n".join(self.page("Алгоритмы.md").problems)
+        self.assertIn("[text_no-pronouns]", said)
+        self.assertIn("[fmt_section-description]", said)
+
     def test_the_reason_stands_above_the_lines_or_in_the_line(self) -> None:
         self.rules.write_text(
             "# О файле\n\n[rules]\nall = off\n\n[A.md]\n# Две\n# строки\nx = off\ny = off  # Своя\n\nz = off\n"

@@ -13,7 +13,7 @@ const of = (kind: string) => checked.filter((page) => page.kind === kind && page
 const github = (path: string) => `https://github.com/MerkurevSergei/spec-driven-development/blob/main/${encodeURIComponent(path)}`;
 const rows = [
   { page: home, title: t.overview }, ...of('overview').map((page) => ({ page, inside: true })),
-  ...of('catalog').map((page) => ({ page, inside: page.address.includes('/') })),
+  ...of('catalog').map((page) => ({ page, inside: page.address.includes('/'), title: page.address.includes('/') ? undefined : `${t.catalog}: ${page.title}` })),
   { title: t.guides }, ...of('guide').map((page) => ({ page, inside: true })),
 ] as any[];
 const total = checked.map(counts).reduce((sum, one) => sum.map((n, i) => n + one[i]));

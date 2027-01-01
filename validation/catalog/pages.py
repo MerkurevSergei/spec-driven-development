@@ -14,6 +14,7 @@ from validation.catalog import object, wording
 from validation.catalog.model import Check
 from validation.catalog.sections import SECTIONS, Said, Section
 from validation.catalog.tables import TABLES
+from validation.documents import CODE
 from validation.settings import FILE
 
 ROOT = Path(__file__).parents[2]
@@ -111,5 +112,6 @@ def _rule(check: Check, language: str) -> str:
 
 
 def _language(text: str) -> str:
-    """A file in the root says it by its letters."""
+    """A file in the root says it by its letters. Commands and addresses are in English in any text."""
+    text = re.sub(r"<!--.*?-->|`[^`\n]+`|\]\([^)\n]*\)", "", CODE.sub("", text), flags=re.DOTALL)
     return "ru" if len(re.findall("[а-яё]", text, re.I)) > len(re.findall("[a-z]", text, re.I)) else "en"

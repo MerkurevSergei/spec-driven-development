@@ -269,6 +269,15 @@ class JavaScript(unittest.TestCase):
                     said, [f"под заголовком «{title}» нет абзаца с описанием раздела"] if title else []
                 )
 
+    def test_a_sign_of_a_comment_inside_code_hides_nothing(self) -> None:
+        below = "\n\n## Раздел\n\n### Часть\n\nТекст.\n"
+        for code in ("Знак `<!--` начинает комментарий.", "```html\n<!--\n```"):
+            with self.subTest(code=code):
+                found = [
+                    note.id for note in javascript.check(f"# Текст\n\nОписание.\n\n{code}{below}", "Текст.md")
+                ]
+                self.assertEqual(found, ["fmt_section-description"])
+
     def test_every_kind_of_document_has_a_title(self) -> None:
         for kind, text in KINDS.items():
             title = text.split("\n")[0]

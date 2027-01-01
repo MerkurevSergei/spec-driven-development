@@ -136,6 +136,8 @@ def main(arguments: list[str]) -> int:
     if len(arguments) != 1:
         print("usage: python -m validation.catalog <file>", file=sys.stderr)
         return 2
+    path = Path(arguments[0])
+    path.unlink(missing_ok=True)  # no site from an old answer
     try:
         catalog = build()
     except BadExample as error:
@@ -144,8 +146,6 @@ def main(arguments: list[str]) -> int:
     KNOWN.write_text(known_rules(catalog), encoding="utf-8")
     FILE.write_text(titles(catalog), encoding="utf-8")
     all_rules.cache_clear()
-    path = Path(arguments[0])
-    path.unlink(missing_ok=True)  # no site from an old answer
     try:  # after the names: a new rule needs them
         catalog["pages"], problems = _texts()
     except SettingsError as error:
