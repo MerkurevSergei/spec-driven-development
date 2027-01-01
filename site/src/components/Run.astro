@@ -26,7 +26,7 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
   type Remark = { level: string; text: string };
   type Answer = { key?: number; stage?: string; failed?: boolean; own: Remark[] };
   // rules in JavaScript run here at once, the others need Python
-  const inPage = import.meta.glob<(text: string, file: string) => string[]>('../../../validation/js/rules/*.mjs', { eager: true, import: 'default' });
+  const inPage = import.meta.glob<(page: { text: string; file: string }) => { places: number; remarks: string[] }>('../../../validation/js/rules/*.mjs', { eager: true, import: 'default' });
   // one Python for all the cards of the page: it starts with the first run
   let worker: Worker | undefined, stage = 'python', key = 0;
   const waiting = new Map<number, (answer: Answer) => void>(), loading = new Set<() => void>();
@@ -61,11 +61,11 @@ const words = { python: t.runPython, dictionary: t.runDictionary, changed: t.run
       const check = inPage[`../../../validation/js/rules/${this.dataset.id}.mjs`];
       // other rules say nothing about a text without a title; a fragment that starts below the title has none
       const titled = /^#\s/.test($<HTMLInputElement>('input[type=radio]:not([data-bad])').dataset.text!);
-      const noTitle = titled ? inPage['../../../validation/js/rules/fmt_document-starts-with-title.mjs'] : () => [];
+      const noTitle = titled ? inPage['../../../validation/js/rules/fmt_document-starts-with-title.mjs'] : undefined;
       let timer = 0;
       let last = 0;
       const run = () => {
-        if (check) { const [first] = [...check(area.value, path?.value ?? ''), ...noTitle(area.value, '')]; return first ? say(this.dataset.level!, brief(first, area.value), words[this.dataset.level!]) : clean(); }
+        if (check) { const page = { text: area.value, file: path?.value ?? '' }, [first] = [check, noTitle].flatMap((rule) => rule?.(page).remarks ?? []); return first ? say(this.dataset.level!, brief(first, area.value), words[this.dataset.level!]) : clean(); }
         const mine = ++last;
         loading.add(wait); wait();
         ask(this.dataset.worker!, { id: this.dataset.id, text: area.value, file: path?.value ?? '' }, ({ failed, own: [first] }) => {

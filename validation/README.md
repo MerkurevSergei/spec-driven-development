@@ -1,6 +1,8 @@
 # Validation
 
-Two scripts read a specification before the tests are generated. They only read it: nothing is executed. They read Russian text. The rules in `js/rules/` are written in JavaScript, and `javascript.py` runs them with Node.js.
+Two scripts read a specification before the tests are generated. They only read it: nothing is executed. They read Russian text.
+
+A general rule, for any document, is one file with its name in `wording/` or in `js/rules/`. All of them have the same input, a page and its neighbours, and the same output, `{places, remarks}`: how many places the rule has read and what it says. `page.py` describes both. A new file in the folder is a new rule, no list needs a change. The files in `js/rules/` are written in JavaScript, and `javascript.py` runs them with Node.js. They need no neighbours.
 
 | Script | Reads | Finds |
 |---|---|---|
@@ -36,7 +38,7 @@ A document that is not an object, next to objects, gets a remark from "Object": 
 Отправка.md: question: местоимение «его»: назвать предмет: Курьер привозит его покупателю. [text_no-pronouns]
 ```
 
-The name in brackets is the name of the check. Search for it: `wording.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py`, `names.py` and `questions.py` has the rule, `catalog/` has the example.
+The name in brackets is the name of the check. Search for it: the file of a rule about wording has its name, `wording/text_no_pronouns.py`. For "Object", one of `document.py`, `markdown.py`, `expressions.py`, `names.py` and `questions.py` has the rule, `catalog/` has the example.
 
 A project turns rules off, for all documents or for one, in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/Rule%20settings.md). `known_rules.ini` lists all the names. `rules.json` has their titles. `python -m validation.catalog` writes both, do not edit them by hand.
 

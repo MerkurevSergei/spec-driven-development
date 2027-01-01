@@ -14,10 +14,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from validation.console import use_utf8
 from validation import ai, javascript, object, wording
+from validation.console import use_utf8
 from validation.documents import Documents, open_documents
 from validation.markdown import tidy
+from validation.page import tables_of, visible
 from validation.report import Report
 from validation.settings import BY_AI, CHECK, FILE, OFF, TITLES, UNSET, Rules, SettingsError
 
@@ -38,9 +39,7 @@ def check(documents: Documents) -> dict[str, Report]:
         text = texts[path]
         rest = wording.Documents(texts={shown[p]: t for p, t in texts.items() if p != path})
         if documents.is_object(path):
-            report = wording.check_notes(notes_of(text), rest)
-            report.add(wording.check_terms(names[path], text, rest))
-            report.add(wording.check_questions(text, stubs=True))
+            report = wording.check(names[path], text, rest, notes_of(text))
         else:
             report = wording.check(names[path], text, rest)
         if path in objects:
@@ -51,7 +50,7 @@ def check(documents: Documents) -> dict[str, Report]:
         reports[path] = report.without(checked[path])
     for path, text in documents.proposed.items():
         if QUESTIONS not in documents.settings.of(path).silent(CHECK):
-            report = wording.check_questions(text, stubs=True)
+            report = wording.check(Path(path).stem, text, wording.Documents(), notes=(), only={QUESTIONS})
             reports[path] = report.as_questions()
     return reports
 
@@ -60,12 +59,12 @@ def notes_of(text: str) -> list[str]:
     """What people write in the document of an object: paragraphs and cells «Описание». Links become their text."""
     text = tidy(text)
     notes = [line.strip() for line in text.split("\n") if line.strip() and not line.startswith(("|", "#"))]
-    for rows in wording.tables_of(text):
-        titles = [wording.visible(title) for title in rows[0]]
+    for rows in tables_of(text):
+        titles = [visible(title) for title in rows[0]]
         if "Описание" in titles:
             column = titles.index("Описание")
             notes += [row[column] for row in rows[1:] if column < len(row)]
-    return [wording.visible(note) for note in notes]
+    return [visible(note) for note in notes]
 
 
 def main(arguments: list[str]) -> int:

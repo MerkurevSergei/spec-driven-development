@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from validation import wording
+from validation import javascript, wording
 from validation.__main__ import main
 from validation.catalog.fixtures import GUIDES, SPECS
 from validation.markdown import read_sections
@@ -16,6 +16,20 @@ OTHERS = wording.Documents(texts={"Справочники": GUIDES})
 
 
 class Wording(unittest.TestCase):
+    def test_every_rule_says_how_much_it_has_read(self) -> None:
+        """An empty document is not a reason to skip a rule: «nothing to read» and «has not run» are different."""
+        looked = wording.check("А", "", wording.Documents()).looked
+        self.assertEqual(looked.keys(), wording.RULES.keys())
+        self.assertEqual(
+            {rule for rule, places in looked.items() if places}, {"model_term-defined-once"}
+        )  # «А»
+        looked = javascript.report("").looked
+        self.assertEqual(looked.keys(), javascript.RULES)
+        self.assertEqual(
+            {rule for rule, places in looked.items() if places},
+            {"fmt_document-starts-with-title", "fmt_no-repeated-empty-lines"},
+        )
+
     def test_a_remark_about_the_wording_is_a_question(self) -> None:
         for sentence, question in (
             ("Сложить адрес этого.", "«этого» — назвать предмет"),
@@ -117,7 +131,9 @@ class Wording(unittest.TestCase):
         self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
 
     def asked(self, text: str, stubs: bool = False) -> list[str]:
-        found = wording.check_questions(text, stubs).questions
+        found = wording.check(
+            "А", text, wording.Documents(), () if stubs else None, only={"text_no-questions"}
+        ).questions
         return [note.text.partition(": ")[2] for note in found]
 
     def test_one_remark_or_none(self) -> None:
@@ -414,7 +430,7 @@ class CommandLine(unittest.TestCase):
             "Если вес заказа меньше 5 кг, звонит курьер. Если вес заказа < 5 кг, звонит курьер.",
         ):
             with self.subTest(text=text):
-                self.assertEqual(wording.check_notes([text], OTHERS).questions, [])
+                self.assertEqual(wording.check("А", "", OTHERS, [text]).questions, [])
 
     def test_wrong_wording_has_a_remark(self) -> None:
         for text, rule in (
@@ -448,7 +464,7 @@ class CommandLine(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(
-                    [n.id for n in wording.check_notes([text], OTHERS).questions],
+                    [n.id for n in wording.check("А", "", OTHERS, [text]).questions],
                     [rule],
                 )
 
