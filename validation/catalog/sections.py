@@ -57,19 +57,6 @@ SECTIONS = [
                 rules="fmt_document-starts-with-title fmt_document-title-matches-file fmt_document-description",
             ),
             Group(
-                "sections",
-                block=PARTS,
-                en=(
-                    "Sections",
-                    "Requirements for sections, subsections, and their order.",
-                ),
-                ru=(
-                    "Разделы",
-                    "Требования к составу и порядку разделов и подразделов.",
-                ),
-                rules="fmt_required-sections fmt_known-sections fmt_section-order fmt_known-subsections",
-            ),
-            Group(
                 "fields",
                 block=PARTS,
                 en=(
@@ -118,6 +105,19 @@ SECTIONS = [
                     "Требования к свойствам и виду документа.",
                 ),
                 rules="fmt_known-properties fmt_known-document-kind",
+            ),
+            Group(
+                "sections",
+                block=PARTS,
+                en=(
+                    "Sections",
+                    "Requirements for sections, subsections, and their order.",
+                ),
+                ru=(
+                    "Разделы",
+                    "Требования к составу и порядку разделов и подразделов.",
+                ),
+                rules="fmt_required-sections fmt_known-sections fmt_section-order fmt_known-subsections",
             ),
             Group(
                 "headings",
