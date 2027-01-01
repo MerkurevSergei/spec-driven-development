@@ -120,6 +120,22 @@ TABLES: dict[str, dict[str, str]] = {
 | С примерами | Пункт `Решения` или `Шаги`, затем пункт `Примеры` |
 """,
     },
+    "fmt_data-subsections": {
+        "en": """
+| Heading | Place | When it is needed |
+|---|---|---|
+| `## Реквизиты и инварианты` (fields and invariants) | The first section of the document, right after the description of the document | Always |
+| `### Реквизиты` (fields) | The first subsection of the section | Always |
+| `### Инварианты` (invariants) | After the subsection `Реквизиты` | If the object has invariants |
+""",
+        "ru": """
+| Заголовок | Место | Обязательность |
+|---|---|---|
+| `## Реквизиты и инварианты` | Первый раздел документа, сразу после описания документа | Обязателен |
+| `### Реквизиты` | Первый подраздел раздела | Обязателен |
+| `### Инварианты` | После подраздела `Реквизиты` | Если у объекта есть инварианты |
+""",
+    },
     "fmt_field-table-columns": {
         "en": """
 | Table | Columns | In English |
