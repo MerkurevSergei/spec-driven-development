@@ -28,8 +28,9 @@ const RUSSIAN = {
 };
 export const OVERVIEW = Object.keys(RUSSIAN);
 export const fileOf = (lang, name) => lang === 'ru' ? RUSSIAN[name] : name;
-const MARK = /\n<!-- проверено ИИ: \w+ -->/g; // see validation/ai.py: it is for the script, not for a reader
+// The mark of validation/ai.py under the lead: the lead is the description of the page too.
+const MARK = /^(# .*\n\n(?:.+\n)*?.+)\n<!-- проверено ИИ: \w+ -->/;
 export const overview = (lang, name) => {
-  const [title, lead, ...body] = fs.readFileSync(new URL(`../../overview/${lang}/${fileOf(lang, name)}.md`, import.meta.url), 'utf8').replace(MARK, '').split('\n\n');
+  const [title, lead, ...body] = fs.readFileSync(new URL(`../../overview/${lang}/${fileOf(lang, name)}.md`, import.meta.url), 'utf8').replace(MARK, '$1').split('\n\n');
   return { title: title.replace(/^# /, ''), lead, body: [lead, ...body].join('\n\n') };
 };
