@@ -1,7 +1,8 @@
 import { linesOf } from './lines.mjs';
 
 // Pictures, comments, addresses of links, «[город]: /city», and a line of links, «[English](README.md)», may stand before a description.
-const SKIPPED = /<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm;
+// Code stays as it is: «<!--» inside it is an example.
+const SKIPPED = /^ *(`{3,}|~{3,})[^`\n]*\n[\s\S]*?(?:^ *\1[`~]*[ \t\r]*$|(?![\s\S]))|`[^`\n]+`|<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm;
 const BREAK = '\uE000';
 const LINKS = /^\s*(?:\[[^\]\n]+\]\([^)\n]*\)[\s·,|/]*)+$/;
 const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~|(?:-{3,}|\*{3,}|_{3,})\s*$)/; // a block of code, a list, a table or a line «---» is not a paragraph
@@ -9,12 +10,13 @@ const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~|(?:-{3,}|
 // The sections of an object. One is enough: a document that misses the others is still about an object.
 // «Методы» and «Типы и перечисления» are not here: any text can have such a section.
 const SECTIONS = ['Реквизиты и инварианты', 'Техническое соответствие'];
-export const isObject = (headings) => headings.some(({ level, title }) => level === 2 && SECTIONS.includes(title));
+// plain: the one who asks knows that it is an ordinary text, whatever headings it has.
+export const isObject = (headings, plain = false) => !plain && headings.some(({ level, title }) => level === 2 && SECTIONS.includes(title));
 
 // The place of a description: what kind of heading it stands under. `section` is a part of an object, its name is from the standard.
 // Headings without nested ones are not here: the paragraph is the start of the text of the section, not a description.
-export function describedIn(text) {
-  const headings = headingsOf(text), inObject = isObject(headings);
+export function describedIn(text, plain) {
+  const headings = headingsOf(text), inObject = isObject(headings, plain);
   let section = '';
   return headings.flatMap((heading, i) => {
     const { level, title } = heading;
@@ -31,7 +33,7 @@ export function describedIn(text) {
 // Headings with the paragraph right under each one: [{ level, title, description, end }]. No paragraph — ''. `end`: the number of its last line.
 export function headingsOf(text) {
   // A skipped line leaves the sign BREAK, so that the lines keep their numbers.
-  const kept = text.replaceAll(BREAK, '').replace(SKIPPED, (one) => one.replace(/\r\n|[\r\n\u2028\u2029]|[^]/g, (sign) => /[\r\n\u2028\u2029]/.test(sign) ? BREAK : ''));
+  const kept = text.replaceAll(BREAK, '').replace(SKIPPED, (one) => /^ *[`~]/.test(one) ? one : one.replace(/\r\n|[\r\n\u2028\u2029]|[^]/g, (sign) => /[\r\n\u2028\u2029]/.test(sign) ? BREAK : ''));
   let number = 0;
   const lines = linesOf(kept.replace(/\[\]\([^)\n]*\)/g, '')).map(({ line, code }) => { // «[![значок](…)](…)» too
     number += line.split(BREAK).length;

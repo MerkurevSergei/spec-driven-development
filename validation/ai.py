@@ -24,7 +24,7 @@ from pathlib import Path
 
 from validation.console import use_utf8
 from validation import javascript
-from validation.documents import CODE, open_documents
+from validation.documents import CODE, Documents, open_documents
 from validation.report import Report
 from validation.rules import Rule, all_rules
 from validation.settings import BY_AI, CHECK, FILE, SettingsError
@@ -63,27 +63,30 @@ class Place:
         return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
-def check(text: str, off: Collection[str]) -> Report:
+def check(text: str, off: Collection[str], plain: bool = False) -> Report:
     """off: rules that say nothing about this document."""
     report = Report()
     if BY_AI.keys() <= set(off):
         return report
     marks = _marks(text)
-    for place in places(text):
+    report.looks(0, *BY_AI)
+    for place in places(text, plain):
+        report.looks(1, place.rule.id)
         if place.fingerprint not in marks:
             report.error(place.rule.id, f"нужна проверка ИИ: «{place.heading}»")
     return report
 
 
 def _marks(text: str) -> set[str]:
-    """Without blocks of code: a mark inside them is an example."""
-    return {*MARK.findall(CODE.sub("", text))}
+    """Lines of their own, without blocks of code: a mark inside a text or a code is an example."""
+    found = (MARK.fullmatch(line.strip()) for line in CODE.sub("", text).split("\n"))
+    return {mark[1] for mark in found if mark}
 
 
-def places(text: str) -> Iterator[Place]:
+def places(text: str, plain: bool = False) -> Iterator[Place]:
     """Descriptions to read. An empty one is a matter of fmt_document-description and fmt_section-description."""
     rules = [rule for rule in all_rules() if rule.id in BY_AI]
-    for one in javascript.descriptions(text):
+    for one in javascript.descriptions(text, plain):
         if one["description"] and one["kind"] in KINDS:
             nested = tuple(one["nested"]) if one["kind"] == "part" else ()
             for rule in rules:
@@ -91,9 +94,8 @@ def places(text: str) -> Iterator[Place]:
                     yield Place(rule, one["kind"], one["title"], one["description"], nested, one["end"])
 
 
-def todo(paths: Sequence[Path]) -> str:
+def todo(documents: Documents) -> str:
     """The text for an agent: the rules, then the descriptions that have no valid mark."""
-    documents = open_documents(paths)
     on = {path: off for path, off in documents.at(CHECK).items() if not BY_AI.keys() <= off}
     if not on:
         return f"Проверка ИИ выключена: правила {', '.join(BY_AI)} не названы в {FILE}"
@@ -101,7 +103,7 @@ def todo(paths: Sequence[Path]) -> str:
     found = [
         (path, place)
         for path, off in on.items()
-        for place in places(documents.texts[path])
+        for place in places(documents.texts[path], documents.plain)
         if place.rule.id not in off and place.fingerprint not in marks[path]
     ]
     parts = []
@@ -132,13 +134,17 @@ def _from_here(path: Path) -> str:
 
 
 def record(document: Path, fingerprints: Sequence[str]) -> None:
-    """Put a mark under every description that an agent has found good. Marks of old texts are removed."""
     if not document.is_file():
         raise SettingsError(f"{document}: нужен один документ .md")
     open_documents([document])  # the document belongs to a specification and can be read
+    mark(document, fingerprints)
+
+
+def mark(document: Path, fingerprints: Sequence[str], plain: bool = False) -> None:
+    """Put a mark under every description that an agent has found good. Marks of old texts are removed."""
     with _one_writer(document):
         text = document.read_bytes().decode("utf-8")
-        now = {place.fingerprint: place.end for place in places(text)}
+        now = {place.fingerprint: place.end for place in places(text, plain)}
         for one in fingerprints:
             if one not in now:
                 raise SettingsError(
@@ -188,7 +194,7 @@ def main(arguments: list[str]) -> int:
     try:
         match arguments:
             case ["todo", *paths] if paths:
-                print(todo([Path(path) for path in paths]))
+                print(todo(open_documents([Path(path) for path in paths])))
             case ["record", document, *fingerprints] if fingerprints:
                 record(Path(document), fingerprints)
             case _:

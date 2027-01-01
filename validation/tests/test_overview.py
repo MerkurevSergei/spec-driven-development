@@ -9,7 +9,7 @@ from validation.catalog.sections import SECTIONS
 OVERVIEW = Path(__file__).parents[2] / "site" / "overview"
 CATALOG = OVERVIEW.parent / "src" / "data" / "catalog.mjs"
 PAGES = re.findall(
-    r"^  \w+: \{ en: '([^']+)', ru: '([^']+)' \},$", CATALOG.read_text(encoding="utf-8"), re.MULTILINE
+    r"^  (?:''|\w+): \{ en: '([^']+)', ru: '([^']+)' \},$", CATALOG.read_text(encoding="utf-8"), re.MULTILINE
 )
 SITE = "https://merkurevsergei.github.io/spec-driven-development/"
 

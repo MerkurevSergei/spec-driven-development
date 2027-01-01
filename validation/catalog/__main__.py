@@ -2,6 +2,7 @@
 
 The names of all the rules go to validation/known_rules.ini: the scripts check `rules.ini` of a project by it.
 Their titles go to validation/rules.json: a project shows them to people, see validation/rules.py.
+The file for the site appears only when the texts of the standard follow their own rules, see own.py.
 """
 
 from __future__ import annotations
@@ -9,17 +10,17 @@ from __future__ import annotations
 import json
 import re
 import sys
-from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
 from validation.catalog import object, own, wording
 from validation.catalog.english import ENGLISH
-from validation.catalog.model import WHERE, BadExample, Check, Words, as_json
+from validation.catalog.model import WHERE, BadExample, Check, as_json
 from validation.catalog.tables import TABLES
-from validation.catalog.sections import SECTIONS
-from validation.rules import FILE
-from validation.settings import CHECK, KNOWN, OFF, TESTS
+from validation.catalog.sections import SECTIONS, Said
+from validation.catalog.pages import LANGUAGES
+from validation.rules import FILE, all_rules
+from validation.settings import CHECK, KNOWN, OFF, TESTS, SettingsError
 
 SCRIPTS = {
     "wording": wording.CHECKS,
@@ -41,7 +42,7 @@ def build() -> dict[str, Any]:
                 {
                     "id": group.id,
                     **_titles(group.en, group.ru),
-                    "block": group.block and dict(zip(("en", "ru"), group.block, strict=True)),
+                    "block": group.block and _titles(group.block.en, group.block.ru),
                     "checks": [rules[id] for id in group.rules.split()],
                 }
                 for group in section.groups
@@ -57,22 +58,12 @@ def build() -> dict[str, Any]:
                 *part["head"],
                 *(cell for row in part["rows"] for cell in row),
             }
-    broken = own.broken([check for checks in SCRIPTS.values() for check in checks])
-    for id, check in rules.items():
-        check["own"] = state(id, check["level"], broken)
     russian = {text for text in shown if re.search("[а-яё]", text, re.IGNORECASE)}
     if russian != set(ENGLISH):
         raise BadExample(
             f"english.py: no translation {russian - set(ENGLISH)}, not needed {set(ENGLISH) - russian}"
         )
     return {"sections": sections, "english": ENGLISH}
-
-
-def state(rule: str, level: str, broken: Collection[str]) -> str:
-    """The rule for the texts of the standard itself: `on`, `off`, `unset`, `broken`, or nothing when nobody checks it."""
-    if level == "unchecked":
-        return ""
-    return "broken" if rule in broken else own.choice(rule)
 
 
 def _rule(script: str, check: Check) -> dict[str, Any]:
@@ -83,7 +74,7 @@ def _rule(script: str, check: Check) -> dict[str, Any]:
     return page
 
 
-def _titles(en: Words, ru: Words) -> dict[str, dict[str, str]]:
+def _titles(en: Said, ru: Said) -> dict[str, dict[str, str]]:
     return {
         "en": {"title": en[0], "purpose": en[1]},
         "ru": {"title": ru[0], "purpose": ru[1]},
@@ -127,6 +118,13 @@ def titles(catalog: dict[str, Any]) -> str:
     return "[\n" + ",\n".join(json.dumps(rule, ensure_ascii=False) for rule in rules) + "\n]\n"
 
 
+def _texts() -> tuple[dict[str, Any], list[str]]:
+    """What the standard says about its own texts, by languages."""
+    found = {language: own.states(language) for language in LANGUAGES}
+    problems = [problem for states in found.values() for state in states for problem in state.problems]
+    return {language: own.as_json(states) for language, states in found.items()}, problems
+
+
 def _last_step(rule: dict[str, Any]) -> str:
     """A question stops nothing, and only objects go further than the check."""
     if rule["level"] == "unchecked":
@@ -138,16 +136,25 @@ def main(arguments: list[str]) -> int:
     if len(arguments) != 1:
         print("usage: python -m validation.catalog <file>", file=sys.stderr)
         return 2
+    path = Path(arguments[0])
+    path.unlink(missing_ok=True)  # no site from an old answer
     try:
         catalog = build()
     except BadExample as error:
         print(error, file=sys.stderr)
         return 1
-    path = Path(arguments[0])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     KNOWN.write_text(known_rules(catalog), encoding="utf-8")
     FILE.write_text(titles(catalog), encoding="utf-8")
+    all_rules.cache_clear()
+    try:  # after the names: a new rule needs them
+        catalog["pages"], problems = _texts()
+    except SettingsError as error:
+        problems = [str(error)]
+    if problems:
+        print(*problems, sep="\n", file=sys.stderr)
+        return 1
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     counts = {one["id"]: sum(len(group["checks"]) for group in one["groups"]) for one in catalog["sections"]}
     print(f"{path}: {sum(counts.values())} rules {counts}")
     return 0

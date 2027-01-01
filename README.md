@@ -3,6 +3,7 @@
 [Русский](README.ru.md)
 
 **Check the spec. Generate the tests.** The standard sets the format of a specification: tables in Markdown that the owner of the project reads without knowing the code.
+<!-- проверено ИИ: 7030343b9c66 -->
 
 1. **Write** a document for each object: fields, enums, and methods as decision tables.
 2. **Validate** it. Vague words, open lists and missing cases are reported before anything is generated.

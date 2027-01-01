@@ -1,0 +1,8 @@
+---
+// The title of Starlight and, under it, the rules that are checked on this page.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import Rules from './Rules.astro';
+const { id, locale } = Astro.locals.starlightRoute;
+---
+<Default />
+{id !== '404' && <Rules slug={id} lang={locale === 'ru' ? 'ru' : 'en'} />}

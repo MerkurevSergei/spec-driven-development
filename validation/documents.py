@@ -15,7 +15,7 @@ from validation.document import INTEGRATIONS, PROPOSED
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
 OBJECT = re.compile(r"^##[^\S\n]+Техническое соответствие[^\S\n]*$", re.MULTILINE)
-CODE = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
+CODE = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t\r]*$|\Z)", re.MULTILINE | re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,7 @@ class Documents:
     settings: Settings
     proposed: dict[str, str] = field(default_factory=dict)  # changes that are not in force: path → text
     root: Path = Path()
+    plain: bool = False  # every document is an ordinary text, whatever headings it has
 
     def at(self, step: str) -> dict[str, frozenset[str]]:
         """Documents that the step works with → rules that say nothing."""
@@ -32,7 +33,7 @@ class Documents:
         return {path: its.silent(step) for path, its in rules.items() if its.runs(step)}
 
     def is_object(self, path: str) -> bool:
-        return bool(OBJECT.search(self._text(path)))
+        return not self.plain and bool(OBJECT.search(self._text(path)))
 
     def _text(self, path: str) -> str:
         """Without blocks of code: an example inside them says nothing about the document."""

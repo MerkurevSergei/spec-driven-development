@@ -139,6 +139,7 @@ STUB = re.compile(
     r"\bTODO\b|\?\?\?|\((?:уточнить|дописать)[^)]*\)|^(?:уточнить|дописать)\.?$",
     re.IGNORECASE,
 )
+MARK = re.compile(r"^<!-- проверено ИИ: [0-9a-f]{12} -->\r?\n?", re.MULTILINE)  # of ai.py: not a text
 FENCED = re.compile(r"^ *(`{3,}|~{3,})[^`\n]*\n.*?(?:^ *\1[`~]*[ \t]*$|\Z)", re.MULTILINE | re.DOTALL)
 # «| Дата? |», «(Срок: Дата?)»: the type of a value that can be empty
 OPTIONAL_TYPE = re.compile(
@@ -160,6 +161,27 @@ DECIDED = (
     r"\b(?:решен|изменен|добавлен|обновлен|утвержден|удален|исправлен|перенесен|согласован|убран)[аоы]?\b"
 )
 HISTORY = re.compile(rf"{DECIDED}[^|]*{DATE}|{DATE}[^|]*{DECIDED}|владел(?:ец|ьца) решил")
+# What the rules read: every sentence, every line
+OF_SENTENCE = (
+    "text_sentence-length",
+    "text_each-not-all",
+    "text_name-after-each",
+    "text_no-pronouns",
+    "text_no-escape-clauses",
+    "text_closed-list",
+    "text_impersonal",
+    "text_no-absolutes",
+    "text_no-vague-words",
+    "text_exact-amount",
+    "text_exact-time",
+    "text_range-ends",
+    "text_percent-of-what",
+    "text_no-double-negation",
+    "text_exact-reference",
+    "text_full-comparison",
+    "text_measure-has-limit",
+)
+OF_LINE = ("text_no-stubs", "text_paired-marks", "text_typing-slips", "text_no-history")
 HAS_NUMBER = re.compile(r"(?:\b(?:от|до|свыше|больше|более|меньше|менее)|[<>≤≥–-])\s*\d")
 
 
@@ -215,8 +237,9 @@ def check_questions(text: str, stubs: bool = False) -> Report:
     stubs: «???» is a question too. It is for the texts where nobody looks for `text_no-stubs`.
     """
     what = "вопрос в тексте, записать ответ утверждением (текст экрана — в «ёлочках»)"
-    report = Report()
-    for line in _without_code(text).split("\n"):
+    report, lines = Report(), _without_code(text).split("\n")
+    report.looks(sum(map(bool, lines)), "text_no-questions")
+    for line in lines:
         bare = re.sub(r"`[^`]*`", _blank, line)
         for allowed in (
             INNER_QUOTE,
@@ -241,7 +264,7 @@ def check_questions(text: str, stubs: bool = False) -> Report:
 @lru_cache(maxsize=2_000)
 def _without_code(text: str) -> str:
     """Every rule about words reads this text: paragraphs in one line, no blocks of code."""
-    return FENCED.sub("", tidy(text))
+    return FENCED.sub("", tidy(MARK.sub("", text)))
 
 
 def _without_code_in(rest: Documents) -> Documents:
@@ -278,6 +301,7 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
     length = len(re.sub(r"`[^`]*`", "", text))
     text = EMPHASIS.sub("", text)
     prose, report = _prose(text), Report()
+    report.looks(1, *OF_SENTENCE)
     if length > MAX_SENTENCE:
         report.question("text_sentence-length", f"{length} знаков при пределе {MAX_SENTENCE}")
     for word in _found(TOTAL, prose):
@@ -290,7 +314,10 @@ def _wording(text: str, terms: Collection[str] = ()) -> Report:
         report.question("text_closed-list", f"открытый список «{word}»: назвать каждый случай")
     if any(_is_personal(w) for w in words(prose)):
         report.question("text_impersonal", "форма безличная")
-    if any(not _names_thing(text[m.end() :]) for m in re.finditer(r"\bкажд[а-я]+", text, re.IGNORECASE)):
+    if any(
+        not _names_thing(text[m.end() :])
+        for m in re.finditer(r"(?<!«)\bкажд[а-я]+|\bкажд[а-я]+\b(?!»)", text, re.IGNORECASE)
+    ):
         report.question("text_name-after-each", "после «каждый» назвать предмет")
     for word in _found(TOTAL_ONE, IN_TOTAL.sub(" ", prose)):
         report.question("text_no-absolutes", f"«{word}» — что именно?")
@@ -461,8 +488,8 @@ def _is_base(after: str) -> bool:
 
 
 def _texts(text: str) -> list[str]:
-    """Sentences outside tables and in every cell under the header."""
-    cells = [part for rows in tables_of(text) for row in rows[1:] for cell in row for part in _split(cell)]
+    """Sentences outside tables and in every cell."""
+    cells = [part for rows in tables_of(text) for row in rows for cell in row for part in _split(cell)]
     return [visible(part) for part in (*_sentences(text), *cells)]
 
 
@@ -491,6 +518,7 @@ def _split(line: str) -> list[str]:
 
 def _check_marks(text: str, report: Report) -> None:
     """Placeholders, paired marks, typos in marks, decision history."""
+    report.looks(sum(map(bool, text.split("\n"))), *OF_LINE)
     for line in text.split("\n"):
         start = line.strip()[:60]
         line = LINK_ADDRESS.sub(lambda link: "]" if link[0][0] == "]" else "`", line)
@@ -555,6 +583,7 @@ def _check_definitions(name: str, text: str, report: Report) -> None:
     first = next(iter(_sentences(BEFORE_DESCRIPTION.sub("", text))), "")
     first = re.sub(rf"^[*_]*{re.escape(name)}[*_]* — ", "", first, flags=re.IGNORECASE)
     lines = [line for line in (first, *text.split("\n")) if DEFINITION.match(line)]
+    report.looks(len(lines) or 1, "model_definition-says-what")
     if any(map(_only_denies, (first, *(line.partition(" — ")[2] for line in lines)))):
         report.question(
             "model_definition-says-what",
@@ -577,6 +606,8 @@ def bold_names(text: str) -> list[str]:
 def _check_concepts(name: str, text: str, rest: Documents, report: Report) -> None:
     """A term is defined in one document and used somewhere."""
     own = [*dict.fromkeys(term for term in bold_names(text) if term.lower() != name.lower())]
+    report.looks(len(own) + 1, "model_term-defined-once")
+    report.looks(len(own), "model_term-is-used")
     for other, other_text in rest.texts.items():
         defined = {term.lower() for term in bold_names(other_text)}
         for term in [
@@ -601,6 +632,7 @@ def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, rep
     """A short form is explained once in the folder: «Пункт выдачи (ПВЗ)», «(далее — ПВЗ)», «**ПВЗ** — …» or
     a row of a table, «| ПВЗ | Пункт выдачи заказов |»."""
     everything = "\n".join([text, *rest.texts.values()])
+    report.looks(0, "model_short-forms-explained")
     for word in dict.fromkeys(SHORT_FORM.findall(QUOTED.sub(" ", " . ".join(sentences)))):
         explained = (
             rf"\((?:далее\s*[—–-]?\s*)?\**{word}\**\)|(?m:(?:^[^а-яёa-z\n]*|[(.!?;:]\s*\**)\b{word}\**\s—)"
@@ -609,6 +641,7 @@ def _check_short_forms(sentences: Iterable[str], text: str, rest: Documents, rep
         )
         if in_dictionary(word) or KNOWN_FORM.fullmatch(word):
             continue
+        report.looks(1, "model_short-forms-explained")
         if not re.search(explained, everything):
             report.question("model_short-forms-explained", f"«{word}» — как читается полностью?")
 
@@ -620,6 +653,7 @@ def _unquoted(text: str) -> str:
 def _check_repeats(text: str, rest: Documents, report: Report) -> None:
     """No equal sentences."""
     mine = Counter(_bare(s) for s in _long(text))
+    report.looks(len(mine), "text_no-repeats")
     for sentence, count in mine.items():
         if count > 1:
             report.question("text_no-repeats", f"повтор: {sentence[:60]}")
@@ -642,6 +676,7 @@ def _check_spelling(text: str, rest: Documents, report: Report) -> None:
     starts a sentence and stands nowhere else: the others are names."""
     known = {w for each in (*rest.texts.values(), *rest.names) for w in words(each)}
     texts = _texts(text)
+    report.looks(len(texts), "text_spelling")
     for first in [m[0] for m in map(re.compile(r"[А-ЯЁ][а-яё]{2,}(?![\w-])").match, texts) if m]:
         if len(re.findall(rf"\b{first}\b", text)) == 1:
             texts.append(first.lower())

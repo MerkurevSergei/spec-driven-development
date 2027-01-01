@@ -30,7 +30,7 @@ class Ai(unittest.TestCase):
         self.settings(f"all = off\n{PURPOSE} = check\n{RULE} = check")
 
     def write(self, text: str) -> None:
-        self.document.write_text(text, encoding="utf-8")
+        self.document.write_bytes(text.encode("utf-8"))  # Windows keeps the ends of lines
 
     def settings(self, rules: str) -> None:
         (self.folder / "rules.ini").write_text(f"[rules]\n{rules}\n", encoding="utf-8")
@@ -120,6 +120,19 @@ class Ai(unittest.TestCase):
         self.assertEqual(self.check()[1].count("нужна проверка ИИ"), 2)
         self.record()
         self.assertTrue(self.text().endswith(example))
+
+    def test_a_mark_inside_a_line_is_an_example(self) -> None:
+        mark = f"<!-- проверено ИИ: {next(ai.places(TEXT)).fingerprint} -->"
+        self.write(f"{TEXT}\nОтметка — `{mark}`.\n")
+        self.assertEqual(self.check()[1].count("нужна проверка ИИ"), 2)
+
+    def test_old_marks_after_a_block_of_code_with_ends_of_lines_of_windows(self) -> None:
+        text = TEXT.replace("## Город", "```text\nКод\n```\n\n## Город")
+        self.write(text.replace("\n", "\r\n"))
+        self.record()
+        self.write(self.text().replace("Сроки в городе.", "Сроки по городу."))
+        self.record()
+        self.assertEqual(self.text().count("<!--"), 2)
 
     def test_the_rule_works_only_when_it_is_named(self) -> None:
         self.settings("all = check")

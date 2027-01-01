@@ -23,6 +23,14 @@ class Note:
 class Report:
     errors: list[Note] = field(default_factory=list)
     questions: list[Note] = field(default_factory=list)
+    looked: dict[str, int] = field(
+        default_factory=dict
+    )  # rule → how many places it has read; no rule — it has not run
+
+    def looks(self, places: int, *rules: str) -> None:
+        """A rule says that it has run, even when it has nothing to read or to say."""
+        for rule in rules:
+            self.looked[rule] = self.looked.get(rule, 0) + places
 
     def error(self, id: str, text: str) -> None:
         self.errors.append(Note(id, text))
@@ -34,13 +42,18 @@ class Report:
         """Take the notes of another report and say what they are about."""
         self.errors += _around(other.errors, before, after)
         self.questions += _around(other.questions, before, after)
+        for rule, places in other.looked.items():
+            self.looks(places, rule)
 
     def without(self, silent: frozenset[str]) -> Report:
         """The report when these rules are off."""
-        return Report(*([n for n in notes if n.id not in silent] for notes in (self.errors, self.questions)))
+        errors, questions = (
+            [n for n in notes if n.id not in silent] for notes in (self.errors, self.questions)
+        )
+        return Report(errors, questions, {rule: n for rule, n in self.looked.items() if rule not in silent})
 
     def as_questions(self) -> Report:
-        return Report(questions=self.errors + self.questions)
+        return Report(questions=self.errors + self.questions, looked=self.looked)
 
 
 def _around(notes: Iterable[Note], before: str, after: str) -> list[Note]:

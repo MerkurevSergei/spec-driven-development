@@ -1,0 +1,30 @@
+---
+// Every text of the standard and the numbers of its rules, as the check has counted them.
+import { OVERVIEW, pages, urlOf } from '../data/catalog.mjs';
+import { T } from '../data/words.mjs';
+const { lang = 'en' } = Astro.props;
+const t = (T as any)[lang];
+const all = (pages as any)[lang] as any[];
+const checked = all.filter((page) => !page.skipped), skipped = all.filter((page) => page.skipped);
+const home = checked.find((page) => page.slug === (lang === 'ru' ? 'ru' : ''));
+const counts = (page: any) => [page.on.length, Object.keys(page.off).length, page.unset.length];
+const order = (page: any) => OVERVIEW.findIndex((name) => page.slug?.endsWith(`overview/${name}`));
+const of = (kind: string) => checked.filter((page) => page.kind === kind && page !== home).sort((a, b) => order(a) - order(b));
+const github = (path: string) => `https://github.com/MerkurevSergei/spec-driven-development/blob/main/${encodeURIComponent(path)}`;
+const rows = [
+  { page: home, title: t.overview }, ...of('overview').map((page) => ({ page, inside: true })),
+  ...of('catalog').map((page) => ({ page, inside: page.address.includes('/'), title: page.address.includes('/') ? undefined : `${t.catalog}: ${page.title}` })),
+  { title: t.guides }, ...of('guide').map((page) => ({ page, inside: true })),
+] as any[];
+const total = checked.map(counts).reduce((sum, one) => sum.map((n, i) => n + one[i]));
+---
+<div class="pages not-content">
+  <table>
+    <thead><tr><th scope="col">{t.page}</th>{['on', 'off', 'unset'].map((state) => <th scope="col" class="n">{t.columns[state]}</th>)}</tr></thead>
+    <tbody>{rows.map(({ page, title, inside }) => page
+      ? <tr class:list={{ group: !inside }}><th scope="row"><a href={page.slug === undefined ? github(page.path) : urlOf(page.slug)}>{title ?? page.title}</a></th>{counts(page).map((n, i) => <td class:list={['n', { none: !n, bad: n && i === 2 }]}>{n}</td>)}</tr>
+      : <tr class="group"><th scope="rowgroup" colspan="4">{title}</th></tr>)}</tbody>
+    <tfoot><tr><th scope="row">{t.total(checked.length)}</th>{total.map((n) => <td class:list={['n', { none: !n }]}>{n}</td>)}</tr></tfoot>
+  </table>
+  {skipped.length > 0 && <><p>{t.notChecked}:</p><ul>{skipped.map((page) => <li><a href={github(page.path)}>{page.path}</a>: {page.skipped}</li>)}</ul></>}
+</div>

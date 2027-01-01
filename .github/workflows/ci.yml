@@ -35,7 +35,7 @@ jobs:
           python -m venv /tmp/package && /tmp/package/bin/pip install '.[node]'
           cd пример && PATH= /tmp/package/bin/python -m validation спеки
 
-  # A red job here does not stop the site: the site shows which rules are broken.
+  # The job "site" makes the same check and stops. This one says it by its name.
   texts-of-the-standard:
     runs-on: ubuntu-latest
     steps:

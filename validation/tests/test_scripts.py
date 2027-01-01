@@ -26,6 +26,25 @@ class Wording(unittest.TestCase):
                 self.assertEqual(report.errors, [])
                 self.assertTrue(any(question in q.text for q in report.questions), report.questions)
 
+    def test_a_word_in_quotes_is_named_and_not_used(self) -> None:
+        for text, asked in (
+            ("После «каждый» указан предмет.", False),
+            ("Показать «Курьер звонит каждому».", True),
+            ("Курьер звонит каждому.", True),
+        ):
+            with self.subTest(text=text):
+                found = {q.id for q in wording.check("Возврат", text, OTHERS).questions}
+                self.assertEqual("text_name-after-each" in found, asked)
+
+    def test_a_header_of_a_table_is_a_text(self) -> None:
+        text = "Порядок возврата.\n\n| Его название | Адрес |\n|---|---|\n| Склад | Минск |\n"
+        self.assertIn("text_no-pronouns", {q.id for q in wording.check("Возврат", text, OTHERS).questions})
+
+    def test_a_mark_of_an_agent_is_not_a_text(self) -> None:
+        said = "Порядок возврата заказа на склад магазина после отмены доставки курьером."
+        text = f"# Возврат\n\n{said}\n<!-- проверено ИИ: 3f9a1c07be52 -->\n\n{said}\n"
+        self.assertIn("text_no-repeats", {q.id for q in wording.check("Возврат", text, OTHERS).questions})
+
     def test_questions(self) -> None:
         for text, asked in (
             ("Кто платит за доставку?", True),

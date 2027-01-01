@@ -1,0 +1,26 @@
+---
+// Every rule that is off somewhere. The rules with the same reason and the same pages share a row.
+import { hrefOf, pages, find, urlOf } from '../data/catalog.mjs';
+import { T } from '../data/words.mjs';
+const { lang = 'en' } = Astro.props;
+const t = (T as any)[lang];
+const checked = ((pages as any)[lang] as any[]).filter((page) => !page.skipped);
+const rows = new Map<string, any>();
+for (const id of new Set(checked.flatMap((page) => Object.keys(page.off)))) {
+  for (const why of new Set(checked.map((page) => page.off[id]).filter(Boolean))) {
+    const where = checked.filter((page) => page.off[id] === why), key = JSON.stringify([why, where.map((page) => page.path)]);
+    rows.set(key, { why, where, rules: [...(rows.get(key)?.rules ?? []), id] });
+  }
+}
+const list = [...rows.values()].sort((a, b) => b.where.length - a.where.length);
+---
+<div class="pages off not-content">
+  <table>
+    <thead><tr><th scope="col">{t.rule}</th><th scope="col">{t.whereOff}</th><th scope="col">{t.why}</th></tr></thead>
+    <tbody>{list.map(({ why, where, rules }) => <tr>
+      <td data-name={t.rule}><ul>{rules.map((id: string) => <li><a href={hrefOf(lang, id)}>{(find(id) as any)[lang].title}</a></li>)}</ul></td>
+      <td data-name={t.whereOff}>{where.length === checked.length ? t.everywhere : where.map((page: any, i: number) => <>{i > 0 && ', '}{page.slug === undefined ? page.path : <a href={urlOf(page.slug)}>{page.title}</a>}</>)}</td>
+      <td data-name={t.why}>{why}</td>
+    </tr>)}</tbody>
+  </table>
+</div>

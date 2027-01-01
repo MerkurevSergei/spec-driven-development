@@ -3,8 +3,8 @@ import { describedIn } from '../description.mjs';
 const SEAM = '\u2063'; // an invisible sign between joined words, no text has it
 
 // The description under a heading does not start with the name from this heading.
-export default function check(text) {
-  return describedIn(text).flatMap(({ kind, title, description }) => {
+export default function check(text, file, ordinary) {
+  return describedIn(text, ordinary).flatMap(({ kind, title, description }) => {
     const isMethod = kind === 'method';
     const name = plain(title).replace(/^\d+(?:\.\d+)*[.)]?\s+(?=\p{Lu})/u, '').replace(isMethod ? /\(.*$/ : /$/, '').trim();
     if (!name) return [];
@@ -18,6 +18,8 @@ export default function check(text) {
     return new RegExp(`^${words}${end}`, 'iu').test(apart(said)) ? repeats : [];
   });
 }
+
+export const places = (text, ordinary) => describedIn(text, ordinary).filter(({ description }) => description).length;
 
 function plain(text) {
   return text.normalize('NFC').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`«»"]/g, '').trim();
