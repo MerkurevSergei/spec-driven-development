@@ -162,6 +162,6 @@ h1 { text-wrap: balance; }
 .sl-markdown-content .sl-heading-wrapper { line-height: 1.4; } .sl-heading-wrapper.level-h2 { font-size: 1.25rem; } .sl-heading-wrapper.level-h3 { font-size: 1.0625rem; }
 /* Narrow screens: numbers need little room, a rule that is off becomes a card. */
 @media (max-width: 40rem) {
-  .pages .n { width: auto; padding-inline: .375rem; } .pages thead .n { font-size: .75rem; } .pages tbody tr:not(.group) th { padding-inline-start: .75rem; overflow-wrap: anywhere; }
+  .pages .n { width: auto; padding-inline: .1875rem; } .pages thead .n { font-size: .75rem; } .pages .n:last-child { padding-inline-end: 0; } .pages tr > th:first-child { padding-inline-end: 0; } .pages tbody tr:not(.group) th { padding-inline-start: .75rem; overflow-wrap: anywhere; }
   .off thead { display: none; } .off :is(tr, td) { display: block; } .off td { padding: 0; border: 0; } .off tr { padding: .75rem 0; border-bottom: 1px solid var(--rule); } .off td + td { margin-top: .375rem; } .off td::before { content: attr(data-name); display: block; font-size: .8125rem; color: var(--sl-color-gray-3); }
 }
