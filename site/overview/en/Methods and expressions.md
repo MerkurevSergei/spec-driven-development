@@ -1,6 +1,7 @@
 # Methods and expressions
 
 The notation of methods, tables, and expressions, which the author of a specification uses to describe the behavior of an object.
+<!-- проверено ИИ: 39910602cd61 -->
 
 A method describes the observable behavior of an object. The code decides how it works inside.
 

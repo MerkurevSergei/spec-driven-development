@@ -26,7 +26,7 @@ To show the settings to people, take the rules from `rules.all_rules()`: section
 
 An **error** makes the exit code 1. Every remark about the wording is a question. A **question** is for the author to answer and does not change the exit code.
 
-The meaning of a text is checked by an AI agent, and a mark under the text keeps the answer: see `ai.py` and [Settings](../site/overview/en/settings.md). `choice` says `unset` about such a rule when `rules.ini` does not name it, and then the rule is off.
+The meaning of a text is checked by an AI agent, and a mark under the text keeps the answer: see `ai.py` and [Settings](../site/overview/en/Rule%20settings.md). `choice` says `unset` about such a rule when `rules.ini` does not name it, and then the rule is off.
 
 Some mistakes show only when the rules run: a row that never happens, a rule that never ends. They are found in the next step, `python -m cases <folder>`.
 
@@ -38,7 +38,7 @@ A document that is not an object, next to objects, gets a remark from "Object": 
 
 The name in brackets is the name of the check. Search for it: `wording.py` or, for "Object", one of `document.py`, `markdown.py`, `expressions.py`, `names.py` and `questions.py` has the rule, `catalog/` has the example.
 
-A project turns rules off, for all documents or for one, in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/settings.md). `known_rules.ini` lists all the names. `rules.json` has their titles. `python -m validation.catalog` writes both, do not edit them by hand.
+A project turns rules off, for all documents or for one, in `rules.ini` in the folder of its specifications: see [Settings](../site/overview/en/Rule%20settings.md). `known_rules.ini` lists all the names. `rules.json` has their titles. `python -m validation.catalog` writes both, do not edit them by hand.
 
 Every check, with a bad and a good example, is in the [catalog](https://merkurevsergei.github.io/spec-driven-development/). Its source is `catalog/`, and `catalog/sections.py` says where each rule stands: by the question that it answers, not by the script. The tests run every example, so an example can't disagree with its script. The marks Check, Cases and Tests come from the same run: `catalog/steps.py` sends every good example through the three steps.
 
