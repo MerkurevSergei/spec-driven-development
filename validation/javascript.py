@@ -34,8 +34,12 @@ def report(text: str, file: str = "", plain: bool = False) -> Report:
     """The remarks and how many places every rule has read. plain: an ordinary text, whatever headings it has."""
     if sys.platform == "emscripten":  # Python in the browser: the page runs these rules without it
         return Report()
-    answer = _ask({"text": text, "file": file, "plain": plain})
-    return Report([Note(id, said) for id, said in answer["remarks"]], looked=answer["looked"])
+    found = Report()
+    for rule, answer in _ask({"text": text, "file": file, "plain": plain}).items():
+        found.looks(answer["places"], rule)
+        for remark in answer["remarks"]:
+            found.error(rule, remark)
+    return found
 
 
 def descriptions(text: str, plain: bool = False) -> list[dict[str, Any]]:

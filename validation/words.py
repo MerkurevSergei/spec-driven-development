@@ -10,7 +10,7 @@ One word can have several readings («том» is "volume" and also a form of "t
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from functools import cache, lru_cache
 from typing import Any
@@ -104,3 +104,9 @@ def names_in(text: str, names: Iterable[str]) -> list[str]:
 
 def mentions(text: str, name: str) -> bool:
     return bool(names_in(text, [name]))
+
+
+def is_lemma(word: str, lemmas: Collection[str]) -> bool:
+    if "данный" in lemmas and re.fullmatch(r"данн(?:ый|ая|ое|ого|ой|ому|ую|ом)", word):
+        return True  # a form of «дать» too; «данным» is often «данные»
+    return every(word, lambda p: p.lemma in lemmas)

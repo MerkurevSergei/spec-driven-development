@@ -117,7 +117,9 @@ class Wording(unittest.TestCase):
         self.assertEqual(self.asked("Кто платит???", stubs=True), ["Кто платит?"])
 
     def asked(self, text: str, stubs: bool = False) -> list[str]:
-        found = wording.check_questions(text, stubs).questions
+        found = wording.check(
+            "А", text, wording.Documents(), () if stubs else None, only={"text_no-questions"}
+        ).questions
         return [note.text.partition(": ")[2] for note in found]
 
     def test_one_remark_or_none(self) -> None:
@@ -414,7 +416,7 @@ class CommandLine(unittest.TestCase):
             "Если вес заказа меньше 5 кг, звонит курьер. Если вес заказа < 5 кг, звонит курьер.",
         ):
             with self.subTest(text=text):
-                self.assertEqual(wording.check_notes([text], OTHERS).questions, [])
+                self.assertEqual(wording.check("А", "", OTHERS, [text]).questions, [])
 
     def test_wrong_wording_has_a_remark(self) -> None:
         for text, rule in (
@@ -448,7 +450,7 @@ class CommandLine(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(
-                    [n.id for n in wording.check_notes([text], OTHERS).questions],
+                    [n.id for n in wording.check("А", "", OTHERS, [text]).questions],
                     [rule],
                 )
 

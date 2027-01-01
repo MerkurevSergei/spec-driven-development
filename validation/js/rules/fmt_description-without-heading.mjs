@@ -3,8 +3,9 @@ import { describedIn } from '../description.mjs';
 const SEAM = '\u2063'; // an invisible sign between joined words, no text has it
 
 // The description under a heading does not start with the name from this heading.
-export default function check(text, file, ordinary) {
-  return describedIn(text, ordinary).flatMap(({ kind, title, description }) => {
+export default function check(page) {
+  const described = describedIn(page.text, page.plain).filter(({ description }) => description);
+  const remarks = described.flatMap(({ kind, title, description }) => {
     const isMethod = kind === 'method';
     const name = plain(title).replace(/^\d+(?:\.\d+)*[.)]?\s+(?=\p{Lu})/u, '').replace(isMethod ? /\(.*$/ : /$/, '').trim();
     if (!name) return [];
@@ -17,9 +18,8 @@ export default function check(text, file, ordinary) {
     const end = isMethod ? '(?:\\(|\\s*(?:\\(\\s*\\)|[—–:]|[-‑](?![\\p{L}\\p{N}])))' : `(?![${SEAM}‑-]?[\\p{L}\\p{N}])`; // «‑» does not break a line
     return new RegExp(`^${words}${end}`, 'iu').test(apart(said)) ? repeats : [];
   });
+  return { places: described.length, remarks };
 }
-
-export const places = (text, ordinary) => describedIn(text, ordinary).filter(({ description }) => description).length;
 
 function plain(text) {
   return text.normalize('NFC').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`«»"]/g, '').trim();
