@@ -32,7 +32,10 @@ ALL = "all"
 OFF, CHECK, CASES, TESTS = WORDS = ("off", "check", "cases", "tests")
 ON, UNSET = "on", "unset"
 # Only a reader who understands the text can check these. `all` does not turn them on: a project decides to call an agent.
-BY_AI = frozenset({"fmt_description-fits-heading"})
+BY_AI: Mapping[str, Collection[str]] = {  # rule → kinds of headings from js/description.mjs
+    "fmt_document-description-states-purpose": ("document",),
+    "fmt_description-fits-heading": ("type", "method", "part"),
+}
 TITLES = {CHECK: "Проверка", CASES: "Случаи", TESTS: "Тесты"}
 
 

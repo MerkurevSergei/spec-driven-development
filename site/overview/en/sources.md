@@ -24,6 +24,7 @@ This page names the published works behind the standard. The wording of the rule
 | Choice of input data for tests | ISTQB | Values at a boundary and next to it, a separate test for every row of a decision table | Similar |
 | [Data and calls](https://merkurevsergei.github.io/spec-driven-development/data/names/) | — | A comparison of every name with the described fields and methods | Own design |
 | [Examples in a specification](https://merkurevsergei.github.io/spec-driven-development/examples/correctness/) | — | A comparison of an example with the result of the rules | Own design |
+| [Description of a document](https://merkurevsergei.github.io/spec-driven-development/format/document-start/) | GOST 7.9-95, RFC 7322 | A short description of a document gives the subject and the purpose. The purpose is required for every document: this is our own decision | Taken |
 | [Description under a heading](https://merkurevsergei.github.io/spec-driven-development/format/headings/) | Standard Readme, DITA, Aggregate Design Canvas, Google, Oracle, OpenStack, PEP 257 | The first paragraph after a name is a short description. What it says depends on the kind of the heading. A document, a section with subsections, and a type must have it, for a method it is recommended | Taken |
 | [Empty cells of a table](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | Broman, Woo | No empty cells, one sign marks a missing value | Similar |
 | [Tables and the expression language](https://merkurevsergei.github.io/spec-driven-development/format/tables/) | — | The set of columns, the notation, the order of operations | Own design |
@@ -77,6 +78,8 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 | [OpenStack. Headings](https://docs.openstack.org/doc-contrib-guide/writing-style/headings.html) | Text between two headings |
 | [ISO. Hanging paragraph](https://helpdesk-docs.iso.org/article/714-hanging-paragraph) | A difference: ISO forbids text before the first subsection, so that a reference to the section is unambiguous. The standard requires a description there |
 | [PEP 257. Docstring Conventions](https://peps.python.org/pep-0257/) | The section “What is a Docstring?” |
+| GOST 7.9-95, informative abstract and indicative abstract, in Russian | Clauses 3.2 and 6.1 |
+| [RFC 7322. RFC Style Guide](https://www.rfc-editor.org/rfc/rfc7322) | Section 4.3 “Abstract” |
 | [Broman, Woo. Data Organization in Spreadsheets](https://kbroman.org/dataorg/pages/no_empty_cells.html) | The page about empty cells |
 | [Harel et al. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | The introduction and sections 1–2 |
 | [Mroczek, Ligęza. A Note on BPMN Analysis](https://doi.org/10.15439/2014F185) | The whole paper |

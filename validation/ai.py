@@ -28,11 +28,10 @@ from validation.settings import BY_AI, CHECK, FILE, SettingsError
 
 SHORT = 12  # signs of a fingerprint that `todo` prints
 KINDS = {
-    "object": "заголовок документа сущности или внешнего объекта",
-    "document": "заголовок другого документа",
+    "document": "заголовок документа",
     "type": "заголовок типа",
     "method": "заголовок метода",
-    "part": "заголовок с вложенными заголовками",
+    "part": "заголовок раздела с подразделами",
 }
 
 
@@ -63,7 +62,7 @@ class Place:
 def check(text: str, document: str, records: Sequence[Record], off: Collection[str]) -> Report:
     """off: rules that say nothing about this document."""
     report = Report()
-    if BY_AI <= set(off):
+    if BY_AI.keys() <= set(off):
         return report
     own = [record for record in records if record.document == document]
     own.sort(
@@ -86,15 +85,16 @@ def places(text: str) -> Iterator[Place]:
         if one["description"] and one["kind"] in KINDS:
             nested = tuple(one["nested"]) if one["kind"] == "part" else ()
             for rule in rules:
-                yield Place(rule, one["kind"], one["title"], one["description"], nested)
+                if one["kind"] in BY_AI[rule.id]:
+                    yield Place(rule, one["kind"], one["title"], one["description"], nested)
 
 
 def todo(paths: Sequence[Path]) -> str:
     """The text for an agent: the rules, then the descriptions that have no valid record."""
     documents = open_documents(paths)
-    on = {path: off for path, off in documents.at(CHECK).items() if not BY_AI <= off}
+    on = {path: off for path, off in documents.at(CHECK).items() if not BY_AI.keys() <= off}
     if not on:
-        return f"Проверка ИИ выключена: правила {', '.join(sorted(BY_AI))} нет в {FILE}"
+        return f"Проверка ИИ выключена: правила {', '.join(BY_AI)} не названы в {FILE}"
     known = {(record.document, record.fingerprint) for record in documents.records}
     found = [
         (path, place)

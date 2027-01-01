@@ -63,7 +63,7 @@ A step takes a document if at least one of its rules reaches the step. If there 
 
 ## Checks by AI
 
-The rule `fmt_description-fits-heading` is about the meaning of the text, so a script does not check it. An AI agent reads the description and records the result in the file `ai_checks.json` next to `rules.ini`. A record holds the result, the reason, and a fingerprint: a code computed from the text of the rule, the heading, and the description. For a section, the fingerprint covers the nested headings too.
+The rules `fmt_document-description-states-purpose` and `fmt_description-fits-heading` are about the meaning of the text, so a script does not check them. An AI agent reads the description and records the result in the file `ai_checks.json` next to `rules.ini`. A record holds the result, the reason, and a fingerprint: a code computed from the text of the rule, the heading, and the description. For a section, the fingerprint covers the nested headings too.
 
 The command `python -m validation` calls no AI, it only compares fingerprints.
 
