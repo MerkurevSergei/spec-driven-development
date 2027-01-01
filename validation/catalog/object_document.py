@@ -365,11 +365,11 @@ CHECKS = [
         "fmt_section-order",
         en=(
             "The order of sections follows the standard",
-            "The order: data, methods, types, technical part.",
+            "The order: «Реквизиты и инварианты» (fields and invariants), «Методы» (methods), «Типы и перечисления» (types and enums), «Техническое соответствие» (technical part).",
         ),
         ru=(
             "Порядок разделов соответствует стандарту",
-            "Порядок: данные, методы, типы, техническая часть.",
+            "Порядок: «Реквизиты и инварианты», «Методы», «Типы и перечисления», «Техническое соответствие».",
         ),
         example=Example(
             file="Задача.md",
