@@ -1,9 +1,9 @@
 ---
 import { STEPS } from '../data/catalog.mjs';
 import { T } from '../data/words.mjs';
-const { steps, lang = 'en' } = Astro.props;
+const { steps, ai = false, lang = 'en' } = Astro.props; // ai: an agent makes the check, not a script
 const t = (T as any)[lang];
 ---
 <ul class="steps not-content" aria-label={t.stepsLabel}>{STEPS.map((s: string) => (
-  <li class={steps.includes(s) ? 'on' : 'off'}>{t.steps[s]} <span aria-hidden="true">{steps.includes(s) ? '✓' : '—'}</span><span class="sr-only">{steps.includes(s) ? t.stepOn : t.stepOff}</span></li>
+  <li class={steps.includes(s) ? 'on' : 'off'}>{ai && s === 'check' ? t.ai : t.steps[s]} <span aria-hidden="true">{steps.includes(s) ? '✓' : '—'}</span><span class="sr-only">{steps.includes(s) ? t.stepOn : t.stepOff}</span></li>
 ))}</ul>
