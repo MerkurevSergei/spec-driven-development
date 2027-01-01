@@ -180,11 +180,11 @@ CHECKS = [
         where="any",
         en=(
             "The description of a document states the subject and the purpose",
-            "The subject is the object or the question that the document is about. The purpose is the function of the subject or of the document, or the aim that it is used for. Only the kind, the properties, or the parts of the subject are not enough.",
+            "The description of a document has a subject and a purpose: what the document is about, and what the subject or the document is for.",
         ),
         ru=(
             "В описании документа указаны предмет и назначение",
-            "Предмет — объект или вопрос, которому посвящён документ. Назначение — функция или цель применения предмета либо документа. Сведений только о виде, свойствах или составе недостаточно.",
+            "Описание документа содержит предмет и назначение: чему посвящён документ и для чего служит предмет или документ.",
         ),
         example=Example(
             run=check_text,
