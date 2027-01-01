@@ -1,6 +1,7 @@
 # Sources
 
-The published works by which a reader checks where the sections and the rules of the standard come from.
+The published works that a reader uses to check where the sections and the rules of the standard come from.
+<!-- проверено ИИ: 09af07955d2a -->
 
 This page names the published works behind the standard. The wording of the rules, the examples and the scripts are written separately for it.
 

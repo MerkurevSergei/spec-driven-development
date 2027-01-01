@@ -1,6 +1,7 @@
 # Types and constraints
 
 The notation of types, constraints, and invariants, which the author of a specification uses to describe the data of an object.
+<!-- проверено ИИ: c6a2f288988e -->
 
 A type defines how a value is stored. Constraints and invariants define which values are allowed.
 
@@ -14,7 +15,7 @@ A type defines how a value is stored. Constraints and invariants define which va
 | Nested | `Ссылка."ПозицияЗаказа"` (link to an order line) | In the section “Типы и перечисления” of the owner |
 | List | `Список.Ссылка."ПозицияЗаказа"` (list of order lines) | By the type of its element |
 | Optional | `?` at the end: `Дата?`. In a link it stands inside the text: `[Ссылка."Покупатель"?](Покупатель.md)` | Without `?` the value is required |
-| With a default | After the type: `Ссылка."СтатусЗаказа" = Новый` | A value in the [language of expressions](methods.md#the-language-of-expressions) |
+| With a default | After the type: `Ссылка."СтатусЗаказа" = Новый` | A value in the [language of expressions](Methods%20and%20expressions.md#the-language-of-expressions) |
 
 ## Basic types
 
@@ -27,7 +28,10 @@ A type defines how a value is stored. Constraints and invariants define which va
 
 ## Fields and invariants
 
-Fields are the data of the object. A constraint is a condition on one field, an invariant is a condition that links fields of the object. An example, the object “Заказ” (order):
+The notation of the fields, constraints, and invariants of an object, with the object “Заказ” (order) as the example.
+<!-- проверено ИИ: 801a6f7a5a62 -->
+
+Fields are the data of the object. A constraint is a condition on one field. An invariant is a condition that links fields of the object.
 
 ### Реквизиты
 
@@ -49,11 +53,12 @@ The fields are the status, the total, the paid sum, the debt, the comment and th
 | СуммаСходится | Оплачено + Долг = Сумма | — |
 | ДатаТолькоУОплаченного | ДатаОплаты = null или Статус = Оплачен | «Дата оплаты только у оплаченного заказа» |
 
-The first one says: paid plus debt is the total. The rules for the subsections, the tables, the constraints and the error text are in the group [“Fields and invariants”](https://merkurevsergei.github.io/spec-driven-development/format/fields/). The section [“Execution of rules”](execution.md#constraints-and-invariants) says when constraints and invariants are checked.
+The first one says: paid plus debt is the total. The rules for the subsections, the tables, the constraints and the error text are in the group [“Fields and invariants”](https://merkurevsergei.github.io/spec-driven-development/format/fields/). The section [“Execution of rules”](Execution%20of%20rules.md#constraints-and-invariants) says when constraints and invariants are checked.
 
 ## Enums
 
-The notation of a list of allowed values, shown on the statuses of an order.
+The notation of a list of allowed values, with the statuses of an order as the example.
+<!-- проверено ИИ: aaf9500c868e -->
 
 An enum is a subsection with the name of the type, a description and a table of values.
 

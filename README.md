@@ -13,7 +13,7 @@ The keywords of the standard and the validated text are in Russian. The [site](h
 
 | What | Where |
 |---|---|
-| The standard: how to write a specification | [Overview](https://merkurevsergei.github.io/spec-driven-development/overview/document/), its text is in [site/overview/en/](site/overview/en/document.md) |
+| The standard: how to write a specification | [Overview](https://merkurevsergei.github.io/spec-driven-development/overview/document/), its text is in [site/overview/en/](site/overview/en/Document%20format.md) |
 | The standard: all rules with examples | [Catalog](https://merkurevsergei.github.io/spec-driven-development/), its source is [validation/catalog/](validation/catalog/) |
 | Step 1. Check: is the spec written right | [validation/](validation/README.md): `python -m validation <specs folder>` |
 | Step 2. Cases: an input and an expected result for every rule of an entity | [cases/](cases/): `python -m cases <specs folder>` prints them |

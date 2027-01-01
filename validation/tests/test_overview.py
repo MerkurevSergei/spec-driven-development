@@ -8,7 +8,9 @@ from validation.catalog.sections import SECTIONS
 
 OVERVIEW = Path(__file__).parents[2] / "site" / "overview"
 CATALOG = OVERVIEW.parent / "src" / "data" / "catalog.mjs"
-RUSSIAN = dict(re.findall(r"^  (\w+): '([^']+)',$", CATALOG.read_text(encoding="utf-8"), re.MULTILINE))
+PAGES = re.findall(
+    r"^  \w+: \{ en: '([^']+)', ru: '([^']+)' \},$", CATALOG.read_text(encoding="utf-8"), re.MULTILINE
+)
 SITE = "https://merkurevsergei.github.io/spec-driven-development/"
 
 
@@ -20,11 +22,11 @@ def shape(page: Path) -> list[str]:
 class Overview(unittest.TestCase):
     def test_both_languages_have_the_same_pages_and_tables(self) -> None:
         files = {lang: {p.stem: p for p in (OVERVIEW / lang).glob("*.md")} for lang in ("en", "ru")}
-        self.assertEqual(files["en"].keys(), RUSSIAN.keys())
-        self.assertEqual(files["ru"].keys(), set(RUSSIAN.values()))
-        for name, title in RUSSIAN.items():
-            with self.subTest(page=name):
-                self.assertEqual(shape(files["ru"][title]), shape(files["en"][name]))
+        self.assertEqual(files["en"].keys(), {english for english, _ in PAGES})
+        self.assertEqual(files["ru"].keys(), {russian for _, russian in PAGES})
+        for english, russian in PAGES:
+            with self.subTest(page=english):
+                self.assertEqual(shape(files["ru"][russian]), shape(files["en"][english]))
 
     def test_links_to_rules_lead_to_groups(self) -> None:
         groups = {f"{section.id}/{group.id}/" for section in SECTIONS for group in section.groups}

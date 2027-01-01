@@ -1,6 +1,7 @@
-"""python -m validation.catalog.own: check the Russian texts of the standard itself.
+"""python -m validation.catalog.own: check the texts of the standard itself.
 
 The texts are the overview, the guides and the catalog. `site/overview/ru/rules.ini` says which rules work for them.
+The English overview has its own `rules.ini`: only the rules that do not depend on the language work there.
 The site shows the answer next to every rule: on, off, not set or broken. Exit code 1 means that some rule is broken.
 """
 
@@ -24,6 +25,7 @@ from validation.settings import CHECK, Rules
 
 ROOT = Path(__file__).parents[2]
 OVERVIEW = ROOT / "site" / "overview" / "ru"
+ENGLISH = ROOT / "site" / "overview" / "en"
 GUIDES = [ROOT / "README.ru.md", ROOT / "Подключение к проекту.md"]
 NOTATION = re.compile(r"Число\(|Ссылка\.|:=|\.Отправить\(")  # a cell of an example, not a sentence
 # the texts name the word that the rule is about
@@ -69,9 +71,10 @@ def _settings() -> Rules:
 @cache
 def _in_files() -> Mapping[str, Sequence[str]]:
     found: dict[str, list[str]] = {}
-    for page, report in check(open_documents([OVERVIEW])).items():
-        for note in (*report.errors, *report.questions):
-            found.setdefault(note.id, []).append(f"{page}: {note.text}")
+    for folder in (OVERVIEW, ENGLISH):
+        for page, report in check(open_documents([folder])).items():
+            for note in (*report.errors, *report.questions):
+                found.setdefault(note.id, []).append(f"{page}: {note.text}")
     for path in GUIDES:
         text = path.read_text(encoding="utf-8")
         notes = [note for one in sentences(text) for note in _notes(one)]

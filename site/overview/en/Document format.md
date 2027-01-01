@@ -1,6 +1,7 @@
 # Document format
 
-An example of the document of an entity and the kinds of objects, which the author of a specification uses to create a new document.
+The kinds of objects and an example of an entity document, both of which the author of a specification uses to create a new document.
+<!-- проверено ИИ: e939c0f398b2 -->
 
 One document describes one object. Examples of objects: an order, a delivery service, the term “district”.
 

@@ -1,6 +1,7 @@
 # Execution of rules
 
 The order in which tables run and constraints are checked, which a developer follows to write code with the same result as the generator.
+<!-- проверено ИИ: 3ed58d15bd67 -->
 
 The generator runs the specification and so finds the expected result. The code must give the same result.
 

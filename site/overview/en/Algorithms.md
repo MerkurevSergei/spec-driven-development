@@ -1,6 +1,7 @@
 # Algorithms
 
-The kinds of algorithms, by which the author of a specification chooses the notation of an algorithm in a method of an object.
+The kinds of algorithms, which the author of a specification uses to choose the notation of an algorithm in a method of an object.
+<!-- проверено ИИ: 13f5c1561add -->
 
 An algorithm is written as a method of an object. The notation and the typical errors depend on the kind of the algorithm.
 

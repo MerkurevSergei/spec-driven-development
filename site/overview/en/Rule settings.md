@@ -1,6 +1,7 @@
 # Rule settings
 
 The file `rules.ini`, which a project uses to turn rules on and off.
+<!-- проверено ИИ: 26f52fd49d68 -->
 
 The project defines which rules apply, to which documents and at which steps. The settings are in the file `rules.ini` in the folder of the specifications, next to the documents:
 

@@ -1,6 +1,7 @@
 # Test generation
 
-The set of tests, the choice of input data, and the functions of the test harness, which a developer uses to check the code against the specification.
+The set of tests, the choice of input data, and the functions of the test harness: everything a developer needs to check the code against the specification.
+<!-- проверено ИИ: aa491c60abf3 -->
 
 The generator creates the tests of the rules. It computes the expected result from the specification.
 
@@ -35,7 +36,7 @@ States that break a constraint or an invariant are skipped. If several sets fit,
 | Decision table | With fewer zeros, empty values and first values of enums | `Сумма * 0.1` (sum) gives 0 for the sum 0, and the test would not find the wrong code `return 0` |
 | Step table | With a condition that earlier steps change and a number equal to the limit | The test finds a check at the wrong moment and `>` instead of `≥` |
 
-If no data fits, generation stops and names the row. The row is not needed, or it requires an [example](methods.md#examples).
+If no data fits, generation stops and names the row. The row is not needed, or it requires an [example](Methods%20and%20expressions.md#examples).
 
 ## Names of tests
 
