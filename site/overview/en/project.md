@@ -1,5 +1,7 @@
 # Project requirements
 
+The requirements for code and tests that make it possible to check the code of a project against the specification.
+
 The scripts do not check these requirements. The members of the project and CI do.
 
 ## Code

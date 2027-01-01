@@ -180,7 +180,7 @@ CHECKS = [
         where="any",
         en=(
             "The description of a document states the subject and the purpose",
-            "The description of a document has a subject and a purpose: what the document is about, and what the subject or the document is for.",
+            "The description of a document gives its subject and its purpose: what the document is about, and what the subject or the document is for.",
         ),
         ru=(
             "В описании документа указаны предмет и назначение",

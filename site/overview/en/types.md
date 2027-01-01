@@ -1,5 +1,7 @@
 # Types and constraints
 
+The notation of types, constraints, and invariants, which the author of a specification uses to describe the data of an object.
+
 A type defines how a value is stored. Constraints and invariants define which values are allowed.
 
 ## Kinds of types
@@ -50,6 +52,8 @@ The fields are the status, the total, the paid sum, the debt, the comment and th
 The first one says: paid plus debt is the total. The rules for the subsections, the tables, the constraints and the error text are in the group [“Fields and invariants”](https://merkurevsergei.github.io/spec-driven-development/format/fields/). The section [“Execution of rules”](execution.md#constraints-and-invariants) says when constraints and invariants are checked.
 
 ## Enums
+
+The notation of a list of allowed values, shown on the statuses of an order.
 
 An enum is a subsection with the name of the type, a description and a table of values.
 
