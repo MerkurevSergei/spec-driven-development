@@ -2,6 +2,7 @@ import { linesOf } from './lines.mjs';
 
 // Pictures, comments, addresses of links, «[город]: /city», and a line of links, «[English](README.md)», may stand before a description.
 const SKIPPED = /<!--[\s\S]*?(?:-->|(?![\s\S]))|!\[[^\]\n]*\]\([^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/gm;
+const BREAK = '\uE000';
 const LINKS = /^\s*(?:\[[^\]\n]+\]\([^)\n]*\)[\s·,|/]*)+$/;
 const OTHER = /^(?: {4}|\t)|^\s*(?:[|>]|#+\s|[-*+]\s|\d+[.)]\s|```|~~~|(?:-{3,}|\*{3,}|_{3,})\s*$)/; // a block of code, a list, a table or a line «---» is not a paragraph
 
@@ -27,15 +28,21 @@ export function describedIn(text) {
   });
 }
 
-// Headings with the paragraph right under each one: [{ level, title, description }]. No paragraph — ''.
+// Headings with the paragraph right under each one: [{ level, title, description, end }]. No paragraph — ''. `end`: the number of its last line.
 export function headingsOf(text) {
-  const lines = linesOf(text.replace(SKIPPED, '').replace(/\[\]\([^)\n]*\)/g, '')); // «[![значок](…)](…)» too
+  // A skipped line leaves the sign BREAK, so that the lines keep their numbers.
+  const kept = text.replaceAll(BREAK, '').replace(SKIPPED, (one) => one.replace(/\r\n|[\r\n\u2028\u2029]|[^]/g, (sign) => /[\r\n\u2028\u2029]/.test(sign) ? BREAK : ''));
+  let number = 0;
+  const lines = linesOf(kept.replace(/\[\]\([^)\n]*\)/g, '')).map(({ line, code }) => { // «[![значок](…)](…)» too
+    number += line.split(BREAK).length;
+    return { line: line.replaceAll(BREAK, ''), code, number };
+  });
   return lines.flatMap(({ line, code }, i) => {
     const [, signs, title] = (!code && line.match(/^ {0,3}(#+)\s+(\S.*)$/)) || [];
     if (!title) return [];
     const start = lines.findIndex((one, n) => n > i && one.line.trim() && !LINKS.test(one.line)), below = start < 0 ? [] : lines.slice(start);
     const end = below.findIndex((one) => !one.line.trim() || OTHER.test(one.line));
-    const paragraph = below.slice(0, end < 0 ? undefined : end).map((one) => one.line.trim()).join(' ');
-    return [{ level: signs.length, title: title.trim(), description: /[\p{L}\p{N}]/u.test(paragraph) ? paragraph : '' }];
+    const own = below.slice(0, end < 0 ? undefined : end), paragraph = own.map((one) => one.line.trim()).join(' ');
+    return [{ level: signs.length, title: title.trim(), description: /[\p{L}\p{N}]/u.test(paragraph) ? paragraph : '', end: own.at(-1)?.number ?? 0 }];
   });
 }

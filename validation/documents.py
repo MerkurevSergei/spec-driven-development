@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from validation.ai_records import Record, read_records
 from validation.document import INTEGRATIONS, PROPOSED
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
@@ -25,7 +24,6 @@ class Documents:
     chosen: list[str]  # paths from the command
     settings: Settings
     proposed: dict[str, str] = field(default_factory=dict)  # changes that are not in force: path → text
-    records: Sequence[Record] = ()  # what an agent said about the texts
     root: Path = Path()
 
     def at(self, step: str) -> dict[str, frozenset[str]]:
@@ -71,7 +69,7 @@ def open_documents(paths: Sequence[Path]) -> Documents:
             raise SettingsError(f"{given}: документы из папки «{PROPOSED}» проверяются только всей папкой")
     # a section for all the proposed changes stays when the last of them is done
     settings = read_settings(root, [*texts, *changes, f"{PROPOSED}/*.md"])
-    return Documents(texts, chosen, settings, proposed, read_records(root), root)
+    return Documents(texts, chosen, settings, proposed, root)
 
 
 def _read(path: Path, root: Path) -> str:
