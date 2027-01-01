@@ -75,6 +75,7 @@ The numbers are from the INCOSE Guide to Writing Requirements, version 4. A coun
 | [Google. API reference code comments](https://developers.google.com/style/api-reference-comments) | Descriptions of a class and a method |
 | [Oracle. How to Write Doc Comments for the Javadoc Tool](https://www.oracle.com/java/technologies/javase/writing-doc-comments.html) | Descriptions of a class and a method |
 | [OpenStack. Headings](https://docs.openstack.org/doc-contrib-guide/writing-style/headings.html) | Text between two headings |
+| [ISO. Hanging paragraph](https://helpdesk-docs.iso.org/article/714-hanging-paragraph) | A difference: ISO forbids text before the first subsection, so that a reference to the section is unambiguous. The standard requires a description there |
 | [PEP 257. Docstring Conventions](https://peps.python.org/pep-0257/) | The section “What is a Docstring?” |
 | [Broman, Woo. Data Organization in Spreadsheets](https://kbroman.org/dataorg/pages/no_empty_cells.html) | The page about empty cells |
 | [Harel et al. Integrating Inter-Object Scenarios with Intra-object Statecharts](https://arxiv.org/abs/1911.10691) | The introduction and sections 1–2 |

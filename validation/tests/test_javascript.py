@@ -85,6 +85,8 @@ DESCRIBED = [  # a document, is there a paragraph right under its title
     ("# Задача\n\n    print(1)", False),
     ("# Задача\n\n<!-- Дело\nиз списка -->", False),
     ("# Задача\n\n—", False),
+    ("# Задача\n\n[город]: /city", False),
+    ("# Задача\n\n[город]: /city\n\nДело из списка.", True),
 ]
 REPEATED = [  # a document, the name that its description repeats
     ("# А\n\nВид.\n\n## **\n\nМесто.", ""),
@@ -120,6 +122,15 @@ REPEATED = [  # a document, the name that its description repeats
     ("```\n# А\n```\n\nА — вид.", ""),
     ("# Порядок доставки\n\nПорядок\nдоставки заказов.", "Порядок доставки"),
     ("# API\n\nAPI-методы магазина.", ""),
+    ("# На стройке\n\nНастройке крана отводят час.", ""),
+    (
+        "# А\n\nВид.\n\n## Методы\n\n### Закрыть()\n\nЗакрыть() меняет статус.\n\n## Техническое соответствие",
+        "Закрыть",
+    ),
+    (
+        "# А\n\nВид.\n\n## Методы\n\n### Закрыть()\n\nЗакрыть (навсегда) задачу.\n\n## Техническое соответствие",
+        "",
+    ),
     (
         "# А\n\nВид.\n\n## 1.2 Сроки доставки\n\nСроки доставки зависят от адреса.\n\n### По городу\n\nОдин день.",
         "Сроки доставки",
@@ -146,6 +157,7 @@ SECTIONS = [  # a document, the section without a description
         "По городу",
     ),
     ("# А\n\nВид.\n\n```\n## Сроки\n\n### По городу\n```", ""),
+    ("# А\n\nВид.\n\n## Типы и перечисления\n\nВид.\n\n## Сроки\n\n### По городу\n\nОдин день.", "Сроки"),
     (TASK, ""),  # the standard says what the sections of an object hold
 ]
 TITLE_RULES = ("fmt_document-starts-with-title", "fmt_document-title-matches-file")

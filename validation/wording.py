@@ -123,10 +123,10 @@ SHORT_FORM = re.compile(r"(?<![\w-])(?:[А-ЯЁ]{2,5}|[A-Z]{2,5})(?![\w-])")
 # Roman numerals, sizes of clothes and forms that nobody reads in full
 KNOWN_FORM = re.compile(r"TODO|[IVXLC]+|X*[SL]|OK|ID|PDF|QR|URL|SMS|USB|GPS|API|HTTPS?|HTML|XML|JSON|CSV")
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
-# a comment, a picture, a picture with a link and a line of links, the same as in «fmt_document-description»
+# a comment, a picture, a picture with a link, a line of links and the address of a link, the same as in «fmt_document-description»
 BEFORE_DESCRIPTION = re.compile(
     r"<!--.*?(?:-->|\Z)|\[?!\[[^\]\n]*\]\([^)\n]*\)(?:\]\([^)\n]*\))?"
-    r"|^ *(?:\[[^\]\n]+\]\([^)\n]*\)[ ·,|/]*)+$",
+    r"|^ *(?:\[[^\]\n]+\]\([^)\n]*\)[ ·,|/]*)+$|^ {0,3}\[[^\]\n]+\]:[^\n]*$",
     re.DOTALL | re.MULTILINE,
 )
 # «Партия — это не заказ», but not «Партия — не менее десяти упаковок»
