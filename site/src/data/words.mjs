@@ -19,7 +19,7 @@ export const T = {
     russianOnly: 'The scripts read specifications written in Russian. The gray line under each example is its translation.',
     title: 'Specification checks and test generation', description: (n) => `${n} rules for specifications written in Markdown tables.`,
     lead: (n, no) => `The scripts find ambiguous and wrong places in a specification and then create tests from the documents of entities. The standard has ${n} rules, each with a bad and a good example. ${no} rules have no automatic check yet.`,
-    levels: 'An **error** makes the check fail in CI. A **question** marks a possibly ambiguous place, and a person decides. A remark about the wording is always a question. With the mark **Checked by AI**, an [AI agent](../overview/settings/#checks-by-ai) reads the text. A project can turn off any rule in the [settings](../overview/settings/).',
+    levels: 'An **error** makes the check fail in CI. A **question** marks a possibly ambiguous place, and a person decides. A remark about the wording is always a question. The mark **Checked by AI** is for rules about the meaning of a text: an [AI agent](../overview/settings/#checks-by-ai) checks them. A project can turn off any rule in the [settings](../overview/settings/).',
   },
   ru: {
     pagesOf: (title) => `Страницы раздела «${title}»`, overview: 'Обзор', guide: 'Начните со страницы [«Формат документа»](overview/document/). Происхождение правил описано на странице [«Источники»](overview/sources/).',
@@ -37,6 +37,6 @@ export const T = {
     card: 'На карточке указаны область действия правила и этапы, которые хороший пример прошёл при автоматическом запуске. Знак ✓ означает, что этап выполнен, прочерк — что этап пока не поддерживает это правило.',
     title: 'Проверка спецификаций и генерация тестов', description: (n) => `${rulesRu(n)} для спецификаций в таблицах Markdown.`,
     lead: (n, no) => `Скрипты находят в спецификации неоднозначные и ошибочные места, а затем создают тесты по документам сущностей. Стандарт содержит ${rulesRu(n)}, у каждого правила есть плохой и хороший пример. Для ${no} из них автоматической проверки пока нет.`,
-    levels: '**Ошибка** останавливает CI. **Вопрос** указывает на возможную неоднозначность, решение принимает человек. Замечание к формулировке — всегда вопрос. Правила с меткой **Проверка ИИ** проверяет [ИИ](../overview/settings/#проверка-ии). Каждое правило можно выключить в [настройках](../overview/settings/) проекта.',
+    levels: '**Ошибка** останавливает CI. **Вопрос** указывает на возможную неоднозначность, решение принимает человек. Замечание к формулировке — всегда вопрос. Метка **Проверка ИИ** стоит у правил о смысле текста: такие правила [проверяет ИИ](../overview/settings/#проверка-ии). Каждое правило можно выключить в [настройках](../overview/settings/) проекта.',
   },
 };
