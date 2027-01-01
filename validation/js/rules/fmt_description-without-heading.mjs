@@ -11,11 +11,11 @@ export default function check(text) {
     if (level > 1 && !isMethod && !isType && !(headings[i + 1]?.level > level)) return [];
     const name = plain(title).replace(/^\d+(?:\.\d+)*[.)]?\s+(?=\p{Lu})/u, '').replace(isMethod ? /\(.*$/ : /$/, '').trim();
     if (!name) return [];
-    // «СтатусЗадачи» is «Статус задачи» in a text
-    const words = name.replace(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/gu, ' ').split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
-    // «Закрыть задачу» under «Закрыть()» says what the method does, «Закрыть — …» repeats the name
-    const end = isMethod ? '\\s*(?:\\(.*\\))?\\s*[—–:-]' : '(?!-?[\\p{L}\\p{N}])';
-    return new RegExp(`^${words.join('\\s*')}${end}`, 'iu').test(plain(description)) ? [`описание начинается с названия «${name}» из заголовка`] : [];
+    // «СтатусЗадачи» is «Статус задачи» in a text, but «На стройке» is not «Настройке»
+    const words = name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replace(/(?<=[\p{Ll}\p{N}])(?=\p{Lu})/gu, '\\s*').replace(/\s+/g, '\\s+');
+    // «Закрыть задачу» under «Закрыть()» says what the method does, «Закрыть() …» and «Закрыть — …» repeat the name
+    const end = isMethod ? '(?:\\(|\\s*[—–:-])' : '(?!-?[\\p{L}\\p{N}])';
+    return new RegExp(`^${words}${end}`, 'iu').test(plain(description)) ? [`описание начинается с названия «${name}» из заголовка`] : [];
   });
 }
 

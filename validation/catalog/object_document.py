@@ -237,11 +237,11 @@ CHECKS = [
         where="any",
         en=(
             "The description does not start with the name from the heading",
-            "The heading already gives the name. The rule is about the description of the document, of a type, of a method, and of every part with nested headings. Whole words are compared, capital letters do not matter. The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close).",
+            "The heading already gives the name. The rule is about the description of the document, of a type, of a method, and of every part with nested headings. Whole words are compared, capital letters do not matter: the name `СтатусЗадачи` is the same as the words «Статус задачи» (status of a task). The description of a method may start with the name of the action: “Закрыть задачу” (close the task) under the heading `Закрыть()` (close), but not with the name of the method: “Закрыть() меняет статус” (Close() changes the status).",
         ),
         ru=(
             "Описание не начинается с названия из заголовка",
-            "Название уже указано в заголовке. Правило действует для описания документа, типа, метода и каждой части с вложенными заголовками. Сравниваются целые слова без учёта регистра. Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`.",
+            "Название уже указано в заголовке. Правило действует для описания документа, типа, метода и каждой части с вложенными заголовками. Сравниваются целые слова без учёта регистра: название `СтатусЗадачи` совпадает со словами «Статус задачи». Описание метода допускается начинать с названия действия, например «Закрыть задачу» под заголовком `Закрыть()`, но не с имени метода: «Закрыть() меняет статус».",
         ),
         example=change(
             good=DESCRIPTION,
@@ -449,11 +449,11 @@ CHECKS = [
         "model_object-described-once",
         en=(
             "An object is described once",
-            "The specification is every `.md` file in its folder and in the subfolders. Files of the folder `предлагаемые-изменения/` (proposed changes) are not a part of it. The name of a document does not repeat in the specification.",
+            "The specification is every `.md` file in its folder and in the subfolders. Files of the folder `предлагаемые-изменения/` (proposed changes) are not a part of it. The name of an object from the title `# Название` (name) does not repeat in the specification.",
         ),
         ru=(
             "Объект описан один раз",
-            "Спецификация — это каждый файл `.md` в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` в спецификацию не входят. Имя документа в спецификации не повторяется.",
+            "Спецификация — это каждый файл `.md` в папке спецификации и во вложенных папках. Файлы из папки `предлагаемые-изменения/` в спецификацию не входят. Название объекта из заголовка `# Название` в спецификации не повторяется.",
         ),
         example=change(
             good="# Дело\n",
@@ -661,11 +661,11 @@ CHECKS = [
         "fmt_link-heading-exists",
         en=(
             "The linked heading exists",
-            "The text after `#` is the same as the heading in the document. A space in the link is written as `%20`.",
+            "The text after `#` in the address of the link is the same as the heading in the document. A space in the address is written as `%20`.",
         ),
         ru=(
             "Заголовок по ссылке существует",
-            "Текст после знака `#` совпадает с заголовком в документе. Пробел в ссылке записывают как `%20`.",
+            "Текст после знака `#` в адресе ссылки совпадает с заголовком в документе. Пробел в адресе записывают как `%20`.",
         ),
         example=change(
             good="(#СтатусЗадачи)",
@@ -846,11 +846,11 @@ CHECKS = [
         "model_external-no-tables",
         en=(
             "A method of an external object has no tables",
-            "The document of an external object names only the methods that the code calls. The specification does not describe how an external system works inside.",
+            "The document of an external object names only the methods that the code calls. Only a description stands under the heading of a method, without items and tables. The specification does not describe how an external system works inside.",
         ),
         ru=(
             "У метода внешнего объекта нет таблиц",
-            "Документ внешнего объекта называет только методы, которые вызывает код. Внутреннюю работу внешней системы спецификация не описывает.",
+            "Документ внешнего объекта называет только методы, которые вызывает код. Под заголовком метода находится только описание, без пунктов и таблиц. Внутреннюю работу внешней системы спецификация не описывает.",
         ),
         example=change(
             good="Записать событие в журнал.\n",
@@ -951,11 +951,11 @@ CHECKS = [
     Check(
         "fmt_change-names-its-place",
         en=(
-            "The heading of a change links to the changed part",
+            "The heading of a section in the file of a change links to the changed part",
             "The file has one section for each changed part. The heading of the section is a link to that part: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())` (order: pay).",
         ),
         ru=(
-            "Заголовок изменения содержит ссылку на изменяемую часть",
+            "Заголовок раздела в файле изменения содержит ссылку на изменяемую часть",
             "Для каждой изменяемой части файл содержит отдельный раздел. Заголовок раздела — ссылка на изменяемую часть: `## [Заказ: Оплатить()](../Заказ.md#Оплатить())`.",
         ),
         example=change(
@@ -1028,11 +1028,11 @@ CHECKS = [
         "fmt_change-done-removed",
         en=(
             "A finished change is deleted",
-            "The file of a change is deleted when no rows are left in it.",
+            "The file of a change is deleted when its tables have no rows with changes left.",
         ),
         ru=(
             "Выполненное изменение удалено",
-            "Файл изменения удаляют, когда в файле не осталось строк.",
+            "Файл изменения удаляют, когда в таблицах файла не осталось строк с изменениями.",
         ),
         example=change(
             good=CHANGE_ROW,
