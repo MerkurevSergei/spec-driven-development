@@ -263,7 +263,7 @@ def _read_object(found: Object, sections: list[Section], place: Place) -> None:
                 place.error("fmt_required-sections", f"нет раздела «{required}»")
     _check_not_bare(sections, place)
     if DATA in passed and not has_fields:
-        place.at(DATA).lost("fmt_required-sections", f"нет подраздела «{FIELDS}»")
+        place.at(DATA).lost("fmt_data-subsections", f"нет подраздела «{FIELDS}»")
         found.unread = True
 
 
@@ -418,31 +418,31 @@ def _properties(tables: list[Table], where: Place) -> dict[str, str]:
 
 def _read_data(found: Object, section: Section, where: Place) -> None:
     if section.items:
-        where.stop("fmt_known-subsections", f"у подраздела «{section.title}» пунктов нет")
+        where.stop("fmt_data-subsections", f"у подраздела «{section.title}» пунктов нет")
     if section.title == FIELDS and any(header(table) == INVARIANT_COLUMNS for table in section.tables):
-        where.stop("fmt_known-subsections", f"таблица инвариантов — в подразделе «{INVARIANTS}»")
+        where.stop("fmt_data-subsections", f"таблица инвариантов — в подразделе «{INVARIANTS}»")
     _check_one_table(section, where)
     if section.title == FIELDS and not found.fields:
         found.fields = _fields(section.tables, where)
     elif section.title == INVARIANTS and (found.fields or found.unread) and not found.invariants:
         found.invariants = _invariants(section.tables, where)
         if not section.tables[0][1:] and not section.unread:
-            where.error("fmt_data-table-columns", "в таблице инвариантов нет строк")
+            where.error("fmt_field-table-columns", "в таблице инвариантов нет строк")
     else:
         text = f"подразделы раздела «{DATA}» — «{FIELDS}», затем «{INVARIANTS}»"
-        where.stop("fmt_known-subsections", text)
+        where.stop("fmt_data-subsections", text)
 
 
 def _fields(tables: list[Table], where: Place) -> list[Field]:
     columns = header(tables[0]) if tables else []
     if columns == FIELD_COLUMNS[:3]:
         where.stop(
-            "fmt_data-table-columns",
+            "fmt_field-table-columns",
             f"в таблице реквизитов четыре колонки: {' | '.join(FIELD_COLUMNS)}; "
             "«—» в «Ограничение», если ограничений нет",
         )
     if columns != FIELD_COLUMNS:
-        where.stop("fmt_data-table-columns", f"нет таблицы {' | '.join(FIELD_COLUMNS)}")
+        where.stop("fmt_field-table-columns", f"нет таблицы {' | '.join(FIELD_COLUMNS)}")
     rows = tables[0][1:]
     names = _unique([row[0] for row in rows], "реквизит", where)
     return [
@@ -508,12 +508,12 @@ def _invariants(tables: list[Table], where: Place) -> list[Invariant]:
     columns = header(tables[0]) if tables else []
     if columns == INVARIANT_COLUMNS[:2]:
         where.stop(
-            "fmt_data-table-columns",
+            "fmt_field-table-columns",
             f"в таблице инвариантов три колонки: {' | '.join(INVARIANT_COLUMNS)}; "
             "«—» в «Ошибка» — текст по умолчанию, имя правила",
         )
     if columns != INVARIANT_COLUMNS:
-        where.stop("fmt_data-table-columns", f"нет таблицы {' | '.join(INVARIANT_COLUMNS)}")
+        where.stop("fmt_field-table-columns", f"нет таблицы {' | '.join(INVARIANT_COLUMNS)}")
     _unique([row[0] for row in tables[0][1:]], "правило", where)
     return _readable(tables[0][1:], lambda row: _invariant(row, where))
 
@@ -591,7 +591,7 @@ def _enumeration(section: Section, where: Place) -> Enumeration:
     if columns == FIELD_COLUMNS:
         where.stop("fmt_nested-type-has-fields", f"у вложенного типа реквизиты — в пункте «{FIELDS}»")
     if columns[:2] != FIELD_COLUMNS[:2]:
-        where.stop("fmt_data-table-columns", f"нет таблицы перечисления {' | '.join(FIELD_COLUMNS[:2])}")
+        where.stop("fmt_enum-table-columns", f"нет таблицы перечисления {' | '.join(FIELD_COLUMNS[:2])}")
     _unique([row[0] for row in section.tables[0][1:]], "значение", where)
     rows = section.tables[0][1:]
     _unique([column.partition(":")[0].strip() for column in columns[2:] if column], "свойство", where)
@@ -608,7 +608,7 @@ def _property(column: str, where: Place) -> Field:
     name, colon, kind = (part.strip() for part in column.partition(":"))
     if not colon:
         where.error(
-            "fmt_data-table-columns",
+            "fmt_enum-table-columns",
             f"колонка свойства «{column}» — это имя и тип, например «Баллы: Число(3)»",
         )
     return Field(_name(name, where), _type(kind, where.at(name)) if colon else UNKNOWN)

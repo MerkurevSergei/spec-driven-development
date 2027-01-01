@@ -148,14 +148,30 @@ CHECKS = [
         ),
     ),
     Check(
-        "fmt_data-table-columns",
+        "fmt_data-subsections",
         en=(
-            "The columns of a data table follow the standard",
-            "The names and the order of the columns tell what the table is. A table is required under the headings `Реквизиты` (fields), `Инварианты` (invariants), and under the heading of every enum.",
+            "The section “Реквизиты и инварианты” has the subsection “Реквизиты”, then “Инварианты”",
+            "The subsection `Реквизиты` (fields) is required. The subsection `Инварианты` (invariants) stands after it, if the object has invariants. No other subsections and no items are allowed.",
         ),
         ru=(
-            "Колонки таблицы данных соответствуют стандарту",
-            "Назначение таблицы определяют названия и порядок колонок. Таблица обязательна под заголовками `Реквизиты`, `Инварианты` и под заголовком каждого перечисления.",
+            "Раздел «Реквизиты и инварианты» содержит подраздел «Реквизиты», затем «Инварианты»",
+            "Подраздел `Реквизиты` обязателен. Если у объекта есть инварианты, после подраздела `Реквизиты` идёт подраздел `Инварианты`. Другие подразделы и пункты не допускаются.",
+        ),
+        example=change(
+            good="### Инварианты",
+            bad="### Правила",
+            underline="Правила",
+        ),
+    ),
+    Check(
+        "fmt_field-table-columns",
+        en=(
+            "The columns of the tables of fields and invariants follow the standard",
+            "A table is required in the subsections `Реквизиты` (fields) and `Инварианты` (invariants), and in the items with the same names of a nested type. The table of invariants has at least one row.",
+        ),
+        ru=(
+            "Колонки таблиц реквизитов и инвариантов соответствуют стандарту",
+            "Таблица обязательна в подразделах `Реквизиты` и `Инварианты`, а у вложенного типа — в пунктах с теми же названиями. Таблица инвариантов содержит не меньше одной строки.",
         ),
         example=change(
             good="| Имя | Описание | Тип | Ограничение |",
@@ -165,6 +181,23 @@ CHECKS = [
                 Part(head=["Имя", "Описание", "Тип", "Предел"]),
                 Part(head=["Имя", "Описание", "Тип", "Ограничение"]),
             ),
+        ),
+    ),
+    Check(
+        "fmt_enum-table-columns",
+        en=(
+            "The columns of the table of an enum follow the standard",
+            "A table is required under the heading of every enum. The first columns are `Имя | Описание` (name, description), then one column for each property. The heading of a property column has the name and the type, for example `Баллы: Число(3)`.",
+        ),
+        ru=(
+            "Колонки таблицы перечисления соответствуют стандарту",
+            "Таблица обязательна под заголовком каждого перечисления. Первые колонки — `Имя | Описание`, затем по одной колонке на каждое свойство. Заголовок колонки свойства содержит имя и тип, например `Баллы: Число(3)`.",
+        ),
+        example=change(
+            good="| Имя | Описание | Баллы: Число(3) |",
+            bad="| Имя | Описание | Баллы |",
+            underline="Баллы",
+            base=STATUS_POINTS,
         ),
     ),
     Check(
@@ -365,11 +398,11 @@ CHECKS = [
         "fmt_constraint-starts-with-comparison",
         en=(
             "A constraint starts with a comparison sign or the word “Длина” (length)",
-            "The name of the field is already in the same row.",
+            "The name of the field is already in the same row. Conditions are separated by `;`, and each condition must hold: `≥ 1; ≤ 5`.",
         ),
         ru=(
             "Ограничение начинается со знака сравнения или слова «Длина»",
-            "Имя реквизита уже указано в той же строке.",
+            "Имя реквизита уже указано в той же строке. Между условиями ставят знак `;`, выполняться должно каждое условие: `≥ 1; ≤ 5`.",
         ),
         example=change(
             good="Длина ≥ 1",
@@ -429,11 +462,11 @@ CHECKS = [
         "fmt_constraint-error-in-quotes",
         en=(
             "The error text of a constraint is in quotes",
-            "Without quotes the text reads as a part of the condition.",
+            "Without quotes the text reads as a part of the condition. Without an own text the error text is the name of the field and the condition: “Приоритет: ≤ 5”.",
         ),
         ru=(
             "Текст ошибки ограничения заключён в кавычки",
-            "Без кавычек текст читается как часть условия.",
+            "Без кавычек текст читается как часть условия. Без собственного текста текстом ошибки становятся имя реквизита и условие: «Приоритет: ≤ 5».",
         ),
         example=change(
             good="≤ 5 «Приоритет уже наивысший»",

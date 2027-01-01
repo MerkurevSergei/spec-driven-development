@@ -67,8 +67,8 @@ SECTIONS = [
                     "Реквизиты и инварианты",
                     "Требования к записи реквизитов, ограничений и инвариантов.",
                 ),
-                rules="fmt_field-links-in-type-column fmt_constraint-starts-with-comparison fmt_constraint-error-in-quotes"
-                " fmt_invariant-error-text",
+                rules="fmt_data-subsections fmt_field-table-columns fmt_field-links-in-type-column fmt_constraint-starts-with-comparison"
+                " fmt_constraint-error-in-quotes fmt_invariant-error-text",
             ),
             Group(
                 "methods",
@@ -91,7 +91,7 @@ SECTIONS = [
                     "Типы и перечисления",
                     "Требования к записи вложенных типов и списков значений.",
                 ),
-                rules="fmt_type-description fmt_nested-type-has-fields fmt_enum-property-name",
+                rules="fmt_type-description fmt_nested-type-has-fields fmt_enum-table-columns fmt_enum-property-name",
             ),
             Group(
                 "technical",
@@ -143,7 +143,7 @@ SECTIONS = [
                     "Таблицы",
                     "Требования к числу таблиц, колонкам и строкам.",
                 ),
-                rules="fmt_one-table-per-part fmt_data-table-columns fmt_table-full-rows fmt_table-no-empty-cells",
+                rules="fmt_one-table-per-part fmt_table-full-rows fmt_table-no-empty-cells",
             ),
             Group(
                 "expressions",

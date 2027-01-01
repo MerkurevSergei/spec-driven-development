@@ -28,6 +28,7 @@ Not working yet: if a step answers `Ошибка` instead of failing, the compen
 | The method calls its own method: `Закрыть()` | It is a part of the outer method, there is no separate check |
 | The method calls a method of another object | That object checks itself |
 | The method has ended and a rule is broken | The method answers `Ошибка «текст»` of this rule. The fields stay as they were |
+| An optional field has no value | The constraint of this field is not checked |
 
 A separate row for a check of these rules is needed only in two cases:
 

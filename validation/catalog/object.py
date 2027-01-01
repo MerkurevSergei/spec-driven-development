@@ -17,7 +17,7 @@ OF_EXTERNAL_TOO = frozenset(
         "fmt_heading-levels",
         "fmt_one-table-per-part",
         "fmt_text-in-tables",
-        "fmt_data-table-columns",
+        "fmt_enum-table-columns",
         "fmt_table-full-rows",
         "fmt_table-no-empty-cells",
         "fmt_known-properties",

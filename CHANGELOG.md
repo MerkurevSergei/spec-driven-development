@@ -74,6 +74,7 @@
 - `README.md` теперь на английском, русский текст — в `README.ru.md`.
 - Проект называется Strict Spec-Driven Development: сначала строгая проверка спецификации, потом тесты по ней. Имя репозитория и адрес сайта прежние.
 - CI репозитория: тесты скриптов, проверка и тесты примера, сборка сайта.
+- Группа «Реквизиты и инварианты» собирает всю запись раздела данных (#253). Новые правила: `fmt_data-subsections` — подраздел `Реквизиты`, затем `Инварианты`, без других подразделов и пунктов (#229); `fmt_field-table-columns` — колонки таблиц реквизитов и инвариантов, таблица инвариантов не пустая (#230); `fmt_enum-table-columns` — колонки перечисления, в группе «Типы и перечисления». Правила `fmt_data-table-columns` больше нет. Знак `;` между условиями и текст ошибки по умолчанию записаны на карточках ограничений, а не только в «Обзоре».
 
 Как перейти:
 
@@ -92,7 +93,7 @@
   | `nested-type-items` | `fmt_nested-type-has-fields` |
   | `list-property-name` | `fmt_enum-property-name` |
   | `known-kind` | `fmt_known-document-kind` |
-  | `field-columns` | `fmt_data-table-columns` |
+  | `field-columns` | `fmt_field-table-columns`, `fmt_enum-table-columns` |
   | `full-rows` | `fmt_table-full-rows` |
   | `no-empty-cells` | `fmt_table-no-empty-cells` |
   | `known-notation` | `fmt_expression-known-notation` |
@@ -152,6 +153,7 @@
 - удалить раздел без подразделов: «Типы и перечисления» — из документа сущности или внешнего объекта, «Методы» — из документа сущности;
 - чтобы подключить «Проверку ИИ», назвать в `rules.ini` правила `fmt_document-description-states-purpose` и `fmt_description-fits-heading`. Описание документа, в котором нет назначения, дополнить: «Коды зон доставки по городам» → «Коды зон доставки, по которым оператор рассчитывает стоимость доставки»;
 - проверка текста подключается отдельно и требует `pymorphy3`.
+- правила `fmt_data-table-columns` больше нет: в `rules.ini` заменить строку с этим именем строками `fmt_field-table-columns` и `fmt_enum-table-columns`. Ошибки о подразделах раздела «Реквизиты и инварианты» называются теперь `fmt_data-subsections`, а не `fmt_known-subsections` и `fmt_required-sections`.
 
 ## 0.17.0 — 2026-11-09
 
