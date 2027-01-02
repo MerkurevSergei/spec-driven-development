@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from validation.document import INTEGRATIONS, PROPOSED
-from validation.markdown import CODE
+from validation.markdown import without_blocks_of_code
 from validation.settings import CHECK, FILE, Settings, SettingsError, read_settings
 
 OBJECT = re.compile(r"^##[^\S\n]+Техническое соответствие[^\S\n]*$", re.MULTILINE)
@@ -37,7 +37,7 @@ class Documents:
 
     def _text(self, path: str) -> str:
         """Without blocks of code: an example inside them says nothing about the document."""
-        return CODE.sub("", self.texts[path] if path in self.texts else self.proposed[path])
+        return without_blocks_of_code(self.texts[path] if path in self.texts else self.proposed[path])
 
     def has_objects(self) -> bool:
         return any(self.is_object(path) and self.settings.of(path).runs(CHECK) for path in self.texts)

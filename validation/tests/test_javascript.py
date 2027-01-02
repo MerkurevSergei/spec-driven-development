@@ -1,5 +1,6 @@
 """The rules in JavaScript: their answers, and that the commands of a project run them."""
 
+import json
 import os
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 import validation
 from validation import javascript
 from validation.catalog.fixtures import GUIDES, TASK
+from validation.markdown import code_in
 
 ROOT = Path(validation.__file__).parents[1]
 NOT_FIRST, OTHER = (
@@ -268,6 +270,27 @@ class JavaScript(unittest.TestCase):
                 self.assertEqual(
                     said, [f"под заголовком «{title}» нет абзаца с описанием раздела"] if title else []
                 )
+
+    def test_python_and_javascript_see_the_same_code(self) -> None:
+        cases = json.loads(Path(__file__).with_name("code.json").read_text(encoding="utf-8"))
+        script = (
+            f"import {{ linesOf }} from {json.dumps((javascript.FOLDER / 'lines.mjs').as_uri())};"
+            "let text = ''; for await (const part of process.stdin) text += part;"
+            "console.log(JSON.stringify(JSON.parse(text).map((one) => linesOf(one).map(({ code }) => code))));"
+        )
+        done = subprocess.run(
+            [javascript._program(), "--input-type=module", "-e", script],
+            input=json.dumps([case["text"] for case in cases]),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        for case, found in zip(cases, json.loads(done.stdout), strict=True):
+            with self.subTest(text=case["text"]):
+                expected = [*map(bool, case["code"])]
+                self.assertEqual(code_in(case["text"].split("\n")), expected)
+                self.assertEqual(found, expected)
 
     def test_a_sign_of_a_comment_inside_code_hides_nothing(self) -> None:
         below = "\n\n## Раздел\n\n### Часть\n\nТекст.\n"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from validation.report import Place
@@ -20,13 +21,8 @@ IN_PARAGRAPH = re.compile(
 LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+\S")
 RULER = re.compile(r"\s*[-=*_]{3,}\s*$")
 ONE_DEFINITION = re.compile(r"\s*\*\*[^*]+\*\*[^—]* — ")  # it stands in a line of its own
-IN_LIST = r"(?:(?:[-*+]|\d+[.)])[ \t]+)*"  # «- ```»: a block of code can start in an item of a list
-FENCE = re.compile(rf"\s*{IN_LIST}(`{{3,}}|~{{3,}})[^`]*$")
-CLOSED = re.compile(r"\s*(`{3,}|~{3,})[^`]*$")
-# the same as in js/lines.mjs
-CODE = re.compile(
-    rf"^[ \t]*{IN_LIST}(`{{3,}}|~{{3,}})[^`\n]*\n.*?(?:^[ \t]*\1[`~]*[ \t\r]*$|\Z)", re.MULTILINE | re.DOTALL
-)
+OPENS = re.compile(r"\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}|~{3,})[^`]*$")  # «- ```» in a list too
+ITEM = re.compile(r"\s*(?:(?:[-*+]|\d+[.)])\s+)+")
 
 Table = list[list[str]]  # rows of cells, the first row is the header
 
@@ -130,17 +126,55 @@ def _is_text(line: str, in_paragraph: bool) -> bool:
     return bool(line.strip()) and not NOT_A_PARAGRAPH.match(line) and not RULER.match(line)
 
 
+def code_in(lines: Sequence[str]) -> list[bool]:
+    """Which lines are a block of code, together with its marks. The same as `linesOf` in js/lines.mjs: both are
+    checked with tests/code.json."""
+    fence, end = "", 0  # the signs that have opened the block; a line with a smaller indent ends it
+    item = 0  # the indent of the text in the last item of a list
+    comment, found = False, []
+    for line in lines:
+        said, indent = line.strip(), _width(line[: len(line) - len(line.lstrip())])
+        if fence and said and indent < end:
+            fence = ""  # a block ends together with its item
+        if fence:
+            found.append(True)
+            if said.startswith(fence) and not said.strip(fence[0]):
+                fence = ""
+            continue
+        mark, marker = None if comment else OPENS.match(line), ITEM.match(line)
+        if said:
+            item = _width(marker[0]) if marker else min(item, indent)
+        if mark:
+            fence, end = mark[1], item
+        else:
+            comment = _opens_comment(line, comment)
+        found.append(bool(mark))
+    return found
+
+
+def _width(spaces: str) -> int:
+    return len(spaces.replace("\t", "    "))
+
+
+def _opens_comment(line: str, comment: bool) -> bool:
+    """Is the next line inside «<!-- … -->». A sign in `code` is an example."""
+    rest = line if comment else re.sub(r"`[^`]+`", "", line)
+    _, sign, after = rest.partition("-->" if comment else "<!--")
+    return _opens_comment(after, not comment) if sign else comment
+
+
+def without_blocks_of_code(text: str) -> str:
+    lines = text.split("\n")
+    return "\n".join("" if is_code else line for line, is_code in zip(lines, code_in(lines), strict=True))
+
+
 def tidy(text: str) -> str:
     """The text as a reader sees it: a paragraph or an item of a list is one line, a table has no spaces before it."""
     lines: list[str] = []
-    fence, joins, in_list = "", False, False  # inside a code block; the next line can continue this one
-    for line in re.sub("[\u00a0\u202f]", " ", unicodedata.normalize("NFC", text)).split("\n"):
-        mark = (CLOSED if fence else FENCE).match(line)
-        if fence or mark:
-            if mark and not fence:
-                fence = mark[1]
-            elif mark and mark[1].startswith(fence):
-                fence = ""
+    joins = in_list = False  # the next line can continue this one
+    given = re.sub("[\u00a0\u202f]", " ", unicodedata.normalize("NFC", text)).split("\n")
+    for line, is_code in zip(given, code_in(given), strict=True):
+        if is_code:
             lines.append(line)
             joins = False
             continue

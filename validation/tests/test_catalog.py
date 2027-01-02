@@ -12,7 +12,7 @@ from validation import javascript, wording
 from validation.__main__ import check as check_documents
 from validation.catalog.__main__ import SCRIPTS, build, known_rules, titles
 from validation.catalog.fixtures import GUIDES, TASK
-from validation.catalog.model import BadExample, as_json
+from validation.catalog.model import BadExample, as_json, script
 from validation.catalog.sections import SECTIONS
 from validation.catalog.tables import TABLES
 from validation.catalog.steps import reached, specs_with
@@ -68,6 +68,20 @@ class Catalog(unittest.TestCase):
             for check in checks:
                 with self.subTest(script=name, check=check.id):
                     as_json(check)
+
+    def test_a_rule_has_read_the_place_that_it_speaks_about(self) -> None:
+        """The site says «nothing to check» by this number."""
+        for check in (check for checks in SCRIPTS.values() for check in checks):
+            if check.id in {*wording.RULES, *javascript.RULES}:
+                with self.subTest(check=check.id):
+                    example = check.example
+                    report = script(example, example.bad, example.bad_file)
+                    self.assertGreater(report.looked[check.id], 0)
+
+    def test_a_rule_does_not_need_another_rule(self) -> None:
+        for file in (ROOT / "validation" / "wording").glob("*_*.py"):
+            with self.subTest(file=file.name):
+                self.assertNotIn("validation.wording", file.read_text(encoding="utf-8"))
 
     def test_an_example_shows_only_its_rule(self) -> None:
         """Both documents go through the whole check: the good one is correct, the bad one breaks one rule."""

@@ -2,7 +2,7 @@
 
 Two scripts read a specification before the tests are generated. They only read it: nothing is executed. They read Russian text.
 
-A general rule, for any document, is one file with its name in `wording/` or in `js/rules/`. All of them have the same input, a page and its neighbours, and the same output, `{places, remarks}`: how many places the rule has read and what it says. `page.py` describes both. A new file in the folder is a new rule, no list needs a change. The files in `js/rules/` are written in JavaScript, and `javascript.py` runs them with Node.js. They need no neighbours.
+A general rule, for any document, is one file with its name in `wording/` or in `js/rules/`. All of them have the same input, a page and its neighbours, and the same output, `{places, remarks}`: how many places the rule has read and what it says. `page.py` describes both. A new file in the folder is a new rule, no list needs a change. The files in `js/rules/` are written in JavaScript, and `javascript.py` runs them with Node.js. They need no neighbours and read the text as it is in the file. The rules in Python read it without blocks of code and with every paragraph in one line. `phrases.py` holds what two rules know together: a rule never imports another rule.
 
 | Script | Reads | Finds |
 |---|---|---|
