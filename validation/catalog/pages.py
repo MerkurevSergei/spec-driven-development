@@ -14,7 +14,7 @@ from validation.catalog import object, wording
 from validation.catalog.model import Check
 from validation.catalog.sections import SECTIONS, Said, Section
 from validation.catalog.tables import TABLES
-from validation.markdown import CODE
+from validation.markdown import without_blocks_of_code
 from validation.settings import FILE, OFF
 
 ROOT = Path(__file__).parents[2]
@@ -120,7 +120,7 @@ def _language(text: str) -> str:
     text = re.sub(
         r"<!--.*?-->|`[^`\n]+`|\]\([^)\n]*\)|(?m:^ *\[[^\]\n]+\]:.*?$)",
         "",
-        CODE.sub("", text),
+        without_blocks_of_code(text),
         flags=re.DOTALL,
     )
     return "ru" if len(re.findall("[а-яё]", text, re.I)) > len(re.findall("[a-z]", text, re.I)) else "en"

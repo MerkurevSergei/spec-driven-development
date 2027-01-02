@@ -98,8 +98,11 @@ def read(texts: dict[str, str]) -> Parsed:
     places = {file: Place(Report()) for file in texts}
     for file, text in texts.items():
         found, place = read_document(text, file, places[file]), places[file]
-        for note in javascript.check(text, file):
+        said = javascript.report(text, file)
+        for note in said.errors:
             place.error(note.id, note.text)
+        for rule, count in said.looked.items():
+            place.report.looks(count, rule)
         _check_folder(found, file, place)
         if found.name in objects:
             place.lost(

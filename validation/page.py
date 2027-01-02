@@ -12,11 +12,13 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 
-from validation.markdown import CODE, table_of, tidy, without_title
+from validation.markdown import table_of, tidy, without_blocks_of_code, without_title
 from validation.words import QUOTED, every, some, words
 
 MONTHS = "января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря"
-MARK = re.compile(r"^<!-- проверено ИИ: [0-9a-f]{12} -->\r?\n?", re.MULTILINE)  # of ai.py: not a text
+MARK = re.compile(
+    r"^[ \t]*<!-- проверено ИИ: [0-9a-f]{12} -->[ \t]*\r?\n?", re.MULTILINE
+)  # of ai.py: not a text
 DEFINITION = re.compile(r"^ *(?:[-*+] |\d+\. )?\*\*([^*]+)\*\*(?: \([^)]+\))? — ", re.MULTILINE)
 EMPHASIS = re.compile(r"\*+|(?<!\w)_+(?=\w)|(?<=\w)_+(?!\w)")  # «**каждого** товара», «__каждого__ товара»
 INNER_QUOTE = re.compile(r"«[^«»]*»")
@@ -77,11 +79,17 @@ class Page:
     name: str
     text: str  # the whole document
     prose: str  # what people write there as a text: in an object these are only the descriptions
-    is_object: bool = False
+    notes: tuple[str, ...] | None = None  # the descriptions, when the document is about an object
+
+    @property
+    def is_object(self) -> bool:
+        return self.notes is not None
 
     @cached_property
     def sentences(self) -> list[Sentence]:
-        """Outside tables and in every cell."""
+        """Outside tables and in every cell. A description is a text by itself, whatever sign it starts with."""
+        if self.notes is not None:
+            return [Sentence(part) for note in self.notes for part in split(note.strip().removeprefix("- "))]
         cells = [
             part for rows in tables_of(self.prose) for row in rows for cell in row for part in split(cell)
         ]
@@ -89,8 +97,8 @@ class Page:
 
     @cached_property
     def terms(self) -> list[str]:
-        """«**Крупный заказ** — от 10 000 рублей»."""
-        return bold_names(self.prose)
+        """«**Крупный заказ** — от 10 000 рублей». In an object a limit stands in its tables, not in a description."""
+        return [] if self.is_object else bold_names(self.prose)
 
     @cached_property
     def defined(self) -> list[str]:
@@ -104,7 +112,7 @@ class Page:
 
     def each_line(self, found: Callable[[str], Iterable[str]]) -> Answer:
         """Read line by line, a row of a table is a line."""
-        lines = [line for line in self.prose.split("\n") if line]
+        lines = [line for line in self.prose.split("\n") if line.strip()]
         remarks = [f"{said}: {line.strip()[:60]}" for line in lines for said in found(_no_address(line))]
         return Answer(len(lines), remarks)
 
@@ -113,13 +121,13 @@ def page_of(name: str, text: str, notes: Collection[str] | None = None) -> Page:
     """notes: the descriptions of an object, when the document is about it."""
     text = clean(text)
     prose = text if notes is None else "\n\n".join(notes)
-    return Page(unicodedata.normalize("NFC", name), text, prose, notes is not None)
+    return Page(unicodedata.normalize("NFC", name), text, prose, None if notes is None else tuple(notes))
 
 
 @lru_cache(maxsize=2_000)
 def clean(text: str) -> str:
     """Every rule about words reads this text: paragraphs in one line, no blocks of code, no marks of agents."""
-    return CODE.sub("", tidy(MARK.sub("", text)))
+    return without_blocks_of_code(tidy(MARK.sub("", text)))
 
 
 def without_code(line: str, sign: str = " ") -> str:

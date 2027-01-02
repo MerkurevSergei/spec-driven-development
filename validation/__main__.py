@@ -17,8 +17,7 @@ from pathlib import Path
 from validation import ai, javascript, object, wording
 from validation.console import use_utf8
 from validation.documents import Documents, open_documents
-from validation.markdown import tidy
-from validation.page import MARK, tables_of, visible
+from validation.page import clean, tables_of, visible
 from validation.report import Report
 from validation.settings import BY_AI, CHECK, FILE, OFF, TITLES, UNSET, Rules, SettingsError
 
@@ -57,7 +56,7 @@ def check(documents: Documents) -> dict[str, Report]:
 
 def notes_of(text: str) -> list[str]:
     """What people write in the document of an object: paragraphs and cells «Описание». Links become their text."""
-    text = tidy(MARK.sub("", text))
+    text = clean(text)
     notes = [line.strip() for line in text.split("\n") if line.strip() and not line.startswith(("|", "#"))]
     for rows in tables_of(text):
         titles = [visible(title) for title in rows[0]]

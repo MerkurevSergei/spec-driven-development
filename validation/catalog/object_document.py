@@ -92,8 +92,7 @@ def check_text(text: str) -> Report:
     """A plain text with nothing next to it."""
     title = text.split("\n")[0].removeprefix("# ")
     report = wording.check(title, text, wording.Documents())
-    for note in javascript.check(text, f"{title}.md"):
-        report.error(note.id, note.text)
+    report.add(javascript.report(text, f"{title}.md"))
     return report
 
 

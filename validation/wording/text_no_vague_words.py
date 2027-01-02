@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 
 from validation.page import Answer, Others, Page, Sentence
-from validation.wording.text_no_escape_clauses import LOOPHOLES
+from validation.phrases import LOOPHOLES
 
 SOFT = re.compile(r"\b(?:обычно|самостоятельно)\b")
 VAGUE = re.compile(

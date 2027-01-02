@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from itertools import dropwhile
 
 from validation.page import Answer, Others, Page, Sentence
-from validation.wording.text_no_pronouns import stands_alone
+from validation.phrases import stands_alone
 from validation.words import is_lemma, some
 
 POINTING = frozenset({"этот", "такой", "данный", "указанный", "соответствующий", "остальной", "прочий"})

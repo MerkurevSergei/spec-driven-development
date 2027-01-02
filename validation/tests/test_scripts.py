@@ -7,8 +7,9 @@ import unittest
 from pathlib import Path
 
 from validation import javascript, wording
-from validation.__main__ import main
+from validation.__main__ import check, main
 from validation.catalog.fixtures import GUIDES, SPECS
+from validation.documents import open_documents
 from validation.markdown import read_sections
 from validation.report import Place, Report
 
@@ -29,6 +30,19 @@ class Wording(unittest.TestCase):
             {rule for rule, places in looked.items() if places},
             {"fmt_document-starts-with-title", "fmt_no-repeated-empty-lines"},
         )
+
+    def test_a_description_in_an_object_is_a_text_by_itself(self) -> None:
+        text = "# Большая задача\n\n**Большая задача** — задача отдела.\n"
+        for note, rule in (
+            (
+                "Для большой задачи указан срок.",
+                "text_measure-has-limit",
+            ),  # the limit stands in a table of the object
+            ("| ПВЗ", "model_short-forms-explained"),  # «\\|» in a cell, not a row of a table
+        ):
+            with self.subTest(note=note):
+                found = wording.check("Большая задача", text, wording.Documents(), [note]).questions
+                self.assertIn(rule, {one.id for one in found})
 
     def test_a_remark_about_the_wording_is_a_question(self) -> None:
         for sentence, question in (
@@ -75,6 +89,7 @@ class Wording(unittest.TestCase):
             ("Показать `Удалить заказ?`.", False),
             ("```\nКто платит?\n```", False),
             ("- ~~~\n  Кто платит?\n  ~~~", False),
+            ("- ~~~\n  код\n- Кто платит?", True),
             ("- ~~~\n  <!-- пример\n  ~~~\n\nКто платит?", True),
             ("```\nКод\n```\nКто платит?", True),
             ("| Срок | Дата? |", False),
@@ -374,6 +389,10 @@ class CommandLine(unittest.TestCase):
                 code, out = self.run_on({**files, "Задача.md": f"{title}\n\n{description}\n\n{rest}"})
                 self.assertEqual(code, 0, out)
                 self.assertRegex(out, rf"(?m)^Задача\.md: question: .*\[{rule}\]$")
+
+    def test_every_general_rule_runs_in_an_object(self) -> None:
+        reports = check(open_documents([SPECS]))
+        self.assertLessEqual({*wording.RULES, *javascript.RULES}, reports["Задача.md"].looked.keys())
 
     def test_a_method_without_rules(self) -> None:
         files = {p.relative_to(SPECS).as_posix(): p.read_text(encoding="utf-8") for p in SPECS.rglob("*.md")}

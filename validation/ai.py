@@ -25,7 +25,7 @@ from pathlib import Path
 from validation.console import use_utf8
 from validation import javascript
 from validation.documents import Documents, open_documents
-from validation.markdown import CODE
+from validation.markdown import code_in, without_blocks_of_code
 from validation.report import Report
 from validation.rules import Rule, all_rules
 from validation.settings import BY_AI, CHECK, FILE, SettingsError
@@ -80,7 +80,7 @@ def check(text: str, off: Collection[str], plain: bool = False) -> Report:
 
 def _marks(text: str) -> set[str]:
     """Lines of their own, without blocks of code: a mark inside a text or a code is an example."""
-    found = (MARK.fullmatch(line.strip()) for line in CODE.sub("", text).split("\n"))
+    found = (MARK.fullmatch(line.strip()) for line in without_blocks_of_code(text).split("\n"))
     return {mark[1] for mark in found if mark}
 
 
@@ -156,11 +156,9 @@ def mark(document: Path, fingerprints: Sequence[str], plain: bool = False) -> No
             r"(\r\n|[\r\n\u2028\u2029])", text
         )  # a line, its end, the next line: as in js/lines.mjs
         end = lines[1] if len(lines) > 1 else "\n"
-        examples, at = [found.span() for found in CODE.finditer(text)], 0
-        for number, line in enumerate(lines):
-            if MARK.fullmatch(line.strip()) and not any(start <= at < stop for start, stop in examples):
-                lines[number - 1] = lines[number] = ""
-            at += len(line)
+        for number, is_example in enumerate(code_in(lines[::2])):
+            if MARK.fullmatch(lines[number * 2].strip()) and not is_example:
+                lines[number * 2 - 1] = lines[number * 2] = ""
         for fingerprint, last in now.items():
             if fingerprint in marks:
                 lines[last * 2 - 2] += f"{end}<!-- проверено ИИ: {fingerprint} -->"

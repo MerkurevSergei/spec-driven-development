@@ -19,8 +19,8 @@ HISTORY = re.compile(rf"{DECIDED}[^|]*{DATE}|{DATE}[^|]*{DECIDED}|владел(?
 
 
 def check(page: Page, others: Others) -> Answer:
-    lines = [line for line in page.prose.split("\n") if line]
-    found = any(_is_history(sentence) for line in lines for sentence in split(line))
+    lines = [line for line in page.prose.split("\n") if line.strip()]
+    found = [sentence for line in lines for sentence in split(line) if _is_history(sentence)]
     return Answer(len(lines), ["дата или история решения: в документе не нужна"] if found else [])
 
 

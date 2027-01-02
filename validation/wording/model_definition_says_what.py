@@ -22,11 +22,13 @@ NOT_WHAT_IT_IS = re.compile(
 
 def check(page: Page, others: Others) -> Answer:
     first = next(iter(sentences_of(BEFORE_DESCRIPTION.sub("", page.text))), "")
-    first = re.sub(rf"^[*_]*{re.escape(page.name)}[*_]* — ", "", first, flags=re.IGNORECASE)
-    lines = [line for line in (first, *page.text.split("\n")) if DEFINITION.match(line)]
-    wrong = any(map(_only_denies, (first, *(line.partition(" — ")[2] for line in lines))))
+    lines = [line for line in page.text.split("\n") if DEFINITION.match(line)]
+    definitions = [line.partition(" — ")[2] for line in lines]
+    if first and not any(first in line for line in lines):
+        definitions.append(re.sub(rf"^{re.escape(page.name)} — ", "", first, flags=re.IGNORECASE))
+    wrong = any(map(_only_denies, definitions))
     said = "определение говорит, что это, а не чем это не является"
-    return Answer(len({*filter(None, [first]), *lines}), [said] if wrong else [])
+    return Answer(len(definitions), [said] if wrong else [])
 
 
 def _only_denies(definition: str) -> bool:

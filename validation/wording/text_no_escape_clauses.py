@@ -2,16 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 from validation.page import Answer, Others, Page, Sentence
-
-LOOPHOLES = re.compile(
-    r"\b(?:при необходимости|в случае необходимости|по мере (?:необходимости|возможности)|по возможности"
-    r"|если (?:возможно|нужно|необходимо|потребуется|понадобится)|как правило|желательно|по усмотрению"
-    r"|на выбор|по желанию)\b"
-)
+from validation.phrases import LOOPHOLES
 
 
 def check(page: Page, others: Others) -> Answer:
